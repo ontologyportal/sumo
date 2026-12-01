@@ -1,0 +1,3940 @@
+; ===========================================================================
+
+; COLREG.kif
+
+; A development version for the SUMO repository (folder development). It
+; is the version stage3-d4 of a thesis project at the Naval Postgraduate
+; School, of 30 November 2026; no rule and no declaration was changed
+; for the repository. The file is not complete and has been verified in
+; part only: the statement of scope below says what is not formalized,
+; what enters as an input and is not derived, and what has not been
+; verified. A result of this file states what the Rules require, permit
+; or forbid under the facts supplied; it is not advice for navigation.
+
+; The International Regulations for Preventing Collisions at Sea
+; (COLREGs, the Rules of the Road): vessel categories, lights and day
+; shapes, encounter geometry, and the head-on, crossing and overtaking
+; situations, with the give-way and stand-on duties and the obligatory
+; next action of each vessel.
+
+; Based on the Rules of the Road ontology by James W. Timberlake (NPS
+; thesis, March 2025). Revised by Onur Orkut Genisel so that it loads
+; with current SUMO and can serve as the COLREGs module of a combined
+; COLREGs and ROE knowledge base (ROE_Master.kif, ROE_Supplementary.kif,
+; ROE_Series.kif, ROE_Deontic.kif).
+
+; Words used in the comments of this file. 'The original' is the
+; ontology of J. W. Timberlake. 'Stage 2' is its first revision in the
+; project, and 'stage 3' the second, with the versions stage3-d1 to
+; stage3-d4. A block marked DISABLED holds a term or a rule of the
+; original that is not in force, as a comment with the reason; nothing
+; of the original was deleted without such a note. The record of the
+; development (design notes, the verification log, the scenario files
+; and the test tools) is kept with the thesis project and is not part of
+; this repository.
+
+; Main changes from the original:
+
+; - Parentheses, misspelled terms and wrong arities are fixed. Terms are
+; aligned with SUMO (ShipCaptain, Decelerating, DirectionChange, Near,
+; EnglishWrittenLanguage). Sail, Starting and Stopping come from MILO.
+
+; - holdsObligation is used in (agent formula) order. Measures are typed
+; through (equal ?Q (MeasureFn ?N Unit)); distances are in nautical
+; miles and times in minutes.
+
+; - speedOverGround and courseOverGround are ternary (vessel, value,
+; time).
+
+; - reciprocalCourse, similarCourse and the aspect predicates use
+; circular differences without RemainderFn, so they hold across north
+; (000/360). Sector limits follow COLREGs (22.5 degrees abaft the beam:
+; 112.5, 247.5, 67.5, 292.5), and positive and negative rules are exact
+; complements.
+
+; - Overtaking follows Rule 13(b): the overtaking vessel is more than
+; 22.5 degrees abaft the beam of the other and closing (cpat greater
+; than 0). The original also required courses within 10 degrees and
+; compared speeds. The crossing rules no longer exclude similar courses.
+
+; - The ball-diamond-ball day shape belongs to
+; RestrictedInAbilityToManeuver (Rule 27(b)(ii)); the original attached
+; it to ConstrainedByDraft.
+
+; - Vessel categories are in three layers (Rule 3): propulsion
+; (PowerDrivenVessel, SailingVessel), navigational status
+; (NotUnderCommand, RestrictedInAbilityToManeuver, ConstrainedByDraft,
+; VesselEngagedInFishing, NoSpecialStatus) and derived duties. The
+; original had six categories that excluded each other, so a vessel
+; restricted in her ability to maneuver could not be power-driven.
+
+; - Rule 18(a) to (c) is written over these layers and requires risk of
+; collision. The original also made RAM give way to NUC. 'Avoid
+; impeding' (Rule 18(d)) is a relation of its own,
+; avoidImpedingSafePassage; the original made the vessel constrained by
+; her draft stand-on.
+
+; - The optional signals of Rules 25(c) and 28 ('may') are rights
+; (holdsRight). The single cone of Rule 25(e) belongs to MotorSailing;
+; the original attached it to VesselEngagedInFishing.
+
+; - Stage 3. Three layers are kept apart: the geometry of one instant
+; (overtakingSituation), the duty that follows from it and continues
+; (overtakingDuty, Rule 13(d)), and what the stand-on vessel shall, may
+; and shall not do next (Rule 17). The situation rules no longer
+; conclude roles and actions for an overtaking, and no longer tell the
+; stand-on vessel to keep her course and speed whatever the state of the
+; encounter. What lasts from one instant to the next enters as a record
+; (wasOvertaking, encounterBegins, historyUnavailable,
+; unreleasedOvertakingDuty) supplied by the state memory of a simulator;
+; the rules never look into the past. Where the record is not complete,
+; a duty is not confirmed but presumed (presumedOvertakingDuty), and
+; nothing follows from a presumption. The conditions of Rule 17(a)(ii)
+; and (b) are assessments supplied as inputs with their source; no rule
+; derives them from a time threshold. obligatoryNextAction,
+; permittedNextAction and prohibitedNextAction are relations over
+; classes of maneuver: only a prohibition passes to subclasses.
+
+; - Stage 3-d3. The five rules for lights that hold by night or in
+; restricted visibility are each written as two rules, one for the night
+; and one for restricted visibility, where the earlier versions had one
+; rule with a disjunction in its antecedent. The two forms say the same.
+; The reason is practical: the half for restricted visibility states its
+; measures with equal, the higher-order translation of sigma-rs 2.3.1
+; leaves out a rule with such an equation, and as one rule the half for
+; the night was lost with it.
+
+; - Stage 3-d4. The action of a vessel that is to keep out of the way. A
+; duty that continues (giveWayVessel, requiredManeuverType) is kept
+; apart from the action that is due at an instant
+; (obligatoryNextAction): a maneuver is an obligatory next action only
+; at a time at which the facts say that it is due. For a vessel that
+; gives way that is an assessment, supplied with its source
+; (giveWayActionDue), as the two conditions of Rule 17 are. The crossing
+; rules no longer conclude that her next action is a turn to starboard
+; or a reduction of speed: Rule 15 names no maneuver, and it forbids
+; crossing ahead if the circumstances of the case admit (CrossAhead,
+; canAvoidCrossingAhead). The head-on rule keeps the requirement of Rule
+; 14 to alter course to starboard as requiredManeuverType; the turn is
+; the obligatory next action when the action is due. The rules for
+; Accelerating and Decelerating are corrected: two of their variables
+; could have no type.
+
+; - Terms and rules of the original that are not in force are kept as
+; comments, each with the reason at its place (marked DISABLED): rules
+; that only created Skolem terms, rules whose conditions do not follow
+; from the facts a scenario supplies, a rule that the Rules do not
+; contain, terms that SUMO already has and terms without a use. Where a
+; rule of the original was rewritten, the comment above it says what was
+; changed; its original text is not repeated here.
+
+; - Scenario facts are not in this file. A scenario asserts the vessels,
+; their propulsion and navigational status (NoSpecialStatus when none of
+; the others applies), courses, speeds, relative bearing, range, cpa and
+; cpat at a time, and the thresholds of own vessel (cpaThresh,
+; cpaTThresh, clearanceThresh, actionTThresh, extremisTThresh). It also
+; asserts, for each ordered pair of vessels, one state of the record:
+; wasOvertaking or its negation, or historyUnavailable; a scenario that
+; starts an encounter asserts encounterBegins instead. Where a stand-on
+; vessel can result it asserts or denies giveWayFailureApparent and
+; collisionUnavoidableByGiveWayAlone, with assessmentSource. For a
+; vessel that gives way it can assert or deny giveWayActionDue, and in a
+; crossing canAvoidCrossingAhead, with assessmentSource. Rule 18(d) also
+; needs exhibitsStatusSignal and canAvoidImpeding. One knowledge base
+; describes one instant: a status has no time argument, so a change of
+; status is a new set of facts.
+
+; - The original file began with the constants of its test situations.
+; They are facts of a test and not terms of an ontology, so they are not
+; in force here; they are in the tests of this repository (tests/COLREG)
+; and in the scenario files of the project, which name the lines of the
+; original that they come from. The five statements are kept as
+; comments:
+
+; (instance TimeNow TimeInterval)
+
+; (instance MCB WaterVehicle)
+
+; (instance Transit1 Translocation)
+
+; (instance LKC WaterVehicle)
+
+; (instance Transit2 Translocation)
+
+; Scope, and known deviations from COLREGs that are not yet corrected:
+
+; - This module does not yet provide a complete formalization of COLREG
+; navigation lights and day shapes. The mandatory lights that the
+; present encounter reasoning does not need are outside its scope: Rules
+; 23 and 25(a), and the lights added when making way in Rules 26 and 27.
+
+; - Rule 13(c) is not formalized. A vessel in doubt whether she is
+; overtaking shall assume that she is and act accordingly; here a duty
+; that cannot be confirmed is presumed (presumedOvertakingDuty), and no
+; action follows from the presumption. A program that chooses maneuvers
+; must not read a presumption, or the absence of a confirmed duty, as
+; freedom to maneuver. Rule 13(d) is modelled for a record that is
+; supplied from outside: this file does not prove that the earlier
+; situation existed. 'Finally past and clear' is an operational reading
+; (pastAndClear), not a legal test. A vessel that gives up overtaking
+; and drops astern is never past, so her duty does not end here.
+
+; - Rule 14(c) is not formalized. A vessel in doubt whether a head-on
+; situation exists shall assume that it does and act accordingly; here
+; headOnSituation and requiredManeuverType follow from a derived
+; situation only, and no rule models the doubt as a precaution.
+
+; - Navigational status is the status the scenario takes as true. It has
+; no time argument (one knowledge base, one instant), and it is not
+; compared with the exhibited signals or with a status reported by AIS.
+
+; - Rule 18: 'underway' is assumed. Nothing is derived between two
+; vessels of the same special status, between NUC and RAM, or between
+; two sailing vessels (Rule 12). Rule 18(d)(ii), (e), (f) and Rules 9
+; and 10 are not modelled. avoidImpedingSafePassage derives no action.
+
+; - Rules 14 to 17: the choice of a maneuver is not made here. A duty or
+; a permission is stated for the class ManeuverToAvoidCollision, or for
+; the maneuver that a Rule names (Rule 14), and which maneuver will best
+; aid to avoid collision (Rule 17(b)) is not derived. No result for a
+; class of maneuver is not a permission. When the action of a vessel
+; that gives way is due (Rule 16, Rule 8(a)) is not derived: it is an
+; input (giveWayActionDue), and so is whether the circumstances admit
+; that she avoids crossing ahead (Rule 15, canAvoidCrossingAhead).
+; Whether a maneuver crosses ahead of the other vessel is not decided
+; here. No permission is derived for a give-way vessel whose action is
+; not due. Rule 8 is otherwise not modelled, and Rule 19 is not
+; modelled.
+
+; - Head-on: 15-degree tolerance and no 'ahead or nearly ahead'
+; condition (Rule 14(b)). Course over ground is used as heading.
+
+; - 'Apex downwards' (Rule 25(e)) and the place of a light or shape on
+; the vessel are not expressed.
+
+; - Assessments come from outside. Whether the action of a vessel that
+; gives way is due (giveWayActionDue), whether it is apparent to the
+; stand-on vessel that the other is not acting (giveWayFailureApparent),
+; whether collision can no longer be avoided by the give-way vessel
+; alone (collisionUnavoidableByGiveWayAlone), and whether the
+; circumstances of the case admit something (canAvoidCrossingAhead,
+; canAvoidTurningToPort, canAvoidImpeding) are judgements that the Rules
+; leave to the mariner. They are supplied as facts, with their source,
+; by a watch officer or by an assessment model outside this file. No
+; rule derives them, and the file does not judge them. The same holds
+; for the record of an encounter (wasOvertaking, encounterBegins,
+; historyUnavailable) and for risk of collision, which is derived from
+; thresholds of own vessel that are inputs: that it is not derived, or
+; that its negation is derived from those thresholds, is not a proof
+; that no risk of collision exists.
+
+; Verification:
+
+; - Tests for this file are in tests/COLREG of this repository. The
+; README of that folder says with which programs and options they were
+; run, which of them need a portfolio of prover strategies, and how the
+; two chains of tests are to be read. A test proves its query from the
+; facts that it supplies. A test with the answer no shows only that no
+; proof was found in its time.
+
+; - Not every rule has been proved in Sigma. The five rules for lights
+; in restricted visibility and the two rules for Accelerating and
+; Decelerating have a formula argument and an equation with a variable
+; on one side. The higher-order translation that was used does not pass
+; such a rule to the prover, so there is no proof for them.
+
+; - No satisfying model of the combined COLREG and SUMO knowledge base
+; has been constructed or verified. Its consistency has therefore not
+; been established.
+
+; Requires Merge.kif, Mid-level-ontology.kif, Geography.kif,
+; Transportation.kif, Weather.kif and engineering.kif.
+
+; ===========================================================================
+
+; *******************************************************************
+; ************************** HIERARCHY ******************************
+; *******************************************************************
+
+(instance OwnVessel RotrAttribute)
+(documentation OwnVessel EnglishWrittenLanguage "In reference to a rules of
+the road situation, own vessel refers to the 1st person view of the
+operators vessel. This is a linguistic deictic expression, it is
+external to the formal system.")
+(termFormat EnglishWrittenLanguage OwnVessel "own vessel")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (attribute ?VES OwnVessel))
+  (not
+    (attribute ?VES TargetVessel)))
+
+(instance TargetVessel RotrAttribute)
+(documentation TargetVessel EnglishWrittenLanguage "In reference to a rules
+of the road situation, target vessel refers to another vessel that
+is of interest to own vessel.")
+(termFormat EnglishWrittenLanguage TargetVessel "target vessel")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (attribute ?VES TargetVessel))
+  (not
+    (attribute ?VES OwnVessel)))
+
+; Seamanship
+(subclass Seamanship FieldOfStudy)
+(documentation Seamanship EnglishWrittenLanguage "The knowledge and skills
+required to operate a boat or ship.")
+(termFormat EnglishWrittenLanguage Seamanship "seamanship")
+
+(=>
+  (attribute ?P Sailor)
+  (hasExpertise ?P Seamanship))
+
+(=>
+  (attribute ?P ShipDriver)
+  (hasExpertise ?P Seamanship))
+
+(=>
+  (attribute ?P ShipCaptain)
+  (hasExpertise ?P Seamanship))
+
+; define seamanship more
+
+; responsibleFor
+(instance responsibleFor CaseRole)
+(documentation responsibleFor EnglishWrittenLanguage "(responsibleFor ?PROCESS
+?AGENT) means that ?AGENT is overall responsible for the Process
+?PROCESS.")
+(termFormat EnglishWrittenLanguage responsibleFor "responsible for")
+(domain responsibleFor 1 Process)
+(domain responsibleFor 2 AutonomousAgent)
+(format EnglishWrittenLanguage responsibleFor "%2 is %n responsible for %1")
+
+(=>
+  (and
+    (instance ?SHIP WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?SHIP))
+  (exists (?CAPT)
+    (holdsDuring
+      (WhenFn ?TRANS)
+      (and
+        (instance ?CAPT AutonomousAgent)
+        (responsibleFor ?TRANS ?CAPT)
+        (attribute ?CAPT ShipCaptain)))))
+
+(=>
+  (and
+    (instance ?V Vehicle)
+    (instance ?TRANS Translocation)
+    (instance ?DRIVE Driving)
+    (objectTransferred ?TRANS ?V)
+    (agent ?DRIVE ?DRIVER)
+    (patient ?DRIVE ?V))
+  (holdsDuring
+    (WhenFn ?TRANS)
+    (responsibleFor ?TRANS ?DRIVER)))
+
+; ShipDriver
+(subAttribute ShipDriver Sailor)
+(documentation ShipDriver EnglishWrittenLanguage "A ship driver is responsible
+for the navigation of a water vessel.")
+(termFormat EnglishWrittenLanguage ShipDriver "ship driver")
+
+(=>
+  (and
+    (instance ?SHIP WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?SHIP))
+  (holdsDuring
+    (WhenFn ?TRANS)
+    (exists (?DRIVER ?DRIVING)
+      (and
+        (instance ?DRIVER AutonomousAgent)
+        (instance ?DRIVING Driving)
+        (patient ?DRIVING ?SHIP)
+        (agent ?DRIVING ?DRIVER)
+        (attribute ?DRIVER ShipDriver)))))
+
+(subclass RotrAttribute Attribute)
+(documentation RotrAttribute EnglishWrittenLanguage "an attribute of a
+water vehicle as defined by the COLREGs Rules of the Road.")
+(termFormat EnglishWrittenLanguage RotrAttribute "rules of the road attribute")
+
+; ---------------------------------------------------------------------------
+
+; Vessel categories in three layers (COLREGs Rule 3).
+
+; 1. Propulsion: PowerDrivenVessel (Rule 3(b)) or SailingVessel (Rule
+; 3(c)). The two exclude each other. MotorSailing (Rule 25(e)) implies
+; PowerDrivenVessel.
+
+; 2. Navigational status: NotUnderCommand,
+; RestrictedInAbilityToManeuver, ConstrainedByDraft,
+; VesselEngagedInFishing or NoSpecialStatus. A vessel has one status. A
+; status says nothing about propulsion, with one exception:
+; ConstrainedByDraft implies PowerDrivenVessel (Rule 3(h)).
+
+; 3. Duties in an encounter: giveWayVessel, standOnVessel,
+; obligatoryNextAction, avoidImpedingSafePassage. These are derived.
+
+; The original file had six categories that excluded each other, so a
+; vessel restricted in her ability to maneuver could not be
+; power-driven.
+
+; Snapshot convention. (attribute ?VES ?STATUS) has no time argument.
+; One knowledge base therefore describes one instant of one encounter:
+; load COLREG.kif with the facts of that instant. A vessel that changes
+; status (for example from NoSpecialStatus to
+; RestrictedInAbilityToManeuver) is described by two sets of facts,
+; loaded separately. Asserting both statuses in one knowledge base is a
+; contradiction.
+
+; Actual, exhibited and reported status. (attribute ?VES ?STATUS) is the
+; status the scenario takes as true. What the vessel shows by lights or
+; shapes is (exhibitsStatusSignal ?VES ?STATUS ?TIME), an observation
+; that does not imply the attribute. A status reported by AIS is not
+; represented in this module.
+
+; ---------------------------------------------------------------------------
+
+(subclass NavigationalStatus RotrAttribute)
+(documentation NavigationalStatus EnglishWrittenLanguage "The condition of a
+vessel underway that decides her responsibilities towards other vessels under
+COLREGs Rule 18: not under command, restricted in her ability to maneuver,
+constrained by her draft, engaged in fishing, or none of these. It is
+independent of how the vessel is propelled. (attribute ?VES ?STATUS) has no
+time argument: it describes the vessel at the instant that the knowledge base
+describes. A vessel has one navigational status at that instant, and the
+scenario asserts it.")
+(termFormat EnglishWrittenLanguage NavigationalStatus "navigational status")
+
+(instance NoSpecialStatus NavigationalStatus)
+(documentation NoSpecialStatus EnglishWrittenLanguage "The navigational status
+of a vessel underway that is not under command, not restricted in her ability
+to maneuver, not constrained by her draft and not engaged in fishing. It is
+asserted per scenario: under the open-world assumption the absence of a
+special status cannot be concluded from the absence of facts. It is a status
+of this model, not an AIS navigational status code.")
+(termFormat EnglishWrittenLanguage NoSpecialStatus "no special status")
+
+; Propulsion: power-driven and sailing exclude each other (Rule 3(b),
+; (c))
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 PowerDrivenVessel))
+  (not
+    (attribute ?VES1 SailingVessel)))
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 SailingVessel))
+  (not
+    (attribute ?VES1 PowerDrivenVessel)))
+
+; A vessel constrained by her draft is a power-driven vessel (Rule 3(h))
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 ConstrainedByDraft))
+  (attribute ?VES1 PowerDrivenVessel))
+
+; One navigational status at a time
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 NoSpecialStatus))
+  (not
+    (or
+      (attribute ?VES1 NotUnderCommand)
+      (attribute ?VES1 RestrictedInAbilityToManeuver)
+      (attribute ?VES1 ConstrainedByDraft)
+      (attribute ?VES1 VesselEngagedInFishing))))
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 NotUnderCommand))
+  (not
+    (or
+      (attribute ?VES1 NoSpecialStatus)
+      (attribute ?VES1 RestrictedInAbilityToManeuver)
+      (attribute ?VES1 ConstrainedByDraft)
+      (attribute ?VES1 VesselEngagedInFishing))))
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 RestrictedInAbilityToManeuver))
+  (not
+    (or
+      (attribute ?VES1 NoSpecialStatus)
+      (attribute ?VES1 NotUnderCommand)
+      (attribute ?VES1 ConstrainedByDraft)
+      (attribute ?VES1 VesselEngagedInFishing))))
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 ConstrainedByDraft))
+  (not
+    (or
+      (attribute ?VES1 NoSpecialStatus)
+      (attribute ?VES1 NotUnderCommand)
+      (attribute ?VES1 RestrictedInAbilityToManeuver)
+      (attribute ?VES1 VesselEngagedInFishing))))
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 VesselEngagedInFishing))
+  (not
+    (or
+      (attribute ?VES1 NoSpecialStatus)
+      (attribute ?VES1 NotUnderCommand)
+      (attribute ?VES1 RestrictedInAbilityToManeuver)
+      (attribute ?VES1 ConstrainedByDraft))))
+
+; NotUnderCommand
+(instance NotUnderCommand NavigationalStatus)
+(documentation NotUnderCommand EnglishWrittenLanguage "A vessel which through
+some exceptional circumstance is unable to maneuver as required by these
+Rules and is therefore unable to keep out of the way of another vessel.")
+(termFormat EnglishWrittenLanguage NotUnderCommand "not under command")
+
+; DISABLED: NUC derivation: (not (instance ?NOTMOVE Maneuver)) with a
+; free ?NOTMOVE; fires on any non-maneuver process. NUC is asserted per
+; scenario.
+
+; (=> (and (instance ?VES WaterVehicle) (instance ?TRANS Translocation)
+; (objectTransferred ?TRANS ?VES) (not (instance ?NOTMOVE Maneuver))
+; (agent ?NOTMOVE ?VES)) (holdsDuring (WhenFn ?TRANS) (attribute ?VES
+; NotUnderCommand)))
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES NotUnderCommand)
+    (attribute ?CO ShipCaptain)
+    (instance ?NIGHT NightTime)
+    (during
+      (WhenFn ?TRANS) ?NIGHT)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?L1 ?L2 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 Red)
+        (orientation ?L1 ?L2 Vertical)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)))))
+
+; The same rule for restricted visibility: the visibility at the vessel
+; is not more than her stopping distance. Before stage3-d3 this was the
+; second half of a disjunction in the rule above.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES NotUnderCommand)
+    (attribute ?CO ShipCaptain)
+    (stoppingDistance ?VES ?SDQ)
+    (equal ?SDQ
+      (MeasureFn ?SD NauticalMile))
+    (visibilityInMeteorology
+      (WhereFn ?VES
+        (BeginFn
+          (WhenFn ?TRANS)))
+      (WhenFn ?TRANS) ?VISQ)
+    (equal ?VISQ
+      (MeasureFn ?VIS NauticalMile))
+    (lessThanOrEqualTo ?VIS ?SD)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?L1 ?L2 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 Red)
+        (orientation ?L1 ?L2 Vertical)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)))))
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES NotUnderCommand)
+    (attribute ?CO ShipCaptain)
+    (instance ?DAY DayTime)
+    (during
+      (WhenFn ?TRANS) ?DAY)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?DS1 ?DS2 ?MAST)
+      (and
+        (instance ?DS1 Artifact)
+        (instance ?DS2 Artifact)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?DS1 Black)
+        (color ?DS2 Black)
+        (shape ?DS1 Sphere)
+        (shape ?DS2 Sphere)
+        (orientation ?DS1 ?DS2 Vertical)
+        (located ?DS1 ?MAST)
+        (located ?DS2 ?MAST)))))
+
+; RestrictedAbilityToManeuver
+(instance RestrictedInAbilityToManeuver NavigationalStatus)
+(documentation RestrictedInAbilityToManeuver EnglishWrittenLanguage "a vessel which from
+the nature of her work is restricted in her ability to maneuver as
+required by these Rules and is therefore unable to keep out of the way
+of another vessel")
+(termFormat EnglishWrittenLanguage RestrictedInAbilityToManeuver "restricted
+in her ability to maneuver")
+
+; DISABLED: RAM derivation: the same pattern as NUC. RAM is asserted per
+; scenario or derived by the COLREG-ROE bridge.
+
+; (=> (and (instance ?VES WaterVehicle) (instance ?TRANS Translocation)
+; (instance ?WORK Working) (instance ?SAILOR Sailor) (not (instance
+; ?NOTMOVE Maneuver)) (objectTransferred ?TRANS ?VES) (agent ?WORK
+; ?SAILOR) (eventLocated ?WORK ?VES) (agent ?NOTMOVE ?VES)) (holdsDuring
+; (WhenFn ?TRANS) (attribute ?VES RestrictedInAbilityToManeuver)))
+
+; DISABLED: 'a vessel restricted in her ability to maneuver gives way to
+; a vessel not under command'. Why it is not in force: Rule 18 has no
+; ranking between the two. Stage 2 removed the rule and left this note;
+; stage3-d4 puts its text back as a comment.
+
+; (=> (and (instance ?VES1 WaterVehicle) (attribute ?VES1
+; RestrictedInAbilityToManeuver) (instance ?VES2 WaterVehicle)
+; (attribute ?VES2 NotUnderCommand) (mutuallyVisibleAtTime ?VES1 ?VES2
+; ?TIMENOW)) (and (giveWayVessel ?VES1 ?VES2 ?TIMENOW) (standOnVessel
+; ?VES2 ?VES1 ?TIMENOW)))
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES RestrictedInAbilityToManeuver)
+    (attribute ?CO ShipCaptain)
+    (instance ?NIGHT NightTime)
+    (during
+      (WhenFn ?TRANS) ?NIGHT)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?L1 ?L2 ?L3 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?L3 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 White)
+        (color ?L3 Red)
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L2 ?L3 Vertical)
+        (orientation ?L1 ?L2 Above)
+        (orientation ?L2 ?L3 Above)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)
+        (located ?L3 ?MAST)))))
+
+; The same rule for restricted visibility: the visibility at the vessel
+; is not more than her stopping distance. Before stage3-d3 this was the
+; second half of a disjunction in the rule above.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES RestrictedInAbilityToManeuver)
+    (attribute ?CO ShipCaptain)
+    (stoppingDistance ?VES ?SDQ)
+    (equal ?SDQ
+      (MeasureFn ?SD NauticalMile))
+    (visibilityInMeteorology
+      (WhereFn ?VES
+        (BeginFn
+          (WhenFn ?TRANS)))
+      (WhenFn ?TRANS) ?VISQ)
+    (equal ?VISQ
+      (MeasureFn ?VIS NauticalMile))
+    (lessThanOrEqualTo ?VIS ?SD)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?L1 ?L2 ?L3 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?L3 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 White)
+        (color ?L3 Red)
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L2 ?L3 Vertical)
+        (orientation ?L1 ?L2 Above)
+        (orientation ?L2 ?L3 Above)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)
+        (located ?L3 ?MAST)))))
+
+; COLREGs Rule 27(b)(ii): ball, diamond, ball. SUMO has no diamond shape
+; (two cones with a common base, Annex I 6(a)(iv)); Cube stands in for
+; it. This rule was attached to ConstrainedByDraft in the original.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES RestrictedInAbilityToManeuver)
+    (attribute ?CO ShipCaptain)
+    (instance ?DAY DayTime)
+    (during
+      (WhenFn ?TRANS) ?DAY)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?DS1 ?DS2 ?DS3 ?MAST)
+      (and
+        (instance ?DS1 Artifact)
+        (instance ?DS2 Artifact)
+        (instance ?DS3 Artifact)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?DS1 Black)
+        (color ?DS2 Black)
+        (color ?DS3 Black)
+        (shape ?DS1 Sphere)
+        (shape ?DS2 Cube)
+        (shape ?DS3 Sphere)
+        (orientation ?DS1 ?DS2 Vertical)
+        (orientation ?DS2 ?DS3 Vertical)
+        (orientation ?DS1 ?DS2 Above)
+        (orientation ?DS2 ?DS3 Above)
+        (located ?DS1 ?MAST)
+        (located ?DS2 ?MAST)
+        (located ?DS3 ?MAST)))))
+
+; ContstrainedByDraft
+(instance ConstrainedByDraft NavigationalStatus)
+(documentation ConstrainedByDraft EnglishWrittenLanguage "A power-driven
+vessel which, because of her draft in relation to the available depth
+and width of navigable water is severely restricted in her ability to
+deviate from the course she is following.")
+(termFormat EnglishWrittenLanguage ConstrainedByDraft "constrained by her draft")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?HULL ShipsHull)
+    (part ?HULL ?VES)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (instance ?AREA WaterArea)
+    (instance ?FLOOR SeabedArea)
+    (part ?FLOOR ?AREA)
+    (eventLocated ?TRANS ?AREA)
+    (instance ?INLAND InlandWaterSystem)
+    (not
+      (equal ?INLAND ?AREA))
+    (orientation ?VES ?FLOOR Near))
+  (holdsDuring
+    (WhenFn ?TRANS)
+    (attribute ?VES ConstrainedByDraft)))
+
+; The Rule 18 duties of a vessel constrained by her draft are in the
+; RULES section (Responsibilities between vessels).
+
+; Rule 28: a vessel constrained by her draft "may ... exhibit" this
+; signal. It is a right (holdsRight), not an obligation; the original
+; had holdsObligation.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES ConstrainedByDraft)
+    (attribute ?CO ShipCaptain)
+    (instance ?NIGHT NightTime)
+    (during
+      (WhenFn ?TRANS) ?NIGHT)
+    (responsibleFor ?TRANS ?CO))
+  (holdsRight ?CO
+    (exists (?L1 ?L2 ?L3 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?L3 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 Red)
+        (color ?L3 Red)
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L2 ?L3 Vertical)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)
+        (located ?L3 ?MAST)))))
+
+; The same rule for restricted visibility: the visibility at the vessel
+; is not more than her stopping distance. Before stage3-d3 this was the
+; second half of a disjunction in the rule above.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES ConstrainedByDraft)
+    (attribute ?CO ShipCaptain)
+    (stoppingDistance ?VES ?SDQ)
+    (equal ?SDQ
+      (MeasureFn ?SD NauticalMile))
+    (visibilityInMeteorology
+      (WhereFn ?VES
+        (BeginFn
+          (WhenFn ?TRANS)))
+      (WhenFn ?TRANS) ?VISQ)
+    (equal ?VISQ
+      (MeasureFn ?VIS NauticalMile))
+    (lessThanOrEqualTo ?VIS ?SD)
+    (responsibleFor ?TRANS ?CO))
+  (holdsRight ?CO
+    (exists (?L1 ?L2 ?L3 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?L3 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 Red)
+        (color ?L3 Red)
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L2 ?L3 Vertical)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)
+        (located ?L3 ?MAST)))))
+
+; Rule 28: a vessel constrained by her draft "may ... exhibit" this
+; signal. It is a right (holdsRight), not an obligation; the original
+; had holdsObligation.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES ConstrainedByDraft)
+    (attribute ?CO ShipCaptain)
+    (instance ?DAY DayTime)
+    (during
+      (WhenFn ?TRANS) ?DAY)
+    (responsibleFor ?TRANS ?CO))
+  (holdsRight ?CO
+    (exists (?DS ?MAST)
+      (and
+        (instance ?DS Artifact)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?DS Black)
+        (shape ?DS Cylinder)
+        (located ?DS ?MAST)))))
+
+; Fishing
+(instance VesselEngagedInFishing NavigationalStatus)
+(documentation VesselEngagedInFishing EnglishWrittenLanguage "Any vessel fishing with
+nets, lines, trawls or other fishing apparatus which restrict maneuverability,
+but does not include a vessel fishing with trolling lines or other fishing
+apparatus which do not restrict maneuverability")
+(termFormat EnglishWrittenLanguage VesselEngagedInFishing "vessel engaged in fishing")
+
+(=>
+  (and
+    (instance ?VES FishingShip)
+    (instance ?TRANS Translocation)
+    (instance ?FISHING Fishing)
+    (objectTransferred ?TRANS ?VES)
+    (eventLocated ?FISHING ?VES))
+  (holdsDuring
+    (WhenFn ?TRANS)
+    (attribute ?VES VesselEngagedInFishing)))
+
+; The Rule 18 duties of a vessel engaged in fishing are in the RULES
+; section (Responsibilities between vessels).
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES VesselEngagedInFishing)
+    (attribute ?CO ShipCaptain)
+    (instance ?NIGHT NightTime)
+    (during
+      (WhenFn ?TRANS) ?NIGHT)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?L1 ?L2 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (or
+          (and
+            (color ?L1 Red)
+            (color ?L2 White))
+          (and
+            (color ?L1 Green)
+            (color ?L2 White)))
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L1 ?L2 Above)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)))))
+
+; The same rule for restricted visibility: the visibility at the vessel
+; is not more than her stopping distance. Before stage3-d3 this was the
+; second half of a disjunction in the rule above.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES VesselEngagedInFishing)
+    (attribute ?CO ShipCaptain)
+    (stoppingDistance ?VES ?SDQ)
+    (equal ?SDQ
+      (MeasureFn ?SD NauticalMile))
+    (visibilityInMeteorology
+      (WhereFn ?VES
+        (BeginFn
+          (WhenFn ?TRANS)))
+      (WhenFn ?TRANS) ?VISQ)
+    (equal ?VISQ
+      (MeasureFn ?VIS NauticalMile))
+    (lessThanOrEqualTo ?VIS ?SD)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?L1 ?L2 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (or
+          (and
+            (color ?L1 Red)
+            (color ?L2 White))
+          (and
+            (color ?L1 Green)
+            (color ?L2 White)))
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L1 ?L2 Above)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)))))
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES VesselEngagedInFishing)
+    (attribute ?CO ShipCaptain)
+    (instance ?DAY DayTime)
+    (during
+      (WhenFn ?TRANS) ?DAY)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?DS1 ?DS2 ?MAST)
+      (and
+        (instance ?DS1 Artifact)
+        (instance ?DS2 Artifact)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?DS1 Black)
+        (color ?DS2 Black)
+        (shape ?DS1 Cone) ; Needs to be upside down
+        (shape ?DS2 Cone)
+        (orientation ?DS1 ?DS2 On)
+        (located ?DS1 ?MAST)
+        (located ?DS2 ?MAST)))))
+
+; Sail
+
+; DISABLED: Sail is already a class in Mid-level-ontology.kif (subclass
+; Sail Artifact); local (instance Sail Machine) clashed with it.
+
+; (instance Sail Machine)
+
+; (documentation Sail EnglishWrittenLanguage "an object used to convert
+; wind power into motion.")
+
+; (termFormat EnglishWrittenLanguage Sail "sail")
+
+(=>
+  (and
+    (instance ?VES Sailboat)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES))
+  (exists (?SAIL)
+    (and
+      (instance ?SAIL Sail)
+      (hasPurpose ?SAIL
+        (instrument ?TRANS ?SAIL)))))
+
+; Sailing
+(instance SailingVessel RotrAttribute)
+(documentation SailingVessel EnglishWrittenLanguage "any vessel under sail
+provided that propelling machinery, if fitted, is not being used.
+COLREGs Rule 3(c). The attribute describes propulsion only; the navigational
+status of the vessel is a separate attribute.")
+(termFormat EnglishWrittenLanguage SailingVessel "sailing vessel")
+
+; DISABLED: (not (exists ?MOT ...)) in the antecedent. That no motor
+; exists does not follow from the facts a scenario supplies (it would
+; need a closure axiom), so the rule does not fire; SailingVessel is
+; asserted per scenario.
+
+; (=> (and (instance ?VES Sailboat) (instance ?TRANS Translocation)
+; (objectTransferred ?TRANS ?VES) (instance ?SAIL Sail) (instrument
+; ?TRANS ?SAIL) (not (exists (?MOT) (and (instance ?MOT Motor)
+; (instrument ?TRANS ?MOT))))) (holdsDuring (WhenFn ?TRANS) (attribute
+; ?VES SailingVessel)))
+
+; Rule 25(c): a sailing vessel "may ... exhibit" these lights. It is a
+; right (holdsRight), not an obligation; the original had
+; holdsObligation.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES SailingVessel)
+    (attribute ?CO ShipCaptain)
+    (instance ?NIGHT NightTime)
+    (during
+      (WhenFn ?TRANS) ?NIGHT)
+    (responsibleFor ?TRANS ?CO))
+  (holdsRight ?CO
+    (exists (?L1 ?L2 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 Green)
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L1 ?L2 Above)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)))))
+
+; The same rule for restricted visibility: the visibility at the vessel
+; is not more than her stopping distance. Before stage3-d3 this was the
+; second half of a disjunction in the rule above.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES SailingVessel)
+    (attribute ?CO ShipCaptain)
+    (stoppingDistance ?VES ?SDQ)
+    (equal ?SDQ
+      (MeasureFn ?SD NauticalMile))
+    (visibilityInMeteorology
+      (WhereFn ?VES
+        (BeginFn
+          (WhenFn ?TRANS)))
+      (WhenFn ?TRANS) ?VISQ)
+    (equal ?VISQ
+      (MeasureFn ?VIS NauticalMile))
+    (lessThanOrEqualTo ?VIS ?SD)
+    (responsibleFor ?TRANS ?CO))
+  (holdsRight ?CO
+    (exists (?L1 ?L2 ?MAST)
+      (and
+        (instance ?L1 TaskingLight)
+        (instance ?L2 TaskingLight)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?L1 Red)
+        (color ?L2 Green)
+        (orientation ?L1 ?L2 Vertical)
+        (orientation ?L1 ?L2 Above)
+        (located ?L1 ?MAST)
+        (located ?L2 ?MAST)))))
+
+; MotorSailing
+(instance MotorSailing RotrAttribute)
+(documentation MotorSailing EnglishWrittenLanguage "A vessel proceeding under
+sail when also being propelled by machinery (COLREGs Rule 25(e)). Such a
+vessel is a power-driven vessel (Rule 3(b) and (c)), so MotorSailing implies
+PowerDrivenVessel and, through it, excludes SailingVessel.")
+(termFormat EnglishWrittenLanguage MotorSailing "motor sailing")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (attribute ?VES MotorSailing))
+  (attribute ?VES PowerDrivenVessel))
+
+; Rule 25(e): a vessel proceeding under sail when also being propelled
+; by machinery shall exhibit forward a conical shape, apex downwards.
+; The original attached this rule to VesselEngagedInFishing. "Forward"
+; and "apex downwards" are not expressed: the shape is on a mast, as in
+; the original.
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (attribute ?VES MotorSailing)
+    (attribute ?CO ShipCaptain)
+    (instance ?DAY DayTime)
+    (during
+      (WhenFn ?TRANS) ?DAY)
+    (responsibleFor ?TRANS ?CO))
+  (holdsObligation ?CO
+    (exists (?DS ?MAST)
+      (and
+        (instance ?DS Artifact)
+        (instance ?MAST Mast)
+        (part ?MAST ?VES)
+        (color ?DS Black)
+        (shape ?DS Cone) ; apex downwards: not expressed
+        (located ?DS ?MAST)))))
+
+; The Rule 18 duties of a sailing vessel are in the RULES section
+; (Responsibilities between vessels).
+
+; PowerDrivenVessel
+(instance PowerDrivenVessel RotrAttribute)
+(documentation PowerDrivenVessel EnglishWrittenLanguage "Any maritime vessel
+propelled by machinery. COLREGs Rule 3(b). The attribute describes
+propulsion only; the navigational status of the vessel is a separate
+attribute.")
+(termFormat EnglishWrittenLanguage PowerDrivenVessel "power-driven vessel")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?TRANS Translocation)
+    (objectTransferred ?TRANS ?VES)
+    (instance ?X Motor)
+    (instrument ?TRANS ?X))
+  (holdsDuring
+    (WhenFn ?TRANS)
+    (attribute ?VES PowerDrivenVessel)))
+
+; The Rule 18 duties of a power-driven vessel are in the RULES section
+; (Responsibilities between vessels).
+
+; *******************************************************************
+; ************************** HELPERS ********************************
+; *******************************************************************
+
+; DISABLED: Starting and Stopping are already in Mid-level-ontology.kif
+; with the same rules (corrected WhenFn form). starting
+
+; (subclass Starting Accelerating)
+
+; (documentation Starting EnglishWrittenLanguage "Increasing the speed
+; with which someone or something is moving from 0.")
+
+; (termFormat EnglishWrittenLanguage Starting "starting")
+
+; (=> (and (instance ?START Starting) (objectTransferred ?START ?O))
+; (holdsDuring (BeginFn ?START) (measure ?O (MeasureFn 0
+; MilesPerHour))))
+
+; (=> (and (instance ?START Starting) (objectTransferred ?START ?O)
+; (holdsDuring (EndFn ?START) (measure ?O (MeasureFn ?N MilesPerHour))))
+; (greaterThan ?N 0))
+
+; stopping
+
+; (subclass Stopping Decelerating)
+
+; (documentation Stopping EnglishWrittenLanguage "Decreasing the speed
+; with which someone or something is moving to 0.")
+
+; (termFormat EnglishWrittenLanguage Stopping "stopping")
+
+; (=> (and (instance ?STOP Stopping) (objectTransferred ?STOP ?O))
+; (holdsDuring (EndFn ?STOP) (measure ?O (MeasureFn 0 MilesPerHour))))
+
+; (=> (and (instance ?STOP Stopping) (objectTransferred ?STOP ?O)
+; (holdsDuring (BeginFn ?STOP) (measure ?O (MeasureFn ?N
+; MilesPerHour)))) (greaterThan ?N 0))
+
+; stoppingDistance
+(instance stoppingDistance BinaryPredicate)
+(domain stoppingDistance 1 Vehicle)
+(domain stoppingDistance 2 LengthMeasure)
+(documentation stoppingDistance EnglishWrittenLanguage "The distance it would
+take a vehicle to come to a complete stop without external interference.")
+(termFormat EnglishWrittenLanguage stoppingDistance "stopping distance")
+(format EnglishWrittenLanguage stoppingDistance "the stopping distance of %1 is
+%2")
+; just for relations
+
+(=>
+  (and
+    (stoppingDistance ?V ?SDQ)
+    (equal ?SDQ
+      (MeasureFn ?N1 NauticalMile))
+    (instance ?STOP Stopping)
+    (objectTransferred ?STOP ?V)
+    (path ?STOP ?P)
+    (distanceOnPath ?DQ ?P)
+    (equal ?DQ
+      (MeasureFn ?N2 NauticalMile)))
+  (greaterThanOrEqualTo ?N2 ?N1))
+
+; stoppingTime
+(instance stoppingTime BinaryPredicate)
+(domain stoppingTime 1 Vehicle)
+(domain stoppingTime 2 TimeDuration)
+(documentation stoppingTime EnglishWrittenLanguage "The time it would
+take a vehicle to come to a complete stop without external interference.")
+(termFormat EnglishWrittenLanguage stoppingTime "stopping time")
+(format EnglishWrittenLanguage stoppingTime "the stopping time of %1 is
+%2")
+
+(=>
+  (and
+    (stoppingTime ?O ?STQ)
+    (equal ?STQ
+      (MeasureFn ?T1 MinuteDuration))
+    (instance ?STOP Stopping)
+    (objectTransferred ?STOP ?O)
+    (duration
+      (WhenFn ?STOP) ?DUR)
+    (equal ?DUR
+      (MeasureFn ?T2 MinuteDuration)))
+  (greaterThanOrEqualTo ?T2 ?T1))
+
+; standOnVessel
+(instance standOnVessel TernaryPredicate)
+(instance standOnVessel Relation)
+(domain standOnVessel 1 WaterVehicle)
+(domain standOnVessel 2 WaterVehicle)
+(domain standOnVessel 3 TimeInterval)
+(documentation standOnVessel EnglishWrittenLanguage "Where one of two vessels
+is to keep out of the way the other shall keep her course and speed.
+The latter vessel may however take action to avoid collision by her
+maneuver alone, as soon as it becomes apparent to her that the vessel
+required to keep out of the way is not taking appropriate action in
+compliance with these Rules. When, from any cause, the vessel required
+to keep her course and speed finds herself so close that collision
+cannot be avoided by the action of the give-way vessel alone, she shall
+take such action as will best aid to avoid collision
+(standOnVessel ?VES1 ?VES2 ?TIME) means that at ?TIME ?VES1 stands on to ?VES2.")
+(termFormat EnglishWrittenLanguage standOnVessel "stand on vessel")
+(format EnglishWrittenLanguage standOnVessel "vessel %1 stands on to vessel
+%2 at time %3")
+
+; giveWayVessel
+(instance giveWayVessel TernaryPredicate)
+(instance giveWayVessel Relation)
+(domain giveWayVessel 1 WaterVehicle)
+(domain giveWayVessel 2 WaterVehicle)
+(domain giveWayVessel 3 TimeInterval)
+(documentation giveWayVessel EnglishWrittenLanguage "Every vessel which is
+directed to keep out of the way of another vessel shall, so far as
+possible, take early and substantial action to keep well clear.
+(giveWayVessel ?VES1 ?VES2 ?TIME) means that at ?TIME ?VES1 shall give way to ?VES2.")
+(termFormat EnglishWrittenLanguage giveWayVessel "give way vessel")
+(format EnglishWrittenLanguage giveWayVessel "vessel %1 gives way to vessel
+%2 at time %3")
+
+; mutuallyVisibleAtTime
+(instance mutuallyVisibleAtTime TernaryPredicate)
+(instance mutuallyVisibleAtTime Relation)
+(domain mutuallyVisibleAtTime 1 WaterVehicle)
+(domain mutuallyVisibleAtTime 2 WaterVehicle)
+(domain mutuallyVisibleAtTime 3 TimeInterval)
+(format EnglishWrittenLanguage mutuallyVisibleAtTime "vessel %1 and vessel %2 are %n mutually visible at time %3")
+(documentation mutuallyVisibleAtTime EnglishWrittenLanguage "(mutuallyVisibleAtTime ?OBJ1 ?OBJ2 ?TIME) means that ?OBJ1 and ?OBJ2
+are in sight of each other during time interval ?TIME")
+(termFormat EnglishWrittenLanguage mutuallyVisibleAtTime "mutually visible
+at time")
+
+(=>
+  (mutuallyVisibleAtTime ?V1 ?V2 ?TIMENOW)
+  (mutuallyVisibleAtTime ?V2 ?V1 ?TIMENOW))
+
+; reciprocalCourse
+(instance reciprocalCourse TernaryPredicate)
+(instance reciprocalCourse Relation)
+(domain reciprocalCourse 1 WaterVehicle)
+(domain reciprocalCourse 2 WaterVehicle)
+(domain reciprocalCourse 3 TimeInterval)
+(format EnglishWrittenLanguage reciprocalCourse "vessel %1 is %n on a reciprocal course to vessel %2 at time %3")
+(documentation reciprocalCourse EnglishWrittenLanguage "(reciprocalCourse ?VES1 ?VES2 ?TIME) means
+that at ?TIME the course over ground of ?VES1 is within 15 degrees of the
+reciprocal of the course over ground of ?VES2, for example 090 and 270 true.
+The 15-degree tolerance is a model parameter: COLREGs Rule 14 says 'reciprocal
+or nearly reciprocal' and gives no number.")
+(termFormat EnglishWrittenLanguage reciprocalCourse "reciprocal course")
+
+; ?DIFF = COG1 - COG2 lies in (-360, 360) for courses in [0, 360). The
+; courses are within 15 degrees of reciprocal exactly when |?DIFF| is in
+; [165, 195]. This holds on both sides of north (000/360) and needs no
+; RemainderFn. The 15-degree tolerance is a model parameter; COLREGs
+; Rule 14 gives no number.
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (attribute ?V1 OwnVessel)
+    (courseOverGround ?V1 ?COG1 ?TIMENOW)
+    (instance ?V2 WaterVehicle)
+    (attribute ?V2 TargetVessel)
+    (courseOverGround ?V2 ?COG2 ?TIMENOW)
+    (equal ?DIFF
+      (SubtractionFn ?COG1 ?COG2))
+    (or
+      (and
+        (greaterThanOrEqualTo ?DIFF 165.0)
+        (lessThanOrEqualTo ?DIFF 195.0))
+      (and
+        (greaterThanOrEqualTo ?DIFF -195.0)
+        (lessThanOrEqualTo ?DIFF -165.0))))
+  (reciprocalCourse ?V1 ?V2 ?TIMENOW))
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (attribute ?V1 OwnVessel)
+    (courseOverGround ?V1 ?COG1 ?TIMENOW)
+    (instance ?V2 WaterVehicle)
+    (attribute ?V2 TargetVessel)
+    (courseOverGround ?V2 ?COG2 ?TIMENOW)
+    (equal ?DIFF
+      (SubtractionFn ?COG1 ?COG2))
+    (or
+      (and
+        (greaterThan ?DIFF -165.0)
+        (lessThan ?DIFF 165.0))
+      (greaterThan ?DIFF 195.0)
+      (lessThan ?DIFF -195.0)))
+  (not
+    (reciprocalCourse ?V1 ?V2 ?TIMENOW)))
+
+; similarCourse
+(instance similarCourse TernaryPredicate)
+(instance similarCourse Relation)
+(domain similarCourse 1 WaterVehicle)
+(domain similarCourse 2 WaterVehicle)
+(domain similarCourse 3 TimeInterval)
+(format EnglishWrittenLanguage similarCourse "vessel %1 is %n on a similar course to vessel %2 at time %3")
+(documentation similarCourse EnglishWrittenLanguage "(similarCourse
+?OBJ1 ?OBJ2 ?TIME) means the course over ground of OBJ1 is within 10
+degrees of the course over ground of OBJ2 at time ?TIME.")
+(termFormat EnglishWrittenLanguage similarCourse "similar course")
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (attribute ?V1 OwnVessel)
+    (courseOverGround ?V1 ?COG1 ?TIMENOW)
+    (instance ?V2 WaterVehicle)
+    (attribute ?V2 TargetVessel)
+    (courseOverGround ?V2 ?COG2 ?TIMENOW)
+    (equal ?ZERO
+      (SubtractionFn ?COG1 ?COG2))
+    (or
+      (and
+        (greaterThanOrEqualTo ?ZERO -10.0)
+        (lessThanOrEqualTo ?ZERO 10.0))
+      (or
+        (greaterThanOrEqualTo ?ZERO 350.0)
+        (lessThanOrEqualTo ?ZERO -350.0))))
+  (similarCourse ?V1 ?V2 ?TIMENOW))
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (attribute ?V1 OwnVessel)
+    (courseOverGround ?V1 ?COG1 ?TIMENOW)
+    (instance ?V2 WaterVehicle)
+    (attribute ?V2 TargetVessel)
+    (courseOverGround ?V2 ?COG2 ?TIMENOW)
+    (equal ?ZERO
+      (SubtractionFn ?COG1 ?COG2))
+    (or
+      (and
+        (greaterThan ?ZERO -350.0)
+        (lessThan ?ZERO -10.0))
+      (and
+        (greaterThan ?ZERO 10.0)
+        (lessThan ?ZERO 350.0))))
+  (not
+    (similarCourse ?V1 ?V2 ?TIMENOW)))
+
+; concurrentTranslocationAtTime
+(instance concurrentTranslocationAtTime TernaryPredicate)
+(instance concurrentTranslocationAtTime Relation)
+(domain concurrentTranslocationAtTime 1 WaterVehicle)
+(domain concurrentTranslocationAtTime 2 WaterVehicle)
+(domain concurrentTranslocationAtTime 3 TimeInterval)
+(documentation concurrentTranslocationAtTime EnglishWrittenLanguage "(concurrentTranslocationAtTime ?OBJ1 ?OBJ2 ?TIME) means that ?OBJ1 and ?OBJ2
+are transiting at the same time ?TIME")
+(termFormat EnglishWrittenLanguage concurrentTranslocationAtTime "concurrent
+translocation at time")
+(format EnglishWrittenLanguage concurrentTranslocationAtTime "vessel %1 and
+vessel %2 are concurrently translocating at time %3")
+
+(=>
+  (concurrentTranslocationAtTime ?V1 ?V2 ?TIMENOW)
+  (concurrentTranslocationAtTime ?V2 ?V1 ?TIMENOW))
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (instance ?V2 WaterVehicle)
+    (instance ?TRANS1 Translocation)
+    (instance ?TRANS2 Translocation)
+    (objectTransferred ?TRANS1 ?V1)
+    (objectTransferred ?TRANS2 ?V2)
+    (orientation ?V1 ?V2 Near)
+    (equal
+      (WhenFn ?TRANS1)
+      (WhenFn ?TRANS2)))
+  (concurrentTranslocationAtTime ?V1 ?V2
+    (WhenFn ?TRANS1)))
+
+; isStarboardOf
+(instance isStarboardOf TernaryPredicate)
+(instance isStarboardOf Relation)
+(domain isStarboardOf 1 WaterVehicle)
+(domain isStarboardOf 2 WaterVehicle)
+(domain isStarboardOf 3 TimeInterval)
+(documentation isStarboardOf EnglishWrittenLanguage "(isStarboardOf ?VES2 ?VES1 ?TIME)
+means that at ?TIME ?VES2 is on the starboard side of ?VES1: the relative
+bearing from ?VES1 to ?VES2 is greater than 0 and not more than 112.5 degrees,
+that is, from right ahead to 22.5 degrees abaft the starboard beam.")
+(termFormat EnglishWrittenLanguage isStarboardOf "is starboard of")
+(format EnglishWrittenLanguage isStarboardOf "vessel %1 is starboard of vessel
+%2 at time %3")
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (greaterThan ?RELBEAR 0.0)
+    (lessThanOrEqualTo ?RELBEAR 112.5))
+  (isStarboardOf ?VES2 ?VES1 ?TIMENOW))
+
+; (greaterThan ?RELBEAR 15)
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (or
+      (lessThanOrEqualTo ?RELBEAR 0.0)
+      (greaterThan ?RELBEAR 112.5)))
+  (not
+    (isStarboardOf ?VES2 ?VES1 ?TIMENOW)))
+
+; (lessThanOrEqualTo ?RELBEAR 15)
+
+; isPortOf
+(instance isPortOf TernaryPredicate)
+(instance isPortOf Relation)
+(domain isPortOf 1 WaterVehicle)
+(domain isPortOf 2 WaterVehicle)
+(domain isPortOf 3 TimeInterval)
+(documentation isPortOf EnglishWrittenLanguage "(isPortOf ?VES2 ?VES1 ?TIME) means
+that at ?TIME ?VES2 is on the port side of ?VES1: the relative bearing from
+?VES1 to ?VES2 is at least 247.5 and less than 360 degrees, that is, from 22.5
+degrees abaft the port beam to right ahead.")
+(termFormat EnglishWrittenLanguage isPortOf "is port of")
+(format EnglishWrittenLanguage isPortOf "vessel %1 is port of vessel %2 at time %3")
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (greaterThanOrEqualTo ?RELBEAR 247.5)
+    (lessThan ?RELBEAR 360.0))
+  (isPortOf ?VES2 ?VES1 ?TIMENOW))
+
+; (lessThan ?RELBEAR 345)
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (or
+      (lessThan ?RELBEAR 247.5)
+      (greaterThanOrEqualTo ?RELBEAR 360.0)))
+  (not
+    (isPortOf ?VES2 ?VES1 ?TIMENOW)))
+
+; Aspect predicates. ?X = COG1 + RELBEAR - COG2 is the true bearing of
+; the target minus the target's course, before reduction to [0, 360); it
+; lies in (-360, 720). Each sector is therefore written three times,
+; shifted by 360, instead of using RemainderFn. With ?X reduced to [0,
+; 360):
+
+; [180, 292.5]: own vessel is on the target's starboard side
+
+; [67.5, 180): own vessel is on the target's port side
+
+; (292.5, 360), [0, 67.5): own vessel is more than 22.5 degrees abaft
+; the target's beam (sternlight sector, Rule 21(c))
+
+; Course over ground is used as heading; with current or leeway they
+; differ.
+
+; showingStarboardAspect
+(instance showingStarboardAspect TernaryPredicate)
+(instance showingStarboardAspect Relation)
+(domain showingStarboardAspect 1 WaterVehicle)
+(domain showingStarboardAspect 2 WaterVehicle)
+(domain showingStarboardAspect 3 TimeInterval)
+(documentation showingStarboardAspect EnglishWrittenLanguage "(showingStarboardAspect
+?VES2 ?VES1 ?TIME) means that at ?TIME ?VES1 sees the starboard side of ?VES2:
+?VES1 bears from right ahead to 22.5 degrees abaft the starboard beam of
+?VES2, the sector of her green sidelight.")
+(termFormat EnglishWrittenLanguage showingStarboardAspect "showing starboard aspect")
+(format EnglishWrittenLanguage showingStarboardAspect "vessel %1 is showing her
+starboard aspect to vessel %2 at time %3")
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (attribute ?V1 OwnVessel)
+    (courseOverGround ?V1 ?COG1 ?TIMENOW)
+    (instance ?V2 WaterVehicle)
+    (attribute ?V2 TargetVessel)
+    (courseOverGround ?V2 ?COG2 ?TIMENOW)
+    (relativeBearingTo ?V1 ?V2 ?RELBEAR ?TIMENOW)
+    (equal ?X
+      (SubtractionFn
+        (AdditionFn ?COG1 ?RELBEAR) ?COG2))
+    (or
+      (and
+        (greaterThanOrEqualTo ?X 180.0)
+        (lessThanOrEqualTo ?X 292.5))
+      (and
+        (greaterThanOrEqualTo ?X 540.0)
+        (lessThanOrEqualTo ?X 652.5))
+      (and
+        (greaterThanOrEqualTo ?X -180.0)
+        (lessThanOrEqualTo ?X -67.5))))
+  (and
+    (showingStarboardAspect ?V2 ?V1 ?TIMENOW)
+    (not
+      (showingPortAspect ?V2 ?V1 ?TIMENOW))))
+
+; showingPortAspect
+(instance showingPortAspect TernaryPredicate)
+(instance showingPortAspect Relation)
+(domain showingPortAspect 1 WaterVehicle)
+(domain showingPortAspect 2 WaterVehicle)
+(domain showingPortAspect 3 TimeInterval)
+(documentation showingPortAspect EnglishWrittenLanguage "(showingPortAspect
+?VES2 ?VES1 ?TIME) means that at ?TIME ?VES1 sees the port side of ?VES2:
+?VES1 bears from 22.5 degrees abaft the port beam of ?VES2 to right ahead,
+the sector of her red sidelight.")
+(termFormat EnglishWrittenLanguage showingPortAspect "showing port aspect")
+(format EnglishWrittenLanguage showingPortAspect "vessel %1 is showing her port aspect
+to vessel %2 at time %3")
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (attribute ?V1 OwnVessel)
+    (courseOverGround ?V1 ?COG1 ?TIMENOW)
+    (instance ?V2 WaterVehicle)
+    (attribute ?V2 TargetVessel)
+    (courseOverGround ?V2 ?COG2 ?TIMENOW)
+    (relativeBearingTo ?V1 ?V2 ?RELBEAR ?TIMENOW)
+    (equal ?X
+      (SubtractionFn
+        (AdditionFn ?COG1 ?RELBEAR) ?COG2))
+    (or
+      (and
+        (greaterThanOrEqualTo ?X 67.5)
+        (lessThan ?X 180.0))
+      (and
+        (greaterThanOrEqualTo ?X 427.5)
+        (lessThan ?X 540.0))
+      (and
+        (greaterThanOrEqualTo ?X -292.5)
+        (lessThan ?X -180.0))))
+  (and
+    (showingPortAspect ?V2 ?V1 ?TIMENOW)
+    (not
+      (showingStarboardAspect ?V2 ?V1 ?TIMENOW))))
+
+; showingSternAspect
+(instance showingSternAspect TernaryPredicate)
+(instance showingSternAspect Relation)
+(domain showingSternAspect 1 WaterVehicle)
+(domain showingSternAspect 2 WaterVehicle)
+(domain showingSternAspect 3 TimeInterval)
+(documentation showingSternAspect EnglishWrittenLanguage "(showingSternAspect
+?VES2 ?VES1 ?TIME) means that at ?TIME ?VES1 sees the stern of ?VES2: ?VES1
+bears more than 22.5 degrees abaft the beam of ?VES2, the sector of her
+sternlight.")
+(termFormat EnglishWrittenLanguage showingSternAspect "showing stern aspect")
+(format EnglishWrittenLanguage showingSternAspect "vessel %1 is showing her stern
+to vessel %2 at time %3")
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (attribute ?V1 OwnVessel)
+    (courseOverGround ?V1 ?COG1 ?TIMENOW)
+    (instance ?V2 WaterVehicle)
+    (attribute ?V2 TargetVessel)
+    (courseOverGround ?V2 ?COG2 ?TIMENOW)
+    (relativeBearingTo ?V1 ?V2 ?RELBEAR ?TIMENOW)
+    (equal ?X
+      (SubtractionFn
+        (AdditionFn ?COG1 ?RELBEAR) ?COG2))
+    (or
+      (and
+        (greaterThan ?X -67.5)
+        (lessThan ?X 67.5))
+      (and
+        (greaterThan ?X 292.5)
+        (lessThan ?X 427.5))
+      (greaterThan ?X 652.5)
+      (lessThan ?X -292.5)))
+  (and
+    (showingSternAspect ?V2 ?V1 ?TIMENOW)
+    (not
+      (showingStarboardAspect ?V2 ?V1 ?TIMENOW))
+    (not
+      (showingPortAspect ?V2 ?V1 ?TIMENOW))))
+
+; riskOfCollision
+(instance riskOfCollision TernaryPredicate)
+(instance riskOfCollision Relation)
+(domain riskOfCollision 1 WaterVehicle)
+(domain riskOfCollision 2 WaterVehicle)
+(domain riskOfCollision 3 TimeInterval)
+(documentation riskOfCollision EnglishWrittenLanguage "(riskOfCollision ?VES1 ?VES2
+?TIME) means that at ?TIME there is risk of collision between ?VES1 and ?VES2
+(COLREGs Rule 7). In this model the risk exists when the distance at the
+closest point of approach is not more than the CPA threshold of own vessel and
+the closest point of approach will be reached within her time threshold. The
+thresholds are inputs (cpaThresh, cpaTThresh).")
+(termFormat EnglishWrittenLanguage riskOfCollision "risk of collision")
+(format EnglishWrittenLanguage riskOfCollision "there is risk of collision
+between %1 and %2 at time %3")
+
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 TargetVessel)
+    (cpaThresh ?PDV1 ?TRANS1 ?CPAMIN)
+    (cpaTThresh ?PDV1 ?TRANS1 ?CPATMIN)
+    (cpa ?PDV1 ?PDV2 ?CPA ?TIMENOW)
+    (cpat ?PDV1 ?PDV2 ?CPAT ?TIMENOW)
+    (lessThanOrEqualTo ?CPA ?CPAMIN)
+    (lessThanOrEqualTo ?CPAT ?CPATMIN)
+    (greaterThanOrEqualTo ?CPAT 0.0))
+  (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW))
+
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 TargetVessel)
+    (cpaThresh ?PDV1 ?TRANS1 ?CPAMIN)
+    (cpaTThresh ?PDV1 ?TRANS1 ?CPATMIN)
+    (cpa ?PDV1 ?PDV2 ?CPA ?TIMENOW)
+    (cpat ?PDV1 ?PDV2 ?CPAT ?TIMENOW)
+    (or
+      (greaterThan ?CPA ?CPAMIN)
+      (greaterThan ?CPAT ?CPATMIN)
+      (lessThan ?CPAT 0.0)))
+  (not
+    (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW)))
+
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 TargetVessel)
+    (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW))
+  (riskOfCollision ?PDV2 ?PDV1 ?TIMENOW))
+
+(=>
+  (riskOfCollision ?V1 ?V2 ?T)
+  (holdsDuring ?T
+    (maritimeHazard ?V1 ?V2)))
+
+(subclass MaritimeVesselManeuver Translocation)
+(documentation MaritimeVesselManeuver EnglishWrittenLanguage "A class of
+actions a maritime vessel may take.")
+(termFormat EnglishWrittenLanguage MaritimeVesselManeuver "maritime vessel
+maneuver")
+
+; DISABLED: Skolem generator: every vessel translocation creates a
+; MaritimeVesselManeuver, which is itself a Translocation, so it loops.
+; The exists also had two bodies without and.
+
+; (=> (and (instance ?V WaterVehicle) (instance ?T Translocation)
+; (objectTransferred ?T ?V)) (exists (?A) (instance ?A
+; MaritimeVesselManeuver) (objectTransferred ?A ?V)))
+
+(subclass SpeedChange MaritimeVesselManeuver)
+(documentation SpeedChange EnglishWrittenLanguage "The process of an object
+changing the speed of it's motion.")
+(termFormat EnglishWrittenLanguage SpeedChange "speed change")
+
+(=>
+  (and
+    (instance ?OBJ Object)
+    (instance ?PROC Motion)
+    (objectTransferred ?PROC ?OBJ)
+    (during ?T1
+      (WhenFn ?PROC))
+    (during ?T2
+      (WhenFn ?PROC))
+    (not
+      (equal ?T1 ?T2))
+    (holdsDuring ?T1
+      (measure ?OBJ
+        (SpeedFn ?L ?T)))
+    (holdsDuring ?T2
+      (measure ?OBJ
+        (SpeedFn ?L2 ?T)))
+    (not
+      (equal ?L ?L2)))
+  (instance ?PROC SpeedChange))
+
+(=>
+  (and
+    (instance ?PROC SpeedChange)
+    (instance ?OBJ Object)
+    (objectTransferred ?PROC ?OBJ))
+  (exists (?T ?T1 ?T2 ?L ?L2)
+    (and
+      (during ?T1
+        (WhenFn ?PROC))
+      (during ?T2
+        (WhenFn ?PROC))
+      (not
+        (equal ?T1 ?T2))
+      (holdsDuring ?T1
+        (measure ?OBJ
+          (SpeedFn ?L ?T)))
+      (holdsDuring ?T2
+        (measure ?OBJ
+          (SpeedFn ?L2 ?T)))
+      (not
+        (equal ?L ?L2)))))
+
+(=>
+  (and
+    (instance ?V WaterVehicle)
+    (instance ?S SpeedChange)
+    (objectTransferred ?S ?V))
+  (exists (?A)
+    (and
+      (or
+        (and
+          (instance ?A Accelerating)
+          (not
+            (instance ?A Decelerating)))
+        (and
+          (instance ?A Decelerating)
+          (not
+            (instance ?A Accelerating))))
+      (objectTransferred ?A ?V))))
+
+; ManeuverToAvoidCollision (stage 3). Rule 17 speaks of 'action to avoid
+; collision' without naming a maneuver. A duty to do one of several
+; things is a duty towards their common class.
+
+(subclass ManeuverToAvoidCollision MaritimeVesselManeuver)
+(documentation ManeuverToAvoidCollision EnglishWrittenLanguage "A maneuver
+that a vessel makes to avoid collision with another vessel or to keep well
+clear of her, such as an alteration of course, a reduction of speed, stopping
+or reversing (COLREGs Rules 8, 16 and 17). AlterCourseStarboard,
+AlterCoursePort, SlowDown and BackDownEngines are subclasses. They are not
+declared to exhaust the class: stopping, an increase of speed or a round turn
+are maneuvers of the class without a subclass of their own. A duty or a
+permission stated for this class says nothing about any one of its
+subclasses.")
+(termFormat EnglishWrittenLanguage ManeuverToAvoidCollision "maneuver to avoid
+collision")
+(disjoint MaintainCourseAndSpeed ManeuverToAvoidCollision)
+
+(subclass AlterCourseStarboard ManeuverToAvoidCollision)
+(documentation AlterCourseStarboard EnglishWrittenLanguage "The act of altering
+a vessel's course to starboard")
+(termFormat EnglishWrittenLanguage AlterCourseStarboard "alter course to
+starboard")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?MVM AlterCourseStarboard)
+    (objectTransferred ?MVM ?VES))
+  (exists (?TURN)
+    (and
+      (instance ?TURN DirectionChange)
+      (patient ?TURN ?VES))))
+
+(subclass AlterCoursePort ManeuverToAvoidCollision)
+(documentation AlterCoursePort EnglishWrittenLanguage "The act of altering a
+vessel's course to port.")
+(termFormat EnglishWrittenLanguage AlterCoursePort "alter course to
+port")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?MVM AlterCoursePort)
+    (objectTransferred ?MVM ?VES))
+  (exists (?TURN)
+    (and
+      (instance ?TURN DirectionChange)
+      (objectTransferred ?TURN ?VES))))
+
+(subclass SlowDown ManeuverToAvoidCollision)
+(documentation SlowDown EnglishWrittenLanguage "The act of reducing a
+vessel's speed so as to avoid collision or allow more time to assess
+the situation (COLREGs Rule 8(e)).")
+(termFormat EnglishWrittenLanguage SlowDown "slow down")
+
+; ************************************************************* *****
+; Accelerating exists... but not in the consequent ******
+; *************************************************************
+
+; (subclass SpeedUp MaritimeVesselManeuver)
+
+; (documentation SpeedUp EnglishWrittenLanguage "The process of an
+; object increasing the speed of it's motion.")
+
+; (termFormat EnglishWrittenLanguage SpeedUp "speed up")
+
+; Stage 3-d4: two conditions of the rule below are changed, because
+; their variables could have no type. (1) The original compared the two
+; speeds with (greaterThan ?L2 ?L). ?L and ?L2 are the first arguments
+; of SpeedFn, lengths, and the comparison is declared for numbers. The
+; numbers are now taken out of the two lengths, which must be stated in
+; one unit ?U. (2) The original ordered the two times with (before ?T1
+; ?T2). before is declared for time points, and ?T1 and ?T2 are time
+; intervals (during); SUMO declares the two classes disjoint. The order
+; is now stated with earlier: ?T1 ends before ?T2 begins. The rule is
+; silent when the two speeds are stated in different units or over
+; different durations: it does not convert. That it is silent does not
+; mean that the speed did not change.
+(=>
+  (and
+    (instance ?OBJ Object)
+    (instance ?PROC Motion)
+    (objectTransferred ?PROC ?OBJ)
+    (during ?T1
+      (WhenFn ?PROC))
+    (during ?T2
+      (WhenFn ?PROC))
+    (earlier ?T1 ?T2)
+    (holdsDuring ?T1
+      (measure ?OBJ
+        (SpeedFn ?L ?T)))
+    (holdsDuring ?T2
+      (measure ?OBJ
+        (SpeedFn ?L2 ?T)))
+    (equal ?L
+      (MeasureFn ?N1 ?U))
+    (equal ?L2
+      (MeasureFn ?N2 ?U))
+    (greaterThan ?N2 ?N1))
+  (instance ?PROC Accelerating))
+
+; (=> (and (instance ?PROC SpeedUp) (instance ?OBJ Object)
+; (objectTransferred ?PROC ?OBJ)) (exists (?T ?T1 ?T2 ?L ?L2) (and
+; (during ?T1 (WhenFn ?PROC)) (during ?T2 (WhenFn ?PROC)) (before ?T1
+; ?T2) (holdsDuring ?T1 (measure ?OBJ (SpeedFn ?L ?T))) (holdsDuring ?T2
+; (measure ?OBJ (SpeedFn ?L2 ?T))) (greaterThan ?L2 ?L))))
+
+; ************************************************************* *****
+; Decelerating exists... but not defined like this *****
+; *************************************************************
+
+; (subclass SlowDown SpeedChange)
+
+; (documentation SlowDown EnglishWrittenLanguage "The process of an
+; object decreasing the speed of it's motion.")
+
+; (termFormat EnglishWrittenLanguage SlowDown "slow down")
+
+; Stage 3-d4: two conditions of the rule below are changed, because
+; their variables could have no type. (1) The original compared the two
+; speeds with (lessThan ?L2 ?L). ?L and ?L2 are the first arguments of
+; SpeedFn, lengths, and the comparison is declared for numbers. The
+; numbers are now taken out of the two lengths, which must be stated in
+; one unit ?U. (2) The original ordered the two times with (before ?T1
+; ?T2). before is declared for time points, and ?T1 and ?T2 are time
+; intervals (during); SUMO declares the two classes disjoint. The order
+; is now stated with earlier: ?T1 ends before ?T2 begins. The condition
+; (not (equal ?T1 ?T2)) of the original is no longer needed: no interval
+; is earlier than itself. The rule is silent when the two speeds are
+; stated in different units or over different durations: it does not
+; convert. That it is silent does not mean that the speed did not
+; change.
+(=>
+  (and
+    (instance ?OBJ Object)
+    (instance ?PROC Motion)
+    (objectTransferred ?PROC ?OBJ)
+    (during ?T1
+      (WhenFn ?PROC))
+    (during ?T2
+      (WhenFn ?PROC))
+    (earlier ?T1 ?T2)
+    (holdsDuring ?T1
+      (measure ?OBJ
+        (SpeedFn ?L ?T)))
+    (holdsDuring ?T2
+      (measure ?OBJ
+        (SpeedFn ?L2 ?T)))
+    (equal ?L
+      (MeasureFn ?N1 ?U))
+    (equal ?L2
+      (MeasureFn ?N2 ?U))
+    (lessThan ?N2 ?N1))
+  (instance ?PROC Decelerating))
+
+; (=> (and (instance ?PROC SlowDown) (instance ?OBJ Object)
+; (objectTransferred ?PROC ?OBJ)) (exists (?T ?T1 ?T2 ?L ?L2) (and
+; (during ?T1 (WhenFn ?PROC)) (during ?T2 (WhenFn ?PROC)) (before ?T1
+; ?T2) (holdsDuring ?T1 (measure ?OBJ (SpeedFn ?L ?T))) (holdsDuring ?T2
+; (measure ?OBJ (SpeedFn ?L2 ?T))) (lessThan ?L2 ?L))))
+
+(subclass BackDownEngines ManeuverToAvoidCollision)
+(documentation BackDownEngines EnglishWrittenLanguage "The act of turning a
+vessel's engines in the astern direction. This does not necessarily
+indicate movement backwards.")
+(termFormat EnglishWrittenLanguage BackDownEngines "back down engines")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?MVM BackDownEngines)
+    (agent ?MVM ?VES))
+  (exists (?BACK)
+    (and
+      (instance ?BACK Reversing)
+      (patient ?BACK ?VES))))
+
+; MaintainCourseAndSpeed has a time scope (stage 3). In stage 2 a vessel
+; with such a maneuver had no course change and no speed change at all,
+; at any time, so a vessel that held on and later altered course made
+; the knowledge base inconsistent. Rule 17(a)(i) binds for a part of the
+; encounter: a change of course or speed of the vessel does not overlap
+; in time with the maneuver.
+
+(subclass MaintainCourseAndSpeed MaritimeVesselManeuver)
+(documentation MaintainCourseAndSpeed EnglishWrittenLanguage "The vessel is
+not to adjust course or speed")
+(termFormat EnglishWrittenLanguage MaintainCourseAndSpeed "maintain course
+and speed")
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?MVM MaintainCourseAndSpeed)
+    (agent ?MVM ?VES)
+    (instance ?TURN DirectionChange)
+    (patient ?TURN ?VES))
+  (not
+    (overlapsTemporally
+      (WhenFn ?TURN)
+      (WhenFn ?MVM))))
+
+(=>
+  (and
+    (instance ?VES WaterVehicle)
+    (instance ?MVM MaintainCourseAndSpeed)
+    (agent ?MVM ?VES)
+    (instance ?SPEED SpeedChange)
+    (objectTransferred ?SPEED ?VES))
+  (not
+    (overlapsTemporally
+      (WhenFn ?SPEED)
+      (WhenFn ?MVM))))
+
+(subclass PassPortToPort MaritimeVesselManeuver)
+(documentation PassPortToPort EnglishWrittenLanguage "Indicates that two vessels
+meeting should pass with the other on her port side.")
+(termFormat EnglishWrittenLanguage PassPortToPort "pass port to port")
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?PTP PassPortToPort)
+    (agent ?PTP ?VES1))
+  (exists (?VES2)
+    (and
+      (instance ?VES2 WaterVehicle)
+      (orientation ?VES1 ?VES2 Left)
+      (orientation ?VES2 ?VES1 Left))))
+
+(subclass PassAtASafeDistance MaritimeVesselManeuver)
+(documentation PassAtASafeDistance EnglishWrittenLanguage "Indicates one vessel
+should pass another at a safe distance.")
+(termFormat EnglishWrittenLanguage PassAtASafeDistance "pass at a safe
+distance")
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?SAFE PassAtASafeDistance)
+    (agent ?SAFE ?VES1))
+  (exists (?VES2)
+    (and
+      (instance ?VES2 WaterVehicle)
+      (not
+        (orientation ?VES1 ?VES2 Near)))))
+
+; obligatoryNextAction
+(instance obligatoryNextAction QuaternaryPredicate)
+(instance obligatoryNextAction Relation)
+(domain obligatoryNextAction 1 WaterVehicle)
+(domain obligatoryNextAction 2 WaterVehicle)
+(domainSubclass obligatoryNextAction 3 Translocation)
+(domain obligatoryNextAction 4 TimeInterval)
+(documentation obligatoryNextAction EnglishWrittenLanguage
+"(obligatoryNextAction ?VES1 ?VES2 ?CLASS ?TIME) means that at ?TIME, under
+COLREGs, the next action of ?VES1 towards ?VES2 shall be a maneuver of the
+class ?CLASS. Which maneuver of the class is left open: a duty towards a class
+is not a duty towards any one of its subclasses, and it does not make each
+subclass permitted. The statement is about ?TIME. A duty that continues, such
+as giveWayVessel or requiredManeuverType, is not an obligatory next action at
+each time at which it holds: a maneuver is the obligatory next action at the
+time at which it is due. See permittedNextAction, prohibitedNextAction and
+giveWayActionDue.")
+(termFormat EnglishWrittenLanguage obligatoryNextAction "obligatory next action")
+(format EnglishWrittenLanguage obligatoryNextAction "the obligatory next action
+of %1 in relation to %2 is %3 at time %4")
+
+; permittedNextAction and prohibitedNextAction (stage 3). With
+; obligatoryNextAction they are the 'shall', 'may' and 'shall not' of
+; the Rules, as relations over classes of maneuver, so the rules stay
+; first-order.
+
+; - obligatory: her next action shall be a maneuver of the class.
+; permitted: the Rules open the class to her; it is not said that each
+; maneuver of the class is open. prohibited: no maneuver of the class
+; may be her next action.
+
+; - Only a prohibition passes to the subclasses of a class. A duty or a
+; permission for a class gives nothing for a subclass. Rule 17 shows
+; why: under 17(a)(ii) the class of avoiding maneuvers is open to the
+; stand-on vessel, and under 17(c) one maneuver of that class, the turn
+; to port, is forbidden to her.
+
+; - A duty or a permission for one specific maneuver is derived only
+; where a Rule names that maneuver, as Rule 14 names the turn to
+; starboard. Choosing a maneuver is not done in this file.
+
+(instance permittedNextAction QuaternaryPredicate)
+(domain permittedNextAction 1 WaterVehicle)
+(domain permittedNextAction 2 WaterVehicle)
+(domainSubclass permittedNextAction 3 Translocation)
+(domain permittedNextAction 4 TimeInterval)
+(documentation permittedNextAction EnglishWrittenLanguage
+"(permittedNextAction ?VES1 ?VES2 ?CLASS ?TIME) means that at ?TIME COLREGs
+open the class of maneuver ?CLASS to ?VES1 as her next action towards ?VES2:
+she may take action of that kind. It does not say that each maneuver of the
+class is open to her, and it gives no permission for a subclass. That no
+permission is derived for a class is not a prohibition, and it is not a
+permission either.")
+(termFormat EnglishWrittenLanguage permittedNextAction "permitted next action")
+(format EnglishWrittenLanguage permittedNextAction "a permitted next action of
+%1 in relation to %2 is %3 at time %4")
+
+(instance prohibitedNextAction QuaternaryPredicate)
+(domain prohibitedNextAction 1 WaterVehicle)
+(domain prohibitedNextAction 2 WaterVehicle)
+(domainSubclass prohibitedNextAction 3 Translocation)
+(domain prohibitedNextAction 4 TimeInterval)
+(documentation prohibitedNextAction EnglishWrittenLanguage
+"(prohibitedNextAction ?VES1 ?VES2 ?CLASS ?TIME) means that at ?TIME, under
+COLREGs, no maneuver of the class ?CLASS may be the next action of ?VES1
+towards ?VES2. A prohibition of a class holds for its subclasses.")
+(termFormat EnglishWrittenLanguage prohibitedNextAction "prohibited next
+action")
+(format EnglishWrittenLanguage prohibitedNextAction "a prohibited next action
+of %1 in relation to %2 is %3 at time %4")
+
+; What is obligatory is permitted (the same class).
+
+(=>
+  (obligatoryNextAction ?VES1 ?VES2 ?CLASS ?TIMENOW)
+  (permittedNextAction ?VES1 ?VES2 ?CLASS ?TIMENOW))
+
+; What is prohibited is not permitted (the same class).
+
+(=>
+  (prohibitedNextAction ?VES1 ?VES2 ?CLASS ?TIMENOW)
+  (not
+    (permittedNextAction ?VES1 ?VES2 ?CLASS ?TIMENOW)))
+
+; If a class is obligatory, every class of maneuver declared disjoint
+; from it is prohibited. With (disjoint MaintainCourseAndSpeed
+; ManeuverToAvoidCollision) the prohibitions of Rule 17 follow from its
+; duties. Two duties towards disjoint classes for one vessel at one
+; instant are a contradiction.
+
+(=>
+  (and
+    (obligatoryNextAction ?VES1 ?VES2 ?CLASS1 ?TIMENOW)
+    (or
+      (disjoint ?CLASS1 ?CLASS2)
+      (disjoint ?CLASS2 ?CLASS1))
+    (subclass ?CLASS2 MaritimeVesselManeuver))
+  (prohibitedNextAction ?VES1 ?VES2 ?CLASS2 ?TIMENOW))
+
+; If a class is prohibited, its subclasses are prohibited.
+
+(=>
+  (and
+    (prohibitedNextAction ?VES1 ?VES2 ?CLASS ?TIMENOW)
+    (subclass ?SUBCLASS ?CLASS))
+  (prohibitedNextAction ?VES1 ?VES2 ?SUBCLASS ?TIMENOW))
+
+; DISABLED: Skolem generator: obligatoryNextAction with unknown ?Y ?Z.
+; The situation rules already give concrete actions.
+
+; (=> (or (headOnSituation ?V1 ?V2 ?TIME) (crossingSituation ?V1 ?V2
+; ?TIME) (overtakingSituation ?V1 ?V2 ?TIME) (overtakingSituation ?V2
+; ?V1 ?TIME)) (exists (?Y ?Z) (and (obligatoryNextAction ?V1 ?V2 ?Y
+; ?TIME) (obligatoryNextAction ?V2 ?V1 ?Z ?TIME))))
+
+; *******************************************************************
+; *************************** RULES *********************************
+; *******************************************************************
+
+; headOnSituation
+(instance headOnSituation TernaryPredicate)
+(instance headOnSituation Relation)
+(domain headOnSituation 1 WaterVehicle)
+(domain headOnSituation 2 WaterVehicle)
+(domain headOnSituation 3 TimeInterval)
+(documentation headOnSituation EnglishWrittenLanguage "When two power-driven vessels
+are meeting on reciprocal or nearly reciprocal courses so as to involve
+risk of collision each shall alter her course to starboard so that each
+shall pass on the port side of the other. When a vessel is in any doubt
+as to whether such a situation exists she shall assume that it does exist
+and act accordingly.")
+(termFormat EnglishWrittenLanguage headOnSituation "head-on situation")
+(format EnglishWrittenLanguage headOnSituation "there is a head on situation
+between %1 and %2 at time %3")
+
+; Rules 14 and 15 are applied between two power-driven vessels that have
+; no special status or are constrained by their draft. A vessel
+; constrained by her draft is a power-driven vessel and keeps the duties
+; of one (Rules 3(h) and 8(f)(iii)). When one of the vessels is not
+; under command, restricted in her ability to maneuver or engaged in
+; fishing, Rule 18 decides, and neither a head-on nor a crossing
+; situation is derived.
+
+; Stage 3: neither situation is derived while one of the vessels has the
+; duty of an overtaking vessel towards the other (overtakingDuty). A
+; later alteration of the bearing does not make the overtaking vessel a
+; crossing vessel (Rule 13(d)). The positive rules need the proved
+; negation of that duty in both directions, so they stay silent when the
+; record of the pair is not available; the negative rules have the duty
+; as one more ground.
+
+; Stage 3: the crossing rules give the stand-on vessel her role and
+; nothing else. In stage 2 they also gave her the duty to keep course
+; and speed and three lines saying that other actions were not
+; obligatory. What she shall, may and shall not do is now derived from
+; her role and her assessments by the rules for Rule 17.
+
+; Stage 3-d4: the crossing rules give the give-way vessel her role and
+; nothing else. In the original, and until stage3-d3, each of the two
+; rules also concluded
+;
+; (or
+;   (obligatoryNextAction ?PDV1 ?PDV2 AlterCourseStarboard ?TIMENOW)
+;   (obligatoryNextAction ?PDV1 ?PDV2 SlowDown ?TIMENOW))
+;
+; (in the second rule with ?PDV2 and ?PDV1 exchanged). The conclusion is
+; kept here as a comment. Why it is not in force: Rule 15 names no
+; maneuver. It says that the vessel shall keep out of the way and shall,
+; if the circumstances of the case admit, avoid crossing ahead of the
+; other vessel. A turn to starboard and a reduction of speed are the two
+; usual ways to do that; a round turn or stopping are others. The
+; disjunction also could not be used: neither of its two parts follows
+; from it, so no query for an action of the give-way vessel was
+; answered. Her duty to act when her action is due, and the prohibition
+; of crossing ahead, are derived by the rules for Rules 16 and 15 below
+; (giveWayActionDue, CrossAhead).
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 PowerDrivenVessel)
+    (or
+      (attribute ?PDV1 NoSpecialStatus)
+      (attribute ?PDV1 ConstrainedByDraft))
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 PowerDrivenVessel)
+    (or
+      (attribute ?PDV2 NoSpecialStatus)
+      (attribute ?PDV2 ConstrainedByDraft))
+    (attribute ?PDV2 TargetVessel)
+    (mutuallyVisibleAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (concurrentTranslocationAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (reciprocalCourse ?PDV1 ?PDV2 ?TIMENOW)
+    (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW)
+    (not
+      (overtakingDuty ?PDV1 ?PDV2 ?TIMENOW))
+    (not
+      (overtakingDuty ?PDV2 ?PDV1 ?TIMENOW)))
+  (and
+    (headOnSituation ?PDV1 ?PDV2 ?TIMENOW)
+    (giveWayVessel ?PDV1 ?PDV2 ?TIMENOW)
+    (giveWayVessel ?PDV2 ?PDV1 ?TIMENOW)
+    (requiredManeuverType ?PDV1 ?PDV2 AlterCourseStarboard ?TIMENOW)
+    (requiredManeuverType ?PDV2 ?PDV1 AlterCourseStarboard ?TIMENOW)
+    (obligatoryNextAction ?PDV1 ?PDV2 PassPortToPort ?TIMENOW)
+    (obligatoryNextAction ?PDV2 ?PDV1 PassPortToPort ?TIMENOW)))
+
+; Stage 3-d4: the turn to starboard of Rule 14. In the original, and
+; until stage3-d3, the rule above concluded
+;
+; (obligatoryNextAction ?PDV1 ?PDV2 AlterCourseStarboard ?TIMENOW)
+; (obligatoryNextAction ?PDV2 ?PDV1 AlterCourseStarboard ?TIMENOW)
+;
+; for every instant of the head-on situation. The two lines are kept
+; here as a comment. The rule now concludes the same requirement with
+; requiredManeuverType: each vessel is required to alter her course to
+; starboard, for as long as the situation lasts. That the turn is her
+; obligatory next action at ?TIMENOW follows when her action is due
+; (giveWayActionDue), by the rule for requiredManeuverType below. To
+; pass port to port is the result that Rule 14 requires for the whole
+; situation, and stays an obligation of the rule above; it is a
+; different statement from the requirement to turn.
+
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 TargetVessel)
+    (mutuallyVisibleAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (concurrentTranslocationAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (or
+      (not
+        (attribute ?PDV2 PowerDrivenVessel))
+      (not
+        (attribute ?PDV1 PowerDrivenVessel))
+      (attribute ?PDV1 NotUnderCommand)
+      (attribute ?PDV1 RestrictedInAbilityToManeuver)
+      (attribute ?PDV1 VesselEngagedInFishing)
+      (attribute ?PDV2 NotUnderCommand)
+      (attribute ?PDV2 RestrictedInAbilityToManeuver)
+      (attribute ?PDV2 VesselEngagedInFishing)
+      (not
+        (reciprocalCourse ?PDV1 ?PDV2 ?TIMENOW))
+      (not
+        (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW))
+      (overtakingDuty ?PDV1 ?PDV2 ?TIMENOW)
+      (overtakingDuty ?PDV2 ?PDV1 ?TIMENOW)))
+  (not
+    (headOnSituation ?PDV1 ?PDV2 ?TIMENOW)))
+
+; Crossing is what remains when the vessels are neither head-on nor
+; overtaking: the target is in one of own vessel's sidelight sectors and
+; shows the opposite side. Courses within 10 degrees are no longer
+; excluded (the original used similarCourse to separate crossing from
+; overtaking; the sectors now do that), so two vessels converging at a
+; fine angle abeam of each other are crossing.
+
+; crossingSituation
+(instance crossingSituation TernaryPredicate)
+(instance crossingSituation Relation)
+(domain crossingSituation 1 WaterVehicle)
+(domain crossingSituation 2 WaterVehicle)
+(domain crossingSituation 3 TimeInterval)
+(documentation crossingSituation EnglishWrittenLanguage "When two power-driven vessels are
+crossing so as to involve risk of collision, the vessel which has the
+other on her own starboard side shall keep out of the way and shall,
+if the circumstances of the case admit, avoid crossing ahead of the
+other vessel. (crossingSituation ?PDV1 ?PDV2 ?TIMENOW) means there
+is a crossing situation and ?PDV1 is the give-way vessel.")
+(termFormat EnglishWrittenLanguage crossingSituation "crossing situation")
+(format EnglishWrittenLanguage crossingSituation "there is a crossing
+situation between %1 and %2 at time %3")
+
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 PowerDrivenVessel)
+    (or
+      (attribute ?PDV1 NoSpecialStatus)
+      (attribute ?PDV1 ConstrainedByDraft))
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 PowerDrivenVessel)
+    (or
+      (attribute ?PDV2 NoSpecialStatus)
+      (attribute ?PDV2 ConstrainedByDraft))
+    (attribute ?PDV2 TargetVessel)
+    (isStarboardOf ?PDV2 ?PDV1 ?TIMENOW)
+    (showingPortAspect ?PDV2 ?PDV1 ?TIMENOW)
+    (mutuallyVisibleAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (concurrentTranslocationAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW)
+    (not
+      (reciprocalCourse ?PDV1 ?PDV2 ?TIMENOW))
+    (not
+      (overtakingDuty ?PDV1 ?PDV2 ?TIMENOW))
+    (not
+      (overtakingDuty ?PDV2 ?PDV1 ?TIMENOW)))
+  (and
+    (crossingSituation ?PDV1 ?PDV2 ?TIMENOW)
+    (giveWayVessel ?PDV1 ?PDV2 ?TIMENOW)
+    (not
+      (giveWayVessel ?PDV2 ?PDV1 ?TIMENOW))
+    (standOnVessel ?PDV2 ?PDV1 ?TIMENOW)
+    (not
+      (standOnVessel ?PDV1 ?PDV2 ?TIMENOW))))
+
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 PowerDrivenVessel)
+    (or
+      (attribute ?PDV1 NoSpecialStatus)
+      (attribute ?PDV1 ConstrainedByDraft))
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 PowerDrivenVessel)
+    (or
+      (attribute ?PDV2 NoSpecialStatus)
+      (attribute ?PDV2 ConstrainedByDraft))
+    (attribute ?PDV2 TargetVessel)
+    (isPortOf ?PDV2 ?PDV1 ?TIMENOW)
+    (showingStarboardAspect ?PDV2 ?PDV1 ?TIMENOW)
+    (mutuallyVisibleAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (concurrentTranslocationAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW)
+    (not
+      (reciprocalCourse ?PDV1 ?PDV2 ?TIMENOW))
+    (not
+      (overtakingDuty ?PDV1 ?PDV2 ?TIMENOW))
+    (not
+      (overtakingDuty ?PDV2 ?PDV1 ?TIMENOW)))
+  (and
+    (crossingSituation ?PDV2 ?PDV1 ?TIMENOW)
+    (giveWayVessel ?PDV2 ?PDV1 ?TIMENOW)
+    (not
+      (giveWayVessel ?PDV1 ?PDV2 ?TIMENOW))
+    (standOnVessel ?PDV1 ?PDV2 ?TIMENOW)
+    (not
+      (standOnVessel ?PDV2 ?PDV1 ?TIMENOW))))
+
+(=>
+  (and
+    (instance ?PDV1 WaterVehicle)
+    (attribute ?PDV1 OwnVessel)
+    (instance ?PDV2 WaterVehicle)
+    (attribute ?PDV2 TargetVessel)
+    (mutuallyVisibleAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (concurrentTranslocationAtTime ?PDV1 ?PDV2 ?TIMENOW)
+    (or
+      (reciprocalCourse ?PDV1 ?PDV2 ?TIMENOW)
+      (not
+        (attribute ?PDV1 PowerDrivenVessel))
+      (not
+        (attribute ?PDV2 PowerDrivenVessel))
+      (attribute ?PDV1 NotUnderCommand)
+      (attribute ?PDV1 RestrictedInAbilityToManeuver)
+      (attribute ?PDV1 VesselEngagedInFishing)
+      (attribute ?PDV2 NotUnderCommand)
+      (attribute ?PDV2 RestrictedInAbilityToManeuver)
+      (attribute ?PDV2 VesselEngagedInFishing)
+      (not
+        (riskOfCollision ?PDV1 ?PDV2 ?TIMENOW))
+      (and
+        (not
+          (isPortOf ?PDV2 ?PDV1 ?TIMENOW))
+        (not
+          (isStarboardOf ?PDV2 ?PDV1 ?TIMENOW)))
+      (and
+        (isStarboardOf ?PDV2 ?PDV1 ?TIMENOW)
+        (not
+          (showingPortAspect ?PDV2 ?PDV1 ?TIMENOW)))
+      (and
+        (isPortOf ?PDV2 ?PDV1 ?TIMENOW)
+        (not
+          (showingStarboardAspect ?PDV2 ?PDV1 ?TIMENOW)))
+      (overtakingDuty ?PDV1 ?PDV2 ?TIMENOW)
+      (overtakingDuty ?PDV2 ?PDV1 ?TIMENOW)))
+  (and
+    (not
+      (crossingSituation ?PDV1 ?PDV2 ?TIMENOW))
+    (not
+      (crossingSituation ?PDV2 ?PDV1 ?TIMENOW))))
+
+; overtakingSituation
+(instance overtakingSituation TernaryPredicate)
+(instance overtakingSituation Relation)
+(domain overtakingSituation 1 WaterVehicle)
+(domain overtakingSituation 2 WaterVehicle)
+(domain overtakingSituation 3 TimeInterval)
+(documentation overtakingSituation EnglishWrittenLanguage "A vessel shall be
+deemed to be overtaking when coming up with another vessel from a direction
+more than 22.5 degrees abaft her beam (COLREGs Rule 13(b)).
+(overtakingSituation ?VES1 ?VES2 ?TIME) means that at ?TIME ?VES1 is
+overtaking ?VES2: ?VES1 bears more than 22.5 degrees abaft the beam of ?VES2
+and the two vessels are closing. Courses and speeds are not compared. The
+predicate describes the geometry of one instant and gives no role and no
+action. The duty of the overtaking vessel, which lasts until she is past and
+clear (Rule 13(d)), is overtakingDuty.")
+(termFormat EnglishWrittenLanguage overtakingSituation "overtaking")
+(format EnglishWrittenLanguage overtakingSituation "there is an overtaking
+situation between %1 and %2 at time %3")
+
+; COLREGs Rule 13(b): a vessel is overtaking when she comes up with
+; another vessel from a direction more than 22.5 degrees abaft that
+; vessel's beam.
+
+; - Direction: the overtaking vessel lies in the sternlight sector of
+; the other, strictly between 112.5 and 247.5 degrees relative.
+
+; - "Comes up with" is modelled operationally as closing: the closest
+; point of approach lies in the future (cpat greater than 0), which for
+; steady courses and speeds holds exactly when the range is decreasing.
+; This is a reading of the Rule's wording for a single instant, not a
+; legal test.
+
+; Courses and speeds are not compared; the original required courses
+; within 10 degrees and the overtaking vessel not slower. Course over
+; ground is used as heading. Since stage 3 the four rules below describe
+; the geometry of one instant and conclude nothing else: the give-way
+; and stand-on roles and the action of the overtaking vessel follow from
+; overtakingDuty, which also holds after the bearing has changed (Rule
+; 13(d)).
+
+; VES2 overtaking VES1 POV of VES1 "I am being overtaken": the target is
+; in my sternlight sector and closing
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW)
+    (concurrentTranslocationAtTime ?VES1 ?VES2 ?TIMENOW)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (greaterThan ?RELBEAR 112.5)
+    (lessThan ?RELBEAR 247.5)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (greaterThan ?CPAT 0.0))
+  (overtakingSituation ?VES2 ?VES1 ?TIMENOW))
+
+; "I am NOT being overtaken": the target is not in my sternlight sector
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (or
+      (lessThanOrEqualTo ?RELBEAR 112.5)
+      (greaterThanOrEqualTo ?RELBEAR 247.5)))
+  (not
+    (overtakingSituation ?VES2 ?VES1 ?TIMENOW)))
+
+; VES1 overtaking VES2 "I am overtaking": I am in the target's
+; sternlight sector and closing
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW)
+    (concurrentTranslocationAtTime ?VES1 ?VES2 ?TIMENOW)
+    (showingSternAspect ?VES2 ?VES1 ?TIMENOW)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (greaterThan ?CPAT 0.0))
+  (overtakingSituation ?VES1 ?VES2 ?TIMENOW))
+
+; "I am NOT overtaking them": I see her side, so I am not in her
+; sternlight sector
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (or
+      (showingStarboardAspect ?VES2 ?VES1 ?TIMENOW)
+      (showingPortAspect ?VES2 ?VES1 ?TIMENOW)))
+  (not
+    (overtakingSituation ?VES1 ?VES2 ?TIMENOW)))
+
+; Neither vessel is overtaking when the two are not closing.
+
+; This is about the geometry at one instant. It does not end a duty that
+; continues under Rule 13(d): that duty is overtakingDuty, below, and it
+; ends only when the vessel is past and clear.
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (lessThanOrEqualTo ?CPAT 0.0))
+  (and
+    (not
+      (overtakingSituation ?VES2 ?VES1 ?TIMENOW))
+    (not
+      (overtakingSituation ?VES1 ?VES2 ?TIMENOW))))
+
+; The continuing duty of the overtaking vessel (Rules 13(a) and 13(d)),
+; stage 3
+
+; The rules never look into the past. One knowledge base describes one
+; instant, and what is known about the time before it enters as facts: a
+; record. For every ordered pair of vessels (A, B) the facts state one
+; of these:
+
+; - (wasOvertaking A B T): the instant before was evaluated and the duty
+; of A towards B was proved.
+
+; - (not (wasOvertaking A B T)): the negation was proved at the instant
+; before, or the encounter is known to begin at T (encounterBegins).
+
+; - (historyUnavailable A B T): anything else. With it,
+; (unreleasedOvertakingDuty A B T) if the last result on record is a
+; proved duty that no later instant has shown to be released.
+
+; The record is supplied by the state memory of a simulator, which
+; copies results of the prover and entries of its own log and makes no
+; judgement. This file takes the record on its word: a wrong record
+; gives a wrong duty. A sequence of instants is a chain of separate
+; proofs, linked by the log, and not one proof.
+
+(instance pastAndClear TernaryPredicate)
+(domain pastAndClear 1 WaterVehicle)
+(domain pastAndClear 2 WaterVehicle)
+(domain pastAndClear 3 TimeInterval)
+(documentation pastAndClear EnglishWrittenLanguage "(pastAndClear ?VES1 ?VES2
+?TIME) means that at ?TIME ?VES1 is taken to be past and clear of ?VES2: ?VES2
+is more than 22.5 degrees abaft the beam of ?VES1, the vessels are not
+closing, and their range is at least the clearance threshold of own vessel.
+COLREGs Rule 13(d) gives no test for 'finally past and clear'. This is an
+operational reading for a simulation, an estimate, and not a legal
+definition.")
+(termFormat EnglishWrittenLanguage pastAndClear "past and clear")
+(format EnglishWrittenLanguage pastAndClear "%1 is past and clear of %2 at
+time %3")
+
+; Every measured input has own vessel first, and every threshold is own
+; vessel's, whichever vessel has passed. Range, cpa and cpat are the
+; same seen from either vessel.
+
+; Own vessel has passed the target: the target is in her sternlight
+; sector, the vessels are not closing, and the range is at least the
+; clearance threshold.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (greaterThan ?RELBEAR 112.5)
+    (lessThan ?RELBEAR 247.5)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (lessThanOrEqualTo ?CPAT 0.0)
+    (rangeBetweenVessels ?VES1 ?VES2 ?RANGE ?TIMENOW)
+    (clearanceThresh ?VES1 ?TRANS ?CLEAR)
+    (greaterThanOrEqualTo ?RANGE ?CLEAR))
+  (pastAndClear ?VES1 ?VES2 ?TIMENOW))
+
+; The target has passed own vessel: she shows her stern, the vessels are
+; not closing, and the range is at least the clearance threshold.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (showingSternAspect ?VES2 ?VES1 ?TIMENOW)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (lessThanOrEqualTo ?CPAT 0.0)
+    (rangeBetweenVessels ?VES1 ?VES2 ?RANGE ?TIMENOW)
+    (clearanceThresh ?VES1 ?TRANS ?CLEAR)
+    (greaterThanOrEqualTo ?RANGE ?CLEAR))
+  (pastAndClear ?VES2 ?VES1 ?TIMENOW))
+
+; The negative rules are the exact complements, one ground each. Own
+; vessel is not past the target while the target is not in her
+; sternlight sector.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (relativeBearingTo ?VES1 ?VES2 ?RELBEAR ?TIMENOW)
+    (or
+      (lessThanOrEqualTo ?RELBEAR 112.5)
+      (greaterThanOrEqualTo ?RELBEAR 247.5)))
+  (not
+    (pastAndClear ?VES1 ?VES2 ?TIMENOW)))
+
+; The target is not past own vessel while she shows a side.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (or
+      (showingStarboardAspect ?VES2 ?VES1 ?TIMENOW)
+      (showingPortAspect ?VES2 ?VES1 ?TIMENOW)))
+  (not
+    (pastAndClear ?VES2 ?VES1 ?TIMENOW)))
+
+; Neither vessel is clear of the other while the two are closing.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (greaterThan ?CPAT 0.0))
+  (and
+    (not
+      (pastAndClear ?VES1 ?VES2 ?TIMENOW))
+    (not
+      (pastAndClear ?VES2 ?VES1 ?TIMENOW))))
+
+; Neither vessel is clear of the other while the range is less than the
+; clearance threshold. This is the condition for the vessel that passes
+; and then slows down close ahead: without it she would be released as
+; soon as the range opens, however small it is.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (rangeBetweenVessels ?VES1 ?VES2 ?RANGE ?TIMENOW)
+    (clearanceThresh ?VES1 ?TRANS ?CLEAR)
+    (lessThan ?RANGE ?CLEAR))
+  (and
+    (not
+      (pastAndClear ?VES1 ?VES2 ?TIMENOW))
+    (not
+      (pastAndClear ?VES2 ?VES1 ?TIMENOW))))
+
+(instance wasOvertaking TernaryPredicate)
+(domain wasOvertaking 1 WaterVehicle)
+(domain wasOvertaking 2 WaterVehicle)
+(domain wasOvertaking 3 TimeInterval)
+(documentation wasOvertaking EnglishWrittenLanguage "(wasOvertaking ?VES1
+?VES2 ?TIME) is a record carried into the facts of ?TIME: at the instant
+before ?TIME, overtakingDuty of ?VES1 towards ?VES2 was proved. Its negation
+says that the negation of that duty was proved at the instant before, or that
+the encounter is known to begin at ?TIME (encounterBegins). The record is
+supplied by the state memory of a simulator. No rule derives the positive
+record, and a presumed duty (presumedOvertakingDuty) is never carried.")
+(termFormat EnglishWrittenLanguage wasOvertaking "was overtaking")
+(format EnglishWrittenLanguage wasOvertaking "%1 was overtaking %2 at the
+instant before %3")
+
+(instance encounterBegins TernaryPredicate)
+(domain encounterBegins 1 WaterVehicle)
+(domain encounterBegins 2 WaterVehicle)
+(domain encounterBegins 3 TimeInterval)
+(documentation encounterBegins EnglishWrittenLanguage "(encounterBegins ?VES1
+?VES2 ?TIME) means that the encounter of own vessel ?VES1 and ?VES2 is known
+to begin at ?TIME, so that no duty is carried into it. It is asserted by the
+definition of a scenario at the first instant of a simulation run, and never
+from a sensor event: that a vessel is detected for the first time does not
+show that an encounter begins. The claim is limited to simulation with
+controlled initial conditions.")
+(termFormat EnglishWrittenLanguage encounterBegins "encounter begins")
+(format EnglishWrittenLanguage encounterBegins "the encounter of %1 and %2
+begins at time %3")
+
+(instance historyUnavailable TernaryPredicate)
+(domain historyUnavailable 1 WaterVehicle)
+(domain historyUnavailable 2 WaterVehicle)
+(domain historyUnavailable 3 TimeInterval)
+(documentation historyUnavailable EnglishWrittenLanguage "(historyUnavailable
+?VES1 ?VES2 ?TIME) means that it is not known whether ?VES1 had the duty of an
+overtaking vessel towards ?VES2 before ?TIME: the pair is detected for the
+first time, the track was lost, the vessels were not in sight of one another,
+an input was missing, or the instant before gave no result. No record and no
+confirmed duty follows from it.")
+(termFormat EnglishWrittenLanguage historyUnavailable "history unavailable")
+(format EnglishWrittenLanguage historyUnavailable "the history of %1 towards
+%2 is not available at time %3")
+
+(instance unreleasedOvertakingDuty TernaryPredicate)
+(domain unreleasedOvertakingDuty 1 WaterVehicle)
+(domain unreleasedOvertakingDuty 2 WaterVehicle)
+(domain unreleasedOvertakingDuty 3 TimeInterval)
+(documentation unreleasedOvertakingDuty EnglishWrittenLanguage
+"(unreleasedOvertakingDuty ?VES1 ?VES2 ?TIME) means that the last result on
+record for the pair is a proved overtakingDuty of ?VES1 towards ?VES2, that
+this result is not of the instant before ?TIME, and that no instant since has
+proved that she is past and clear. It is supplied from the log of the state
+memory, together with historyUnavailable for the same pair. A lost track does
+not remove it. It does not say that the duty still exists: what follows from
+it is a presumption (presumedOvertakingDuty).")
+(termFormat EnglishWrittenLanguage unreleasedOvertakingDuty "unreleased
+overtaking duty")
+(format EnglishWrittenLanguage unreleasedOvertakingDuty "an earlier overtaking
+duty of %1 towards %2 has not been released at time %3")
+
+; A known beginning is the only ground for a negative record other than
+; a proved negation.
+
+(=>
+  (encounterBegins ?VES1 ?VES2 ?TIMENOW)
+  (and
+    (not
+      (wasOvertaking ?VES1 ?VES2 ?TIMENOW))
+    (not
+      (wasOvertaking ?VES2 ?VES1 ?TIMENOW))))
+
+; A known beginning and an unknown history exclude each other. No axiom
+; excludes a record next to the marker historyUnavailable, because such
+; an axiom would itself be a negative record.
+
+(=>
+  (historyUnavailable ?VES1 ?VES2 ?TIMENOW)
+  (and
+    (not
+      (encounterBegins ?VES1 ?VES2 ?TIMENOW))
+    (not
+      (encounterBegins ?VES2 ?VES1 ?TIMENOW))))
+
+; The record cannot be positive in both directions for one pair.
+
+(=>
+  (wasOvertaking ?VES1 ?VES2 ?TIMENOW)
+  (not
+    (wasOvertaking ?VES2 ?VES1 ?TIMENOW)))
+
+(instance overtakingDuty TernaryPredicate)
+(domain overtakingDuty 1 WaterVehicle)
+(domain overtakingDuty 2 WaterVehicle)
+(domain overtakingDuty 3 TimeInterval)
+(documentation overtakingDuty EnglishWrittenLanguage "(overtakingDuty ?VES1
+?VES2 ?TIME) means that at ?TIME ?VES1 has the duty of an overtaking vessel to
+keep out of the way of ?VES2 (COLREGs Rule 13(a)): she is overtaking now
+(overtakingSituation), or she was and is not yet past and clear
+(pastAndClear). A later alteration of the bearing between the two vessels does
+not relieve her of the duty (Rule 13(d)). This is the confirmed duty. It is
+derived only on a record that is complete; compare presumedOvertakingDuty.")
+(termFormat EnglishWrittenLanguage overtakingDuty "overtaking duty")
+(format EnglishWrittenLanguage overtakingDuty "%1 has the duty of an
+overtaking vessel towards %2 at time %3")
+
+; She is overtaking now, and the other vessel holds no continuing duty
+; towards her: the record of the other direction is negative, or the
+; other vessel is past and clear.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?VES2 WaterVehicle)
+    (overtakingSituation ?VES1 ?VES2 ?TIMENOW)
+    (or
+      (not
+        (wasOvertaking ?VES2 ?VES1 ?TIMENOW))
+      (pastAndClear ?VES2 ?VES1 ?TIMENOW)))
+  (overtakingDuty ?VES1 ?VES2 ?TIMENOW))
+
+; She was overtaking and is not yet past and clear (Rule 13(d)). The
+; Rule belongs to the conduct of vessels in sight of one another (Rule
+; 11).
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?VES2 WaterVehicle)
+    (wasOvertaking ?VES1 ?VES2 ?TIMENOW)
+    (not
+      (pastAndClear ?VES1 ?VES2 ?TIMENOW))
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW))
+  (overtakingDuty ?VES1 ?VES2 ?TIMENOW))
+
+; The duty, and what follows from it. In stage 2 these conclusions were
+; attached to the geometry and lasted only as long as it did. The duty
+; of the overtaken vessel to keep her course and speed is no longer
+; concluded here; it follows from her role as stand-on vessel and her
+; assessments (Rule 17).
+
+(=>
+  (overtakingDuty ?VES1 ?VES2 ?TIMENOW)
+  (and
+    (giveWayVessel ?VES1 ?VES2 ?TIMENOW)
+    (standOnVessel ?VES2 ?VES1 ?TIMENOW)
+    (obligatoryNextAction ?VES1 ?VES2 PassAtASafeDistance ?TIMENOW)))
+
+; No duty: she is not overtaking now, and either the record is negative
+; or she is past and clear. When she is past and clear the duty has
+; ended, whatever went before; at the next instant the state memory
+; carries the negation and closes an unreleased duty in its log.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?VES2 WaterVehicle)
+    (not
+      (overtakingSituation ?VES1 ?VES2 ?TIMENOW))
+    (or
+      (not
+        (wasOvertaking ?VES1 ?VES2 ?TIMENOW))
+      (pastAndClear ?VES1 ?VES2 ?TIMENOW)))
+  (not
+    (overtakingDuty ?VES1 ?VES2 ?TIMENOW)))
+
+; The duty does not hold in both directions. A vessel that overtook and
+; then slowed down close ahead keeps her duty, and the vessel that now
+; closes on her from astern does not get one: the continuing duty
+; prevails over the geometry of the moment.
+
+(=>
+  (overtakingDuty ?VES1 ?VES2 ?TIMENOW)
+  (not
+    (overtakingDuty ?VES2 ?VES1 ?TIMENOW)))
+
+(instance presumedOvertakingDuty TernaryPredicate)
+(domain presumedOvertakingDuty 1 WaterVehicle)
+(domain presumedOvertakingDuty 2 WaterVehicle)
+(domain presumedOvertakingDuty 3 TimeInterval)
+(documentation presumedOvertakingDuty EnglishWrittenLanguage
+"(presumedOvertakingDuty ?VES1 ?VES2 ?TIME) means that at ?TIME the record
+does not allow overtakingDuty of ?VES1 towards ?VES2 to be confirmed, and that
+there is a ground to proceed, as a precaution, as if she had it: she is
+overtaking now and the history of the other vessel is not available, or an
+earlier duty of hers has not been released. It is not a duty and it does not
+imply overtakingDuty. No rule has it among its conditions: it gives no
+giveWayVessel, no standOnVessel and no action, and it is never carried into a
+record. It can hold in both directions for one pair; that says that it is not
+known which of the two keeps clear. COLREGs Rule 13(c), which tells a vessel
+in doubt to assume that she is overtaking and to act accordingly, is not
+formalized here.")
+(termFormat EnglishWrittenLanguage presumedOvertakingDuty "presumed overtaking
+duty")
+(format EnglishWrittenLanguage presumedOvertakingDuty "%1 is presumed to have
+the duty of an overtaking vessel towards %2 at time %3")
+
+; Where the record is not complete, the rules give neither silence nor a
+; definite duty. The absence of a confirmed duty is not a finding that
+; there is no duty, and a program that reads these results must not take
+; it, or a presumption, as freedom to maneuver.
+
+; Ground 1: she is overtaking now, and it is not known whether the other
+; vessel holds a continuing duty towards her (Rule 13(b); doubt resolved
+; in the sense of Rule 13(c)).
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?VES2 WaterVehicle)
+    (overtakingSituation ?VES1 ?VES2 ?TIMENOW)
+    (historyUnavailable ?VES2 ?VES1 ?TIMENOW))
+  (presumedOvertakingDuty ?VES1 ?VES2 ?TIMENOW))
+
+; Ground 2: an earlier duty of hers was proved and has not been
+; released, and she is not past and clear now (Rule 13(d)). The ground
+; needs the inputs of the present instant: while a track is lost nothing
+; is derived, and the unreleased duty stays in the facts as a record.
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?VES2 WaterVehicle)
+    (unreleasedOvertakingDuty ?VES1 ?VES2 ?TIMENOW)
+    (not
+      (pastAndClear ?VES1 ?VES2 ?TIMENOW))
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW))
+  (presumedOvertakingDuty ?VES1 ?VES2 ?TIMENOW))
+
+; Responsibilities between vessels (Rule 18)
+
+; Rule 18 ranks vessels by navigational status and propulsion. The three
+; rules below replace the per-category rules of the original, which also
+; ranked RAM below NUC and made a vessel constrained by her draft
+; stand-on.
+
+; - They apply to vessels in sight of one another (Rule 11) and, like
+; the head-on and crossing rules, when risk of collision exists:
+; giveWayVessel and standOnVessel are duties in an active encounter. The
+; original rules fired for any two vessels in sight, at any range.
+
+; - Rule 13 comes first: an overtaking vessel keeps out of the way
+; whatever her category, until she is past and clear. Each rule
+; therefore requires that the favoured vessel has no overtaking duty
+; towards the other (overtakingDuty, proved to be absent). In stage 2
+; the condition was the geometry of the moment, so a sailing vessel that
+; had overtaken a power-driven vessel became stand-on as soon as she
+; drew abeam.
+
+; - The vessel that keeps out of the way under 18(a) is a power-driven
+; vessel with no special status or constrained by her draft. A sailing
+; vessel with a special status is already covered by (i) to (iii), so
+; 18(a)(iv) puts no status condition on the sailing vessel.
+
+; - "Underway" is assumed: vessels at anchor, made fast or aground are
+; outside this module.
+
+; - Between two vessels of the same special status, between NUC and RAM,
+; and between two sailing vessels (Rule 12), nothing is derived here.
+
+; - The two vessels of 18(a) to (c) cannot be one vessel: the conditions
+; on the two sides exclude each other. Rule 18(d) needs an explicit
+; condition.
+
+; Rule 18(a): a power-driven vessel keeps out of the way of a vessel not
+; under command, restricted in her ability to maneuver or engaged in
+; fishing, and of a sailing vessel
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 PowerDrivenVessel)
+    (or
+      (attribute ?VES1 NoSpecialStatus)
+      (attribute ?VES1 ConstrainedByDraft))
+    (instance ?VES2 WaterVehicle)
+    (or
+      (attribute ?VES2 NotUnderCommand)
+      (attribute ?VES2 RestrictedInAbilityToManeuver)
+      (attribute ?VES2 VesselEngagedInFishing)
+      (attribute ?VES2 SailingVessel))
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW)
+    (riskOfCollision ?VES1 ?VES2 ?TIMENOW)
+    (not
+      (overtakingDuty ?VES2 ?VES1 ?TIMENOW)))
+  (and
+    (giveWayVessel ?VES1 ?VES2 ?TIMENOW)
+    (standOnVessel ?VES2 ?VES1 ?TIMENOW)))
+
+; Rule 18(b): a sailing vessel keeps out of the way of a vessel not
+; under command, restricted in her ability to maneuver or engaged in
+; fishing
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 SailingVessel)
+    (attribute ?VES1 NoSpecialStatus)
+    (instance ?VES2 WaterVehicle)
+    (or
+      (attribute ?VES2 NotUnderCommand)
+      (attribute ?VES2 RestrictedInAbilityToManeuver)
+      (attribute ?VES2 VesselEngagedInFishing))
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW)
+    (riskOfCollision ?VES1 ?VES2 ?TIMENOW)
+    (not
+      (overtakingDuty ?VES2 ?VES1 ?TIMENOW)))
+  (and
+    (giveWayVessel ?VES1 ?VES2 ?TIMENOW)
+    (standOnVessel ?VES2 ?VES1 ?TIMENOW)))
+
+; Rule 18(c): a vessel engaged in fishing keeps out of the way, so far
+; as possible, of a vessel not under command or restricted in her
+; ability to maneuver ("so far as possible" is not expressed)
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 VesselEngagedInFishing)
+    (instance ?VES2 WaterVehicle)
+    (or
+      (attribute ?VES2 NotUnderCommand)
+      (attribute ?VES2 RestrictedInAbilityToManeuver))
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW)
+    (riskOfCollision ?VES1 ?VES2 ?TIMENOW)
+    (not
+      (overtakingDuty ?VES2 ?VES1 ?TIMENOW)))
+  (and
+    (giveWayVessel ?VES1 ?VES2 ?TIMENOW)
+    (standOnVessel ?VES2 ?VES1 ?TIMENOW)))
+
+; exhibitsStatusSignal
+(instance exhibitsStatusSignal TernaryPredicate)
+(instance exhibitsStatusSignal Relation)
+(domain exhibitsStatusSignal 1 WaterVehicle)
+(domain exhibitsStatusSignal 2 NavigationalStatus)
+(domain exhibitsStatusSignal 3 TimeInterval)
+(documentation exhibitsStatusSignal EnglishWrittenLanguage "(exhibitsStatusSignal
+?VES ?STATUS ?TIME) means that at ?TIME ?VES shows the lights or shapes that
+COLREGs Rules 26 to 28 attach to the navigational status ?STATUS. It is an
+observation and an input. It does not mean that ?VES has that status: no rule
+derives (attribute ?VES ?STATUS) from it, so a vessel that shows a signal
+without having the status can be described.")
+(termFormat EnglishWrittenLanguage exhibitsStatusSignal "exhibits status signal")
+(format EnglishWrittenLanguage exhibitsStatusSignal "vessel %1 is %n exhibiting
+the signals of status %2 at time %3")
+
+; canAvoidImpeding
+(instance canAvoidImpeding TernaryPredicate)
+(instance canAvoidImpeding Relation)
+(domain canAvoidImpeding 1 WaterVehicle)
+(domain canAvoidImpeding 2 WaterVehicle)
+(domain canAvoidImpeding 3 TimeInterval)
+(documentation canAvoidImpeding EnglishWrittenLanguage "(canAvoidImpeding ?VES1
+?VES2 ?TIME) means that at ?TIME the circumstances of the case admit that ?VES1
+avoids impeding the safe passage of ?VES2 (COLREGs Rule 18(d)(i): if the
+circumstances of the case admit). It is an input: the assessment of sea room,
+depth of water and other traffic is made outside this module. Without this
+fact the duty of Rule 18(d)(i) is not derived. ?VES1 and ?VES2 are different vessels.")
+(termFormat EnglishWrittenLanguage canAvoidImpeding "can avoid impeding")
+(format EnglishWrittenLanguage canAvoidImpeding "vessel %1 can %n avoid
+impeding the safe passage of vessel %2 at time %3")
+
+; avoidImpedingSafePassage
+(instance avoidImpedingSafePassage TernaryPredicate)
+(instance avoidImpedingSafePassage Relation)
+(domain avoidImpedingSafePassage 1 WaterVehicle)
+(domain avoidImpedingSafePassage 2 WaterVehicle)
+(domain avoidImpedingSafePassage 3 TimeInterval)
+(documentation avoidImpedingSafePassage EnglishWrittenLanguage "(avoidImpedingSafePassage ?VES1 ?VES2 ?TIME) means that at ?TIME ?VES1 is
+required to avoid impeding the safe passage of ?VES2 (COLREGs Rule 18(d)(i)),
+that is, to take early action to allow her sufficient sea room (Rule 8(f)(i)).
+It is not giveWayVessel: ?VES2 does not become a stand-on vessel and remains
+fully obliged to comply with the steering and sailing rules when risk of
+collision exists (Rule 8(f)(iii)). The duty does not depend on risk of
+collision and does not end when risk of collision develops (Rule 8(f)(ii)). ?VES1 and ?VES2 are different vessels.")
+(termFormat EnglishWrittenLanguage avoidImpedingSafePassage "avoid impeding
+safe passage")
+(format EnglishWrittenLanguage avoidImpedingSafePassage "vessel %1 shall %n
+avoid impeding the safe passage of vessel %2 at time %3")
+
+; Rule 18(d)(i): any vessel other than a vessel not under command or a
+; vessel restricted in her ability to maneuver shall, if the
+; circumstances of the case admit, avoid impeding the safe passage of a
+; vessel constrained by her draft, exhibiting the signals in Rule 28.
+
+; - The duty is conditional in three ways, and each is a condition of
+; the rule: the favoured vessel is constrained by her draft and exhibits
+; the signals (exhibitsStatusSignal); the other vessel is not NUC or
+; RAM; the circumstances admit (canAvoidImpeding). The last two facts
+; are inputs.
+
+; - There is no riskOfCollision condition, so the duty can hold before
+; risk of collision exists and continues when it develops (Rule 8(f)(i),
+; (ii)).
+
+; - The vessel constrained by her draft keeps her own duties: as a
+; power-driven vessel she can be the give-way vessel of Rule 15 or Rule
+; 18(a) towards the vessel that must not impede her (Rule 8(f)(iii)).
+
+; - The two vessels are different: (not (equal ?VES1 ?VES2)). Without
+; this condition, input that names one vessel on both sides gives her a
+; duty towards herself. Two constants are not different because their
+; names differ. For own vessel and target vessel the difference follows
+; from the roles, which exclude each other. For any other pair the facts
+; must show it: attributes that exclude each other, or (not (equal
+; ...)).
+
+; - No action is derived, and nothing is derived when a condition is not
+; known. Rule 18(d)(ii) (particular caution) is not modelled.
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (instance ?VES2 WaterVehicle)
+    (not
+      (equal ?VES1 ?VES2))
+    (attribute ?VES2 ConstrainedByDraft)
+    (exhibitsStatusSignal ?VES2 ConstrainedByDraft ?TIMENOW)
+    (or
+      (attribute ?VES1 NoSpecialStatus)
+      (attribute ?VES1 VesselEngagedInFishing)
+      (attribute ?VES1 ConstrainedByDraft))
+    (mutuallyVisibleAtTime ?VES1 ?VES2 ?TIMENOW)
+    (canAvoidImpeding ?VES1 ?VES2 ?TIMENOW))
+  (avoidImpedingSafePassage ?VES1 ?VES2 ?TIMENOW))
+
+; Action by the stand-on vessel (Rule 17), stage 3
+
+; The rules below read standOnVessel, two assessments and their source,
+; and nothing else, so they apply to every stand-on vessel: in a
+; crossing, when overtaken, and under Rule 18. standOnVessel follows
+; from a confirmed duty only; a presumed duty leads to none of these
+; rules. In a head-on situation both vessels give way and there is no
+; stand-on vessel.
+
+; Estimates from the time to the closest point of approach. No rule of
+; this file has either estimate among its conditions. A time to CPA
+; proves neither that a give-way vessel is failing to act nor that she
+; can no longer avoid collision alone. The estimates tell a simulator
+; when the assessments are to be obtained afresh, and they can be passed
+; on, as estimates.
+
+(instance cpatWithinActionThresh TernaryPredicate)
+(domain cpatWithinActionThresh 1 WaterVehicle)
+(domain cpatWithinActionThresh 2 WaterVehicle)
+(domain cpatWithinActionThresh 3 TimeInterval)
+(documentation cpatWithinActionThresh EnglishWrittenLanguage
+"(cpatWithinActionThresh ?VES1 ?VES2 ?TIME) is an estimate: at ?TIME risk of
+collision exists between ?VES1 and ?VES2 and the time to their closest point
+of approach is not more than own vessel's actionTThresh. It is not a condition
+of COLREGs Rule 17(a)(ii); see giveWayFailureApparent.")
+(termFormat EnglishWrittenLanguage cpatWithinActionThresh "CPA time within
+action threshold")
+(format EnglishWrittenLanguage cpatWithinActionThresh "the time to CPA of %1
+and %2 is within the action threshold at time %3")
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (riskOfCollision ?VES1 ?VES2 ?TIMENOW)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (actionTThresh ?VES1 ?TRANS ?LIMIT)
+    (lessThanOrEqualTo ?CPAT ?LIMIT))
+  (and
+    (cpatWithinActionThresh ?VES1 ?VES2 ?TIMENOW)
+    (cpatWithinActionThresh ?VES2 ?VES1 ?TIMENOW)))
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (actionTThresh ?VES1 ?TRANS ?LIMIT)
+    (or
+      (not
+        (riskOfCollision ?VES1 ?VES2 ?TIMENOW))
+      (greaterThan ?CPAT ?LIMIT)))
+  (and
+    (not
+      (cpatWithinActionThresh ?VES1 ?VES2 ?TIMENOW))
+    (not
+      (cpatWithinActionThresh ?VES2 ?VES1 ?TIMENOW))))
+
+(instance cpatWithinExtremisThresh TernaryPredicate)
+(domain cpatWithinExtremisThresh 1 WaterVehicle)
+(domain cpatWithinExtremisThresh 2 WaterVehicle)
+(domain cpatWithinExtremisThresh 3 TimeInterval)
+(documentation cpatWithinExtremisThresh EnglishWrittenLanguage
+"(cpatWithinExtremisThresh ?VES1 ?VES2 ?TIME) is an estimate: at ?TIME risk of
+collision exists between ?VES1 and ?VES2 and the time to their closest point
+of approach is not more than own vessel's extremisTThresh. It is not a
+condition of COLREGs Rule 17(b); see collisionUnavoidableByGiveWayAlone.")
+(termFormat EnglishWrittenLanguage cpatWithinExtremisThresh "CPA time within
+extremis threshold")
+(format EnglishWrittenLanguage cpatWithinExtremisThresh "the time to CPA of %1
+and %2 is within the extremis threshold at time %3")
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (riskOfCollision ?VES1 ?VES2 ?TIMENOW)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (extremisTThresh ?VES1 ?TRANS ?LIMIT)
+    (lessThanOrEqualTo ?CPAT ?LIMIT))
+  (and
+    (cpatWithinExtremisThresh ?VES1 ?VES2 ?TIMENOW)
+    (cpatWithinExtremisThresh ?VES2 ?VES1 ?TIMENOW)))
+
+(=>
+  (and
+    (instance ?VES1 WaterVehicle)
+    (attribute ?VES1 OwnVessel)
+    (instance ?VES2 WaterVehicle)
+    (attribute ?VES2 TargetVessel)
+    (cpat ?VES1 ?VES2 ?CPAT ?TIMENOW)
+    (extremisTThresh ?VES1 ?TRANS ?LIMIT)
+    (or
+      (not
+        (riskOfCollision ?VES1 ?VES2 ?TIMENOW))
+      (greaterThan ?CPAT ?LIMIT)))
+  (and
+    (not
+      (cpatWithinExtremisThresh ?VES1 ?VES2 ?TIMENOW))
+    (not
+      (cpatWithinExtremisThresh ?VES2 ?VES1 ?TIMENOW))))
+
+; The two conditions of Rule 17 are judgements that the Rule gives to
+; the stand-on vessel: 'apparent to her', 'finds herself'. They are
+; inputs. A watch officer supplies them, or an assessment model of a
+; simulator, which is outside this file and logs its grounds. If an
+; assessment or its source is missing, the rules are silent for that
+; stand-on vessel.
+
+(instance giveWayFailureApparent TernaryPredicate)
+(domain giveWayFailureApparent 1 WaterVehicle)
+(domain giveWayFailureApparent 2 WaterVehicle)
+(domain giveWayFailureApparent 3 TimeInterval)
+(documentation giveWayFailureApparent EnglishWrittenLanguage
+"(giveWayFailureApparent ?GW ?SO ?TIME) means that at ?TIME it is apparent to
+the stand-on vessel ?SO that the vessel required to keep out of the way, ?GW,
+is not taking appropriate action in compliance with COLREGs (Rule 17(a)(ii)).
+It is an assessment that the Rule leaves to the stand-on vessel. It is
+supplied as an input, asserted or denied, with its source (assessmentSource).
+No rule derives it.")
+(termFormat EnglishWrittenLanguage giveWayFailureApparent "give-way failure
+apparent")
+(format EnglishWrittenLanguage giveWayFailureApparent "it is apparent to %2
+that %1 is not taking appropriate action at time %3")
+
+(instance collisionUnavoidableByGiveWayAlone TernaryPredicate)
+(domain collisionUnavoidableByGiveWayAlone 1 WaterVehicle)
+(domain collisionUnavoidableByGiveWayAlone 2 WaterVehicle)
+(domain collisionUnavoidableByGiveWayAlone 3 TimeInterval)
+(documentation collisionUnavoidableByGiveWayAlone EnglishWrittenLanguage
+"(collisionUnavoidableByGiveWayAlone ?GW ?SO ?TIME) means that at ?TIME the
+stand-on vessel ?SO finds herself so close that collision cannot be avoided by
+the action of the give-way vessel ?GW alone (COLREGs Rule 17(b)). It is an
+assessment, supplied as an input, asserted or denied, with its source
+(assessmentSource). No rule derives it. It is not a statement about what the
+other vessel was able to do.")
+(termFormat EnglishWrittenLanguage collisionUnavoidableByGiveWayAlone "collision unavoidable by give-way vessel alone")
+(format EnglishWrittenLanguage collisionUnavoidableByGiveWayAlone "%2 finds
+that collision cannot be avoided by %1 alone at time %3")
+
+(instance canAvoidTurningToPort TernaryPredicate)
+(domain canAvoidTurningToPort 1 WaterVehicle)
+(domain canAvoidTurningToPort 2 WaterVehicle)
+(domain canAvoidTurningToPort 3 TimeInterval)
+(documentation canAvoidTurningToPort EnglishWrittenLanguage
+"(canAvoidTurningToPort ?SO ?GW ?TIME) means that at ?TIME the circumstances
+of the case admit that the stand-on vessel ?SO does not alter course to port
+for the vessel ?GW on her own port side (COLREGs Rule 17(c)). It is an
+assessment supplied as an input, like canAvoidImpeding for Rule 18(d).")
+(termFormat EnglishWrittenLanguage canAvoidTurningToPort "can avoid turning to
+port")
+(format EnglishWrittenLanguage canAvoidTurningToPort "the circumstances admit
+that %1 does not turn to port for %2 at time %3")
+
+(subclass AssessmentSource RotrAttribute)
+(documentation AssessmentSource EnglishWrittenLanguage "Whose assessment a
+fact is that a rule for the action of a vessel reads. See assessmentSource.")
+(termFormat EnglishWrittenLanguage AssessmentSource "assessment source")
+(instance OwnAssessment AssessmentSource)
+(documentation OwnAssessment EnglishWrittenLanguage "The assessing vessel is
+own vessel, and the assessment is hers: a watch officer's, or that of an
+assessment model on her behalf.")
+(termFormat EnglishWrittenLanguage OwnAssessment "own assessment")
+(instance AttributedAssessment AssessmentSource)
+(documentation AttributedAssessment EnglishWrittenLanguage "The assessing
+vessel is the target vessel. The assessment is own vessel's estimate of what
+is apparent to the target; what is derived from it for the target is own
+vessel's reading of what the target may or shall do, and not what the target
+has found.")
+(termFormat EnglishWrittenLanguage AttributedAssessment "attributed assessment")
+
+(instance assessmentSource QuaternaryPredicate)
+(domain assessmentSource 1 WaterVehicle)
+(domain assessmentSource 2 WaterVehicle)
+(domain assessmentSource 3 AssessmentSource)
+(domain assessmentSource 4 TimeInterval)
+(documentation assessmentSource EnglishWrittenLanguage "(assessmentSource
+?VES1 ?VES2 ?SOURCE ?TIME) means that at ?TIME the assessments of the vessel
+?VES1 towards ?VES2 have the source ?SOURCE: as a stand-on vessel those of
+COLREGs Rule 17 (giveWayFailureApparent, collisionUnavoidableByGiveWayAlone,
+canAvoidTurningToPort), as a vessel that gives way those of Rules 16 and 15
+(giveWayActionDue, canAvoidCrossingAhead). The rules require it: an assessment
+without a source is not used. A result derived for a vessel is read together
+with this fact and is passed on with it.")
+(termFormat EnglishWrittenLanguage assessmentSource "assessment source")
+(format EnglishWrittenLanguage assessmentSource "the source of the assessments
+of %1 towards %2 is %3 at time %4")
+
+; The source fits the role of the vessel.
+
+(=>
+  (assessmentSource ?SO ?GW OwnAssessment ?TIMENOW)
+  (attribute ?SO OwnVessel))
+
+(=>
+  (assessmentSource ?SO ?GW AttributedAssessment ?TIMENOW)
+  (attribute ?SO TargetVessel))
+
+; Rule 17(a)(i): where one of two vessels is to keep out of the way, the
+; other shall keep her course and speed. With (disjoint
+; MaintainCourseAndSpeed ManeuverToAvoidCollision) a maneuver to avoid
+; collision is then prohibited, and so is each of its subclasses.
+
+(=>
+  (and
+    (standOnVessel ?SO ?GW ?TIMENOW)
+    (assessmentSource ?SO ?GW ?SOURCE ?TIMENOW)
+    (not
+      (giveWayFailureApparent ?GW ?SO ?TIMENOW))
+    (not
+      (collisionUnavoidableByGiveWayAlone ?GW ?SO ?TIMENOW)))
+  (obligatoryNextAction ?SO ?GW MaintainCourseAndSpeed ?TIMENOW))
+
+; Rule 17(a)(ii): she may take action to avoid collision by her maneuver
+; alone as soon as it becomes apparent to her that the give-way vessel
+; is not taking appropriate action. She may also hold on. The permission
+; is for the class; nothing is derived for a specific maneuver.
+
+(=>
+  (and
+    (standOnVessel ?SO ?GW ?TIMENOW)
+    (assessmentSource ?SO ?GW ?SOURCE ?TIMENOW)
+    (giveWayFailureApparent ?GW ?SO ?TIMENOW)
+    (not
+      (collisionUnavoidableByGiveWayAlone ?GW ?SO ?TIMENOW)))
+  (and
+    (permittedNextAction ?SO ?GW ManeuverToAvoidCollision ?TIMENOW)
+    (permittedNextAction ?SO ?GW MaintainCourseAndSpeed ?TIMENOW)))
+
+; Rule 17(c): a power-driven vessel that takes action under 17(a)(ii) in
+; a crossing situation shall, if the circumstances of the case admit,
+; not alter course to port for a vessel on her own port side.
+; crossingSituation is derived only between two power-driven vessels,
+; and in it the give-way vessel is on the port side of the stand-on
+; vessel. Without canAvoidTurningToPort the turn to port is neither
+; permitted nor prohibited here. Rule 17(c) restricts action under
+; 17(a)(ii) only.
+
+(=>
+  (and
+    (standOnVessel ?SO ?GW ?TIMENOW)
+    (assessmentSource ?SO ?GW ?SOURCE ?TIMENOW)
+    (giveWayFailureApparent ?GW ?SO ?TIMENOW)
+    (not
+      (collisionUnavoidableByGiveWayAlone ?GW ?SO ?TIMENOW))
+    (crossingSituation ?GW ?SO ?TIMENOW)
+    (canAvoidTurningToPort ?SO ?GW ?TIMENOW))
+  (prohibitedNextAction ?SO ?GW AlterCoursePort ?TIMENOW))
+
+; Rule 17(b): when, from any cause, she finds herself so close that
+; collision cannot be avoided by the action of the give-way vessel
+; alone, she shall take such action as will best aid to avoid collision.
+; The rule says that a maneuver of the class is due, and with it that
+; holding on is prohibited. Which maneuver will best aid is not derived.
+; The rule does not ask whether a failure was apparent.
+
+(=>
+  (and
+    (standOnVessel ?SO ?GW ?TIMENOW)
+    (assessmentSource ?SO ?GW ?SOURCE ?TIMENOW)
+    (collisionUnavoidableByGiveWayAlone ?GW ?SO ?TIMENOW))
+  (obligatoryNextAction ?SO ?GW ManeuverToAvoidCollision ?TIMENOW))
+
+; Rule 17(d): the give-way vessel keeps her duty. It comes from the
+; situation rules and from overtakingDuty and does not depend on the
+; assessments.
+
+; Action by the vessel that is to keep out of the way (Rules 16, 15 and
+; 14), stage 3-d4
+
+; giveWayVessel is the duty to keep out of the way. It holds for as long
+; as the situation, the overtaking duty or the ranking of Rule 18 gives
+; it, and the assessments of the other vessel do not end it (Rule
+; 17(d)). It is a duty that continues. It does not say that a maneuver
+; is to be made at ?TIMENOW.
+
+; obligatoryNextAction is a statement about ?TIMENOW: her next action
+; shall be of the class, and with a class declared disjoint from it,
+; holding on at ?TIMENOW is prohibited. A rule concludes it for a
+; maneuver only with a condition which says that the maneuver is due at
+; ?TIMENOW. Rule 16 asks for early and substantial action, so far as
+; possible; Rule 8(a) for action made in ample time, if the
+; circumstances of the case admit. The Rules give no distance and no
+; time. Whether the action is due is therefore an assessment, as the two
+; conditions of Rule 17 are, and it is an input.
+
+(instance giveWayActionDue TernaryPredicate)
+(domain giveWayActionDue 1 WaterVehicle)
+(domain giveWayActionDue 2 WaterVehicle)
+(domain giveWayActionDue 3 TimeInterval)
+(documentation giveWayActionDue EnglishWrittenLanguage "(giveWayActionDue ?GW
+?SO ?TIME) means that at ?TIME the vessel ?GW, which is to keep out of the way
+of ?SO, has to begin her action to keep well clear, or to renew it: by the
+ordinary practice of seamen this is the time to act, so that the action is
+early and substantial (COLREGs Rule 16) and made in ample time (Rule 8(a)). It
+holds when she has not taken such action, and again when the action taken does
+not have the effect. It is not the last moment at which collision can still be
+avoided. The Rules give no distance and no time for it. Risk of collision can
+be a ground of the assessment; it is not a condition of it. It is an
+assessment, supplied as an input, asserted or denied, with its source
+(assessmentSource). No rule derives it.")
+(termFormat EnglishWrittenLanguage giveWayActionDue "give-way action due")
+(format EnglishWrittenLanguage giveWayActionDue "the action of %1 to keep out
+of the way of %2 is %n due at time %3")
+
+; Rule 16, with Rule 8: when her action is due, her next action shall be
+; a maneuver to avoid collision or to keep well clear. With (disjoint
+; MaintainCourseAndSpeed ManeuverToAvoidCollision) holding on is then
+; prohibited. Which maneuver is not derived. The rule has no condition
+; of its own for risk of collision: Rule 16 binds every vessel that is
+; directed to keep out of the way, and an overtaking vessel can have to
+; act before risk of collision is established. When the assessment is
+; denied or missing, or has no source, the rule is silent: no duty for
+; ?TIMENOW and no prohibition of holding on, and the duty giveWayVessel
+; is unchanged. No rule concludes the assessment from an assessment of
+; the other vessel. No permission is derived for a vessel whose action
+; is not due.
+
+(=>
+  (and
+    (giveWayVessel ?GW ?SO ?TIMENOW)
+    (assessmentSource ?GW ?SO ?SOURCE ?TIMENOW)
+    (giveWayActionDue ?GW ?SO ?TIMENOW))
+  (obligatoryNextAction ?GW ?SO ManeuverToAvoidCollision ?TIMENOW))
+
+; requiredManeuverType: a Rule can name the maneuver by which a duty is
+; to be performed, as Rule 14 names the alteration of course to
+; starboard. That requirement continues with the situation. It becomes
+; the obligatory next action at the time at which the action of the
+; vessel is due. The rule is specialized to AlterCourseStarboard because
+; this is the only maneuver class currently concluded by
+; requiredManeuverType in this ontology.
+
+(instance requiredManeuverType QuaternaryPredicate)
+(domain requiredManeuverType 1 WaterVehicle)
+(domain requiredManeuverType 2 WaterVehicle)
+(domainSubclass requiredManeuverType 3 Translocation)
+(domain requiredManeuverType 4 TimeInterval)
+(documentation requiredManeuverType EnglishWrittenLanguage
+"(requiredManeuverType ?VES1 ?VES2 ?CLASS ?TIME) means that at ?TIME COLREGs
+require of ?VES1, in her situation with ?VES2, a maneuver of the class ?CLASS:
+the Rule that governs the situation names the maneuver, as Rule 14 names the
+alteration of course to starboard. The requirement holds for as long as the
+situation does. It does not say that the maneuver is to be made at ?TIME, and
+it prohibits nothing at ?TIME. The maneuver is the obligatory next action of
+?VES1 when her action is due (obligatoryNextAction, giveWayActionDue).")
+(termFormat EnglishWrittenLanguage requiredManeuverType "required maneuver
+type")
+(format EnglishWrittenLanguage requiredManeuverType "a maneuver of the type %3
+is %n required of %1 in relation to %2 at time %4")
+
+(=>
+  (and
+    (requiredManeuverType ?VES1 ?VES2 AlterCourseStarboard ?TIMENOW)
+    (giveWayVessel ?VES1 ?VES2 ?TIMENOW)
+    (assessmentSource ?VES1 ?VES2 ?SOURCE ?TIMENOW)
+    (giveWayActionDue ?VES1 ?VES2 ?TIMENOW))
+  (obligatoryNextAction ?VES1 ?VES2 AlterCourseStarboard ?TIMENOW))
+
+; Rule 15: the give-way vessel of a crossing situation shall, if the
+; circumstances of the case admit, avoid crossing ahead of the other
+; vessel. The restriction holds for the whole situation and does not
+; depend on her action being due. What is prohibited is a maneuver of
+; the class CrossAhead, and not a given alteration of course: whether a
+; maneuver leads to crossing ahead is a matter of the kinematics and is
+; not decided in this file. Without the input, crossing ahead is neither
+; prohibited nor permitted here.
+
+(subclass CrossAhead MaritimeVesselManeuver)
+(documentation CrossAhead EnglishWrittenLanguage "The act of a vessel passing
+ahead of another vessel, across her bow (COLREGs Rule 15).")
+(termFormat EnglishWrittenLanguage CrossAhead "cross ahead")
+
+(instance canAvoidCrossingAhead TernaryPredicate)
+(domain canAvoidCrossingAhead 1 WaterVehicle)
+(domain canAvoidCrossingAhead 2 WaterVehicle)
+(domain canAvoidCrossingAhead 3 TimeInterval)
+(documentation canAvoidCrossingAhead EnglishWrittenLanguage
+"(canAvoidCrossingAhead ?GW ?SO ?TIME) means that at ?TIME the circumstances
+of the case admit that the give-way vessel ?GW avoids crossing ahead of ?SO
+(COLREGs Rule 15). It is an assessment supplied as an input, with its source
+(assessmentSource), like canAvoidTurningToPort for Rule 17(c).")
+(termFormat EnglishWrittenLanguage canAvoidCrossingAhead "can avoid crossing
+ahead")
+(format EnglishWrittenLanguage canAvoidCrossingAhead "the circumstances admit
+that %1 does %n cross ahead of %2 at time %3")
+
+(=>
+  (and
+    (giveWayVessel ?GW ?SO ?TIMENOW)
+    (crossingSituation ?GW ?SO ?TIMENOW)
+    (assessmentSource ?GW ?SO ?SOURCE ?TIMENOW)
+    (canAvoidCrossingAhead ?GW ?SO ?TIMENOW))
+  (prohibitedNextAction ?GW ?SO CrossAhead ?TIMENOW))
+
+; noRotrSituation
+
+; DISABLED (stage3-d4): the relation of the original is kept as a
+; comment, with its rule below. Why it is not in force: no rule of the
+; file can conclude it. Its only rule concludes it from the absence of
+; the three situations, and that absence is not known in an open world:
+; a situation that is not derived is not thereby excluded (the record of
+; the pair may be missing, the vessels may be under Rule 18, or not in
+; sight of one another). A rule that closed the world is not written. A
+; relation that nothing concludes and nothing reads would be a term
+; without a use.
+
+; (instance noRotrSituation TernaryPredicate)
+; (instance noRotrSituation Relation)
+; (domain noRotrSituation 1 WaterVehicle)
+; (domain noRotrSituation 2 WaterVehicle)
+; (domain noRotrSituation 3 TimeInterval)
+; (format EnglishWrittenLanguage noRotrSituation "vessel %1 and vessel %2 are %n free of any rules of the road situation at time %3")
+; (documentation noRotrSituation EnglishWrittenLanguage "VES1 and VES2 are not
+; in a Rules of the Road situation")
+; (termFormat EnglishWrittenLanguage noRotrSituation "no rules of the road situation")
+
+; DISABLED: Negated antecedent: never fires without closure facts (open
+; world).
+
+; (=> (not (or (overtakingSituation ?VES1 ?VES2 ?TIMENOW)
+; (crossingSituation ?VES1 ?VES2 ?TIMENOW) (headOnSituation ?VES1 ?VES2
+; ?TIMENOW))) (noRotrSituation ?VES1 ?VES2 ?TIMENOW))
+
+; *******************************************************************
+; *************************** INPUTS ********************************
+; *******************************************************************
+
+; speedOverGround
+(instance speedOverGround TernaryPredicate)
+(domain speedOverGround 1 WaterVehicle)
+; (domain speedOverGround 2 FunctionQuantity)
+(domain speedOverGround 2 RealNumber)
+; (domain speedOverGround 3 Translocation)
+(domain speedOverGround 3 TimeInterval)
+(documentation speedOverGround EnglishWrittenLanguage "The speed in
+reference to the ground in which a vessel is moving.")
+(termFormat EnglishWrittenLanguage speedOverGround "speed over ground")
+(format EnglishWrittenLanguage speedOverGround "the speed over ground of %1 is %2
+at time %3")
+
+; *******************************************************************
+; ****** CANNOT USE BECUASE SPEEDFN RETURNS FUNCTION QUANATITY ******
+
+; (=> (instance ?V WaterVehicle) (exists (?DIST ?TIME ?DUR ?U) (and
+; (duration ?TIME (MeasureFn ?DUR ?U)) (instance ?U TimeDuration) (equal
+; ?X (SpeedFn (MeasureFn ?DIST NauticalMile) (MeasureFn ?DUR ?U)))
+; (speedOverGround ?V ?X ?TIME ))))
+
+; *******************************************************************
+
+; DISABLED: Skolem generator: SOG and COG for every vessel
+; translocation. These are scenario inputs.
+
+; (=> (and (instance ?X WaterVehicle) (instance ?TRANS Translocation)
+; (objectTransferred ?TRANS ?X)) (exists (?SOG ?COG) (and
+; (speedOverGround ?X ?SOG (WhenFn ?TRANS)) (courseOverGround ?X ?COG
+; (WhenFn ?TRANS)))))
+
+; courseOverGround
+(instance courseOverGround TernaryPredicate)
+(domain courseOverGround 1 WaterVehicle)
+; (domain courseOverGround 2 PlaneAngleMeasure)
+(domain courseOverGround 2 RealNumber)
+; (domain courseOverGround 3 Translocation)
+(domain courseOverGround 3 TimeInterval)
+(documentation courseOverGround EnglishWrittenLanguage "The direction in
+reference to the ground in which a vessel is actually following
+expressed as angular distance from north, usually from 000' at north,
+clockwise through 360' {from Bowditch}. (courseOverGround ?VES
+?COURSE ?TIME) means that at ?TIME the course over ground of ?VES is ?COURSE
+degrees true, from 0 up to but not including 360.")
+(termFormat EnglishWrittenLanguage courseOverGround "course over ground")
+(format EnglishWrittenLanguage courseOverGround "the course over ground of %1 is %2
+at time %3")
+
+; subrelation COG Trajectory 3D - trajectory 2D - COG Trajectory is a
+; sequence of points in multi-dimensional space vector is a time and
+; list of points
+
+; DISABLED: Skolem generator for COG; also used undefined
+; ObjectTransferred and an unbound ?VES.
+
+; (=> (and (instance ?VES WaterVehicle) (instance ?TRANS Translocation)
+; (ObjectTransferred ?TRANS ?W)) (exists (?X) (courseOverGround ?VES ?X
+; (WhenFn ?TRANS))))
+
+; CPA
+(instance cpa QuaternaryPredicate)
+(domain cpa 1 WaterVehicle)
+(domain cpa 2 WaterVehicle)
+; (domain cpa 3 LengthMeasure)
+(domain cpa 3 RealNumber)
+(domain cpa 4 TimeInterval)
+(documentation cpa EnglishWrittenLanguage "An estimated point in which the
+distance between two objects, of which at least one is in motion,
+will reach its minimum value. {from Wiktionary}
+(cpa ?VES1 ?VES2 ?DIST ?TIME) means that at ?TIME the distance between ?VES1
+and ?VES2 at their closest point of approach will be ?DIST nautical miles, if
+both hold their present course and speed. It is an input from radar or from
+the simulator.")
+(termFormat EnglishWrittenLanguage cpa "Closest Point of Approach (CPA)")
+(format EnglishWrittenLanguage cpa "the CPA between %1 and %2 is %3
+at time %4")
+
+; DISABLED: negated existential in the antecedent ("no smaller distance
+; exists during the transit"). That does not follow from the facts a
+; scenario supplies (it would need a closure axiom), so the rule does
+; not fire. cpa is an input from radar or from the simulator. The two
+; distance terms also did not type as LengthMeasure.
+
+; (=> (and (instance ?V1 WaterVehicle) (instance ?V2 WaterVehicle)
+; (instance ?TRANS1 Translocation) (instance ?TRANS2 Translocation)
+; (instrument ?TRANS1 ?V1) (instrument ?TRANS2 ?V2) (equal (WhenFn
+; ?TRANS1) (WhenFn ?TRANS2)) (equal ?TIME (WhenFn ?TRANS1)) (instance
+; ?UNIT UnitOfLength) (holdsDuring ?T2 (distance ?V1 ?V2 (MeasureFn ?N
+; ?UNIT))) (during ?T2 ?TIME) (not (exists (?T3 ?N2) (and (holdsDuring
+; ?T3 (distance ?V1 ?V2 (MeasureFn ?N2 ?UNIT))) (during ?T3 ?TIME)
+; (lessThan ?N2 ?N))))) (cpa ?V1 ?V2 ?N ?TIME))
+
+; (cpat ?V1 ?V2 ?T2 ?TIME)))
+
+; CPAt
+(instance cpat QuaternaryPredicate)
+(domain cpat 1 WaterVehicle)
+(domain cpat 2 WaterVehicle)
+; (domain cpat 3 TimePoint)
+(domain cpat 3 RealNumber)
+(domain cpat 4 TimeInterval)
+(documentation cpat EnglishWrittenLanguage "The time remaining until the
+closest point of approach is reached. (cpat ?VES1 ?VES2 ?MIN ?TIME) means
+that at ?TIME the closest point of approach of ?VES1 and ?VES2 is ?MIN minutes
+away, if both hold their present course and speed. The value is signed:
+positive while the closest point of approach is still to come (the range is
+decreasing), zero at the closest point of approach, and negative once it has
+passed (the range is increasing). It is an input from radar or from the
+simulator. The rules use its sign to decide whether two vessels are closing.")
+(termFormat EnglishWrittenLanguage cpat "CPA time")
+(format EnglishWrittenLanguage cpat "the CPAt between %1 and %2 is %3
+at time %4")
+
+; DISABLED: Skolem generator: asserts that some cpat exists without
+; giving its value, so the risk rules cannot use it. cpat is a scenario
+; input.
+
+; (=> (cpa ?V1 ?V2 ?N ?TIME) (exists (?T2) (cpat ?V1 ?V2 ?T2 ?TIME)))
+
+; CPAThresh
+(instance cpaThresh TernaryPredicate)
+(domain cpaThresh 1 WaterVehicle)
+(domain cpaThresh 2 Translocation)
+(domain cpaThresh 3 RealNumber)
+(documentation cpaThresh EnglishWrittenLanguage "An input from a vessel's
+operator or captain pertaining to the relative comfort level for how
+close they would allow other vessels to get to own vessel.
+(cpaThresh ?VES ?TRANSIT ?DIST): the threshold is ?DIST nautical miles.")
+(termFormat EnglishWrittenLanguage cpaThresh "CPA Threshold")
+(format EnglishWrittenLanguage cpaThresh "the CPA threshold of %1 during
+translocation %2 is %3")
+
+; CPAtThresh
+(instance cpaTThresh TernaryPredicate)
+(domain cpaTThresh 1 WaterVehicle)
+(domain cpaTThresh 2 Translocation)
+(domain cpaTThresh 3 RealNumber)
+(documentation cpaTThresh EnglishWrittenLanguage "An input from a vessel's
+operator or captain pertaining to the threshold for how long until
+CPA is reached by another vessel.
+(cpaTThresh ?VES ?TRANSIT ?MIN): the threshold is ?MIN minutes.")
+(termFormat EnglishWrittenLanguage cpaTThresh "CPAt Threshold, set by the ship")
+(format EnglishWrittenLanguage cpaTThresh "the CPAt threshold of %1 during
+translocation %2 is %3")
+
+; Thresholds added in stage 3. Like cpaThresh they belong to the
+; observing vessel and express her reading of an encounter. They give
+; estimates and no duty.
+
+(instance clearanceThresh TernaryPredicate)
+(domain clearanceThresh 1 WaterVehicle)
+(domain clearanceThresh 2 Translocation)
+(domain clearanceThresh 3 RealNumber)
+(documentation clearanceThresh EnglishWrittenLanguage "An input from a
+vessel's operator or captain: the range at which she takes a vessel that has
+passed her, or that she has passed, to be clear. (clearanceThresh ?VES
+?TRANSIT ?DIST): the threshold is ?DIST nautical miles. It is separate from
+cpaThresh: the distance at which a passed vessel is clear need not be the
+distance that defines risk of collision. Used by pastAndClear.")
+(termFormat EnglishWrittenLanguage clearanceThresh "clearance threshold")
+(format EnglishWrittenLanguage clearanceThresh "the clearance threshold of %1
+during translocation %2 is %3")
+
+(instance actionTThresh TernaryPredicate)
+(domain actionTThresh 1 WaterVehicle)
+(domain actionTThresh 2 Translocation)
+(domain actionTThresh 3 RealNumber)
+(documentation actionTThresh EnglishWrittenLanguage "An input from a vessel's
+operator or captain: the time to the closest point of approach at or below
+which the conduct of a give-way vessel is to be assessed. (actionTThresh ?VES
+?TRANSIT ?MIN): the threshold is ?MIN minutes. It gives the estimate
+cpatWithinActionThresh. It is not a condition of COLREGs Rule 17.")
+(termFormat EnglishWrittenLanguage actionTThresh "action time threshold")
+(format EnglishWrittenLanguage actionTThresh "the action time threshold of %1
+during translocation %2 is %3")
+
+(instance extremisTThresh TernaryPredicate)
+(domain extremisTThresh 1 WaterVehicle)
+(domain extremisTThresh 2 Translocation)
+(domain extremisTThresh 3 RealNumber)
+(documentation extremisTThresh EnglishWrittenLanguage "An input from a
+vessel's operator or captain: the time to the closest point of approach at or
+below which it is to be assessed whether the give-way vessel can still avoid
+collision alone. (extremisTThresh ?VES ?TRANSIT ?MIN): the threshold is ?MIN
+minutes. It gives the estimate cpatWithinExtremisThresh. It is not a condition
+of COLREGs Rule 17.")
+(termFormat EnglishWrittenLanguage extremisTThresh "extremis time threshold")
+(format EnglishWrittenLanguage extremisTThresh "the extremis time threshold of
+%1 during translocation %2 is %3")
+
+(=>
+  (and
+    (instance ?V WaterVehicle)
+    (instance ?T Translocation)
+    (objectTransferred ?T ?V)
+    (attribute ?CO Sailor)
+    (attribute ?CO ShipCaptain)
+    (responsibleFor ?T ?CO))
+  (exists (?A ?B)
+    (and
+      (cpaTThresh ?V ?T ?A)
+      (cpaThresh ?V ?T ?B))))
+
+; relativeBearingTo
+(instance relativeBearingTo QuaternaryPredicate)
+(domain relativeBearingTo 1 WaterVehicle)
+(domain relativeBearingTo 2 WaterVehicle)
+(domain relativeBearingTo 3 RealNumber)
+(domain relativeBearingTo 4 TimeInterval)
+(documentation relativeBearingTo EnglishWrittenLanguage "the relative bearing
+from VES1 to VES2 at time ?TIME. (relativeBearingTo ?VES1 ?VES2
+?REALNUM ?TIME) means the relative bearing from VES1 to VES2 is
+REALNUM at time ?TIME")
+(termFormat EnglishWrittenLanguage relativeBearingTo "relative bearing to")
+(format EnglishWrittenLanguage relativeBearingTo "the relative bearing between
+%1 and %2 is %3 at time %4")
+
+; (=> (and (instance ?V1 WaterVehicle) (instance ?V2 WaterVehicle)
+; (instance ?NOTHING Object) (betweenOnPath ?V1 ?NOTHING ?V2 ?BEAR)
+; (courseOverGround ?V1 ?Y ?TIME) (exists (?UNIT ) (and (instance ?UNIT
+; UnitOfAngularMeasure)
+
+; DISABLED: Skolem generator: relativeBearingTo asserted to exist for
+; every pair of Objects. This is a scenario input.
+
+; (=> (and (instance ?X Object) (instance ?Y Object) (not (equal ?X
+; ?Y))) (exists (?RELBEAR ?T) (holdsDuring ?T (relativeBearingTo ?X ?Y
+; ?RELBEAR ?T))))
+
+; rangeBetweenVessels
+(instance rangeBetweenVessels QuaternaryPredicate)
+(domain rangeBetweenVessels 1 WaterVehicle)
+(domain rangeBetweenVessels 2 WaterVehicle)
+; (domain rangeBetweenVessels 3 UnitOfLength)
+(domain rangeBetweenVessels 3 RealNumber)
+(domain rangeBetweenVessels 4 TimeInterval)
+(documentation rangeBetweenVessels EnglishWrittenLanguage "The range between
+VES1 and VES2 at time ?TIME.")
+(termFormat EnglishWrittenLanguage rangeBetweenVessels "range between vessels")
+(format EnglishWrittenLanguage rangeBetweenVessels "the range between %1 and %2
+is %3 at time %4")
+
+(=>
+  (and
+    (instance ?V1 WaterVehicle)
+    (instance ?V2 WaterVehicle)
+    (orientation ?V1 ?V2 Near)
+    (instance ?TRANS1 Translocation)
+    (instrument ?TRANS1 ?V1))
+  (exists (?X ?DIST)
+    (and
+      (equal ?X
+        (MeasureFn ?DIST NauticalMile))
+      (distance ?V1 ?V2 ?X)
+      (rangeBetweenVessels ?V1 ?V2 ?DIST
+        (WhenFn ?TRANS1)))))
+
+(subclass ColregsLights VehicleLight)
+(documentation ColregsLights EnglishWrittenLanguage "Lights defined under
+rule 21 of COLREGs.")
+(termFormat EnglishWrittenLanguage ColregsLights "COLREGs lights")
+
+(=>
+  (and
+    (instance ?V WaterVehicle)
+    (instance ?ATTR RotrAttribute)
+    (attribute ?V ?ATTR))
+  (exists (?L)
+    (and
+      (instance ?L ColregsLights)
+      (located ?L ?V))))
+
+(subclass MastHeadLight ColregsLights)
+(documentation MastHeadLight EnglishWrittenLanguage "A white light placed over
+the fore and aft centerline of the vessel showing an unbroken light over
+an arc of the horizon of 225 degrees and so fixed as to show the light
+from right ahead to 22.5 degrees abaft the beam on either side of
+the vessel {from COLREGs}.")
+(termFormat EnglishWrittenLanguage MastHeadLight "masthead light")
+
+(=>
+  (instance ?L MastHeadLight)
+  (exists (?V ?M)
+    (and
+      (instance ?V WaterVehicle)
+      (instance ?M Mast)
+      (color ?L White)
+      (part ?M ?V)
+      (orientation ?L ?M On))))
+
+(subclass TaskingLight ColregsLights)
+(documentation TaskingLight EnglishWrittenLanguage "A light on the mast of a
+vessel whose color indicates the type of vessel.")
+(termFormat EnglishWrittenLanguage TaskingLight "tasking light")
+
+(=>
+  (instance ?L TaskingLight)
+  (exists (?V ?M)
+    (and
+      (instance ?V WaterVehicle)
+      (instance ?M Mast)
+      (part ?M ?V)
+      (orientation ?L ?M On))))
+
+(subclass SternLight ColregsLights)
+(documentation SternLight EnglishWrittenLanguage "a white light placed as
+nearly as practicable at the stern showing an unbroken light over an
+arc of the horizon of 135 degrees and so fixed as to show the light
+67.5 degrees from right aft on each side of the vessel. {from COLREGs}")
+(termFormat EnglishWrittenLanguage SternLight "stern light")
+
+(=>
+  (instance ?L SternLight)
+  (exists (?V)
+    (and
+      (instance ?V WaterVehicle)
+      (color ?L White)
+      (part ?L
+        (BackFn ?V)))))
+
+(subclass PortSideLight ColregsLights)
+(documentation PortSideLight EnglishWrittenLanguage "a red light on the port
+side showing an unbroken light over an arc of the horizon of 112.5
+degrees and so fixed as to show the light from right ahead to 22.5
+degrees abaft the beam on its respective side. {from COLREGs}")
+(termFormat EnglishWrittenLanguage PortSideLight "port side light")
+
+(=>
+  (instance ?L PortSideLight)
+  (exists (?V)
+    (and
+      (instance ?V WaterVehicle)
+      (color ?L Red)
+      (part ?L
+        (FrontFn ?V))
+      (orientation ?L ?V Left))))
+
+(subclass StarboardSideLight ColregsLights)
+(documentation StarboardSideLight EnglishWrittenLanguage "a green light on the
+starboard side showing an unbroken light over an arc of the horizon of 112.5
+degrees and so fixed as to show the light from right ahead to 22.5
+degrees abaft the beam on its respective side. {from COLREGs}")
+(termFormat EnglishWrittenLanguage StarboardSideLight "starboard side light")
+
+(=>
+  (instance ?L StarboardSideLight)
+  (exists (?V)
+    (and
+      (instance ?V WaterVehicle)
+      (color ?L Green)
+      (part ?L
+        (FrontFn ?V))
+      (orientation ?L ?V Right))))
+
+(subclass TowingLight ColregsLights)
+(documentation TowingLight EnglishWrittenLanguage "a yellow light having the
+same characteristics as a sternlight. {from COLREGs}")
+(termFormat EnglishWrittenLanguage TowingLight "towing light")
+
+(=>
+  (instance ?L TowingLight)
+  (exists (?V)
+    (and
+      (instance ?V WaterVehicle)
+      (color ?L Yellow)
+      (part ?L
+        (BackFn ?V)))))
+
+(subclass AllroundLight ColregsLights)
+(documentation AllroundLight EnglishWrittenLanguage "a light showing an
+unbroken light over an arc of the horizon of 360 degrees. {from COLREGs}")
+(termFormat EnglishWrittenLanguage AllroundLight "allround light")
+
+(=>
+  (instance ?L AllroundLight)
+  (exists (?V ?M)
+    (and
+      (instance ?V WaterVehicle)
+      (instance ?M Mast)
+      (part ?M ?V)
+      (orientation ?L ?M On))))
+
+; DISABLED (stage3-d4): the class of the original (Rule 21(f)) is kept
+; as a comment. Why it is not in force: no rule and no other term of the
+; file uses it. The vessels that exhibit a flashing light, an
+; air-cushion vessel in the non-displacement mode among them (Rule
+; 23(b)), are not modelled.
+
+; (subclass FlashingMaritimeVesselLight ColregsLights)
+; (documentation FlashingMaritimeVesselLight EnglishWrittenLanguage "a light flashing at regular
+; intervals at a frequency of 120 flashes or more per minute. {from COLREGs}")
+; (termFormat EnglishWrittenLanguage FlashingMaritimeVesselLight "flashing light")
