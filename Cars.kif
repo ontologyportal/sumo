@@ -1101,20 +1101,21 @@
   (and
     (instance ?B Braking)
     (patient ?B ?O))
-  (and
-    (holdsDuring
-      (ImmediatePastFn
-        (WhenFn ?B))
-      (equal
-        (MeasureFn ?A1 MilesPerHour)
-        (AccelerationFn ?FQ ?T ?O ?D)))
-    (holdsDuring
-      (ImmediateFutureFn
-        (WhenFn ?B))
-      (equal
-        (MeasureFn ?A2 MilesPerHour)
-        (AccelerationFn ?FQ ?T ?O ?D)))
-    (greaterThan ?A1 ?A2)))
+  (exists (?A1 ?A2 ?D ?FQ ?T)
+    (and
+      (holdsDuring
+        (ImmediatePastFn
+          (WhenFn ?B))
+        (equal
+          (MeasureFn ?A1 MilesPerHour)
+          (AccelerationFn ?FQ ?T ?O ?D)))
+      (holdsDuring
+        (ImmediateFutureFn
+          (WhenFn ?B))
+        (equal
+          (MeasureFn ?A2 MilesPerHour)
+          (AccelerationFn ?FQ ?T ?O ?D)))
+      (greaterThan ?A1 ?A2))))
 
 (documentation AccelerationFn EnglishWrittenLanguage "Specifies the acceleration of an object, i.e. the change in speed for a given direction.")
 (format EnglishWrittenLanguage AccelerationFn "the accelleration %1 of %3 in %2 in the direction %4")
@@ -1259,27 +1260,24 @@
   (and
     (typicalTemporalPart ?PART ?WHOLE)
     (instance ?X ?PART))
-  (or
-    (not
-      (equal
-        ?PARTPROB
-        (ProbabilityFn
-          (exists (?Y)
-            (and
-              (instance ?Y ?WHOLE)
-              (temporalPart ?X ?Y))))))
-    (not
-      (equal
-        ?NOTPARTPROB
-        (ProbabilityFn
-          (not
-            (exists (?Z)
+  (exists (?PARTPROB ?NOTPARTPROB)
+    (or
+      (not
+        (equal ?PARTPROB
+          (ProbabilityFn
+            (exists (?Y)
               (and
-                (instance ?Z ?WHOLE)
-                (temporalPart ?X ?Z)))))))
-    (greaterThan
-      ?PARTPROB
-      ?NOTPARTPROB)))
+                (instance ?Y ?WHOLE)
+                (temporalPart ?X ?Y))))))
+      (not
+        (equal ?NOTPARTPROB
+          (ProbabilityFn
+            (not
+              (exists (?Z)
+                (and
+                  (instance ?Z ?WHOLE)
+                  (temporalPart ?X ?Z)))))))
+      (greaterThan ?PARTPROB ?NOTPARTPROB))))
 
 (subclass BleedingAir LiquidMotion)
 (subclass BleedingAir Removing)
@@ -1652,15 +1650,16 @@
 
 (=>
   (compressionRatio ?E ?R)
-  (and
-    (instance ?VOL1 VolumeMeasure)
-    (equal ?VOL1 (MeasureFn ?MIN ?M))
-    (instance ?VOL2 VolumeMeasure)
-    (equal ?VOL2 (MeasureFn ?MAX ?M))
-    (minCylinderVolume ?E ?VOL1)
-    (maxCylinderVolume ?E ?VOL2)
-    (equal ?R
-      (DivisionFn ?MIN ?MAX))))
+  (exists (?M ?MIN ?MAX ?VOL1 ?VOL2)
+    (and
+      (instance ?VOL1 VolumeMeasure)
+      (equal ?VOL1 (MeasureFn ?MIN ?M))
+      (instance ?VOL2 VolumeMeasure)
+      (equal ?VOL2 (MeasureFn ?MAX ?M))
+      (minCylinderVolume ?E ?VOL1)
+      (maxCylinderVolume ?E ?VOL2)
+      (equal ?R
+        (DivisionFn ?MIN ?MAX)))))
 
 (instance pistonStroke BinaryPredicate)
 (domain pistonStroke 1 Engine)
@@ -2778,13 +2777,14 @@
     (holdsDuring ?T
       (measure ?WC1
         (MeasureFn ?V1 Volt))))
-  (and
-    (holdsDuring ?T
-      (measure ?WC2
-        (MeasureFn ?V2 Volt)))
-    (equal ?V2
-      (MultiplicationFn ?V1
-        (DivisionFn ?N2 ?N1)))))
+  (exists (?V2)
+    (and
+      (holdsDuring ?T
+        (measure ?WC2
+          (MeasureFn ?V2 Volt)))
+      (equal ?V2
+        (MultiplicationFn ?V1
+          (DivisionFn ?N2 ?N1))))))
 
 (instance coilCount BinaryPredicate)
 (domain coilCount 1 WireCoil)
@@ -3307,7 +3307,7 @@
 (=>
   (instance ?X SeatBelt)
   (hasPurpose ?X
-    (exists (?PERSON ?STOP ?VEHICLE ?M)
+    (exists (?PERSON ?STOP ?VEHICLE ?M ?PROCESS)
       (and
         (instance ?VEHICLE Vehicle)
         (part ?X ?VEHICLE)
@@ -3529,22 +3529,21 @@
 
 (=>
   (instance ?EM Electromagnet)
-  (or
-    (holdsDuring
-      ?T1
-      (exists (?T ?E)
-        (and
-          (instance ?T Transfer)
-          (instance ?E Electricity)
-          (objectTransferred ?T ?E)
-          (path ?T ?EM))))
-    (not
-      (holdsDuring
-        ?T1
-        (exists (?M)
+  (exists (?T1)
+    (or
+      (holdsDuring ?T1
+        (exists (?T ?E)
           (and
-            (instance ?M Magnetism)
-            (instrument ?M ?EM)))))))
+            (instance ?T Transfer)
+            (instance ?E Electricity)
+            (objectTransferred ?T ?E)
+            (path ?T ?EM))))
+      (not
+        (holdsDuring ?T1
+          (exists (?M)
+            (and
+              (instance ?M Magnetism)
+              (instrument ?M ?EM))))))))
 
 (subclass Solenoid ElectricDevice)
 (termFormat EnglishWrittenLanguage Solenoid "solenoid")
@@ -4755,3 +4754,4 @@
         (holdsDuring
           (WhenFn ?T)
           (attribute ?A Pressurized))))))
+

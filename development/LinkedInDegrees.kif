@@ -19,7 +19,7 @@
 ;; I will define Degree as a function with the subrelations of BachelorDegreeFn,
 ;; MastersDegreeFn, and DoctorateDegreeFn.
 
-(documentation AwardingADegree EnglishLanguage "This refers to the 
+(documentation AwardingADegree EnglishWrittenLanguage "This refers to the 
 process where some sort of &%PostSecondarySchool (i.e., a
 &%JuniorCollege, &%College, &%University, or &%GraduateSchool) awards 
 an &%AcademicDegree to a graduating student. The &%patient of this 
@@ -29,30 +29,32 @@ is the &%PostSecondarySchool that is awarding the degree, and the
 the case of an &%HonoraryDegreeFn), that is receiving the award.")
 
 (subclass AwardingADegree Declaring)
-(termFormat EnglishLanguage AwardingADegree "awarding a degree")
+(termFormat EnglishWrittenLanguage AwardingADegree "awarding a degree")
 ;; Say a person is given a degree from a post secondary school.  They are the patient and the school is the 
 ;;agent of the action.  Before the award-giving, they are a student.  After, the person possesses an academic
 ;;degree (and it is implied that they are no longer a student).  Also, the award-giving is the same as 
 ;;graduation.
 (=>
+  (and
+    (instance ?AWARD AwardingADegree)
+    (instance ?PERSON Human)
+    (instance ?SCHOOL PostSecondarySchool)
+    (patient ?AWARD ?PERSON)
+    (agent ?AWARD ?SCHOOL))
+  (exists (?DEG)  
     (and
-        (instance ?AWARD AwardingADegree)
-        (instance ?PERSON Human)
-        (instance ?SCHOOL PostSecondarySchool)
-        (patient ?AWARD ?PERSON)
-        (agent ?AWARD ?SCHOOL))
-    (and
-        (holdsDuring
-            (BeginFn
-                (WhenFn ?AWARD))
-            (attribute ?PERSON Student))
-        (holdsDuring
-            (EndFn
-                (WhenFn ?AWARD))
-            (possesses ?PERSON AcademicDegree))
-        (equal (WhenFn ?AWARD) Graduation)))
+      (instance ?DEG AcademicDegree)
+      (holdsDuring
+        (BeginFn
+          (WhenFn ?AWARD))
+        (attribute ?PERSON Student))
+      (holdsDuring
+        (EndFn
+          (WhenFn ?AWARD))
+        (possesses ?PERSON ?DEG))
+      (equal (WhenFn ?AWARD) Graduation))))
 		
-(documentation expectedDegree EnglishLanguage "This refers to the 
+(documentation expectedDegree EnglishWrittenLanguage "This refers to the 
 relation in which a &%Student is working towards a degree that they 
 have not yet earned.  (expectedDegree ?STUDENT (DegreeFn ?F ?S)) will 
 document the case of a &%Student (?STUDENT) who is working towards a 
@@ -62,17 +64,18 @@ further information on DegreeFn, see &%DegreeFn.")
 (domain expectedDegree 1 Human)
 (domainSubclass expectedDegree 2 AcademicDegree)
 (instance expectedDegree BinaryPredicate)
-(termFormat EnglishLanguage expectedDegree "expected degree")
+(termFormat EnglishWrittenLanguage expectedDegree "expected degree")
 ;; If there is a student that is attending a post secondary school, then that student is expecting a degree
 ;;from that school in a particular field of study.
 (=>
-    (and
-        (attribute ?S Student)
-        (instance ?SCHOOL PostSecondarySchool)
-        (attends ?S ?SCHOOL))
-    (expectedDegree ?S (DegreeFn ?FIELDOFSTUDY ?SCHOOL)))
+  (and
+    (attribute ?S Student)
+    (instance ?SCHOOL PostSecondarySchool)
+    (attends ?S ?SCHOOL))
+  (exists (?FIELDOFSTUDY)
+    (expectedDegree ?S (DegreeFn ?FIELDOFSTUDY ?SCHOOL))))
 
-(documentation DegreeFn EnglishLanguage "A binary function that, when 
+(documentation DegreeFn EnglishWrittenLanguage "A binary function that, when 
 given a &%FieldOfStudy and a &%PostSecondarySchool, will return an 
 instance of an &%AcademicDegree.  For (DegreeFn ?X ?Y), ?X will 
 represent the &%FieldOfStudy and ?Y will represent the 
@@ -82,19 +85,20 @@ represent the &%FieldOfStudy and ?Y will represent the
 (domain DegreeFn 1 FieldOfStudy)
 (domain DegreeFn 2 PostSecondarySchool)
 (rangeSubclass DegreeFn AcademicDegree)
-(termFormat EnglishLanguage DegreeFn "degree")
+(termFormat EnglishWrittenLanguage DegreeFn "degree")
 ;; If there is a degree being given, then the school is giving the degree and the student is receiving it.
 (=>
+  (and
+    (instance ?A AwardingADegree)
+    (instance ?D (DegreeFn ?FIELDOFSTUDY ?SCHOOL))
+    (patient ?A ?D))
+  (exists (?H)
     (and
-        (instance ?A AwardingADegree)
-        (instance ?D (DegreeFn ?FIELDOFSTUDY ?SCHOOL))
-        (patient ?A ?D))
-    (and
-        (instance ?H Human)
-        (agent ?A ?SCHOOL)
-        (destination ?A ?H)))
+      (instance ?H Human)
+      (agent ?A ?SCHOOL)
+      (destination ?A ?H))))
 		
-(documentation HonoraryDegreeFn EnglishLanguage "This is a binary 
+(documentation HonoraryDegreeFn EnglishWrittenLanguage "This is a binary 
 function that represents an honorary degree.  An honorary degree is an 
 &%AcademicDegree for which the &%GraduateSchool has waived the usual 
 requirements, such as &%Matriculation, residence, and 
@@ -111,25 +115,29 @@ subrelations of &%SubstantiveDegreeFn.")
 (domain HonoraryDegreeFn 1 FieldOfStudy)
 (domain HonoraryDegreeFn 2 PostSecondarySchool)
 (rangeSubclass HonoraryDegreeFn AcademicDegree)
-(termFormat EnglishLanguage HonoraryDegreeFn "honorary degree")
+(termFormat EnglishWrittenLanguage HonoraryDegreeFn "honorary degree")
 ;; If an honorary degree is being given to a person by a school, then it is not necessary that said person
 ;;went to that school.  It is also unlikely that the person is a student.
+
 (=>
   (and
     (instance ?H Human)
     (instance ?A AwardingADegree)
-    (instance ?D (HonoraryDegreeFn ?FIELDOFSTUDY ?SCHOOL))
+    (instance ?D 
+      (HonoraryDegreeFn ?FIELDOFSTUDY ?SCHOOL))
     (patient ?A ?D)
     (destination ?A ?H)
-    (agent ?A ?SCHOOL)
+    (agent ?A ?S)
     (instance ?INTERVAL TimeInterval))
   (and
     (not
       (modalAttribute
         (holdsDuring ?INTERVAL
-          (attends ?S ?SCHOOL)) Necessity))
+          (attends ?S ?SCHOOL)) 
+        Necessity))
     (modalAttribute
-      (attribute ?H Student) Unlikely)))
+      (attribute ?H Student) 
+      Unlikely)))
         
 ;; If there is a person that is being awarded an honorary degree by a school, then it is likely that said 
 ;;honorary degree is an honorary doctorate degree.
@@ -144,7 +152,7 @@ subrelations of &%SubstantiveDegreeFn.")
       (HonoraryDegreeFn ?FIELDOFSTUDY ?SCHOOL)
       (HonoraryDoctorateDegreeFn ?FIELDOFSTUDY ?SCHOOL)) Likely))
       
-(documentation HonoraryDoctorateDegreeFn EnglishLanguage "This is a 
+(documentation HonoraryDoctorateDegreeFn EnglishWrittenLanguage "This is a 
 binary function that represents an &%HonoraryDegreeFn that is awarded 
 as a doctorate.  Within (HonoraryDoctorateDegreeFn ?X ?Y), ?X will 
 represent the &%FieldOfStudy and ?Y will represent the &%GraduateSchool 
@@ -157,10 +165,10 @@ see what an honorary degree entails, see &%HonoraryDegreeFn.")
 (domain HonoraryDoctorateDegreeFn 1 FieldOfStudy)
 (domain HonoraryDoctorateDegreeFn 2 GraduateSchool)
 (rangeSubclass HonoraryDoctorateDegreeFn AcademicDegree)
-(termFormat EnglishLanguage HonoraryDoctorateDegreeFn "honorary doctorate degree")
+(termFormat EnglishWrittenLanguage HonoraryDoctorateDegreeFn "honorary doctorate degree")
 
 
-(documentation HonoraryMasterDegreeFn EnglishLanguage "This is a binary 
+(documentation HonoraryMasterDegreeFn EnglishWrittenLanguage "This is a binary 
 function that represents an &%HonoraryDegreeFn that is awarded as a 
 master's degree.  Within (HonoraryMasterDegreeFn ?X ?Y), ?X will 
 represent the &%FieldOfStudy and ?Y will represent the &%GraduateSchool 
@@ -173,9 +181,9 @@ see what an honorary degree entails, see &%HonoraryDegreeFn.")
 (domain HonoraryMasterDegreeFn 1 FieldOfStudy)
 (domain HonoraryMasterDegreeFn 2 GraduateSchool)
 (rangeSubclass HonoraryMasterDegreeFn AcademicDegree)
-(termFormat EnglishLanguage HonoraryMasterDegreeFn "honorary master's degree")
+(termFormat EnglishWrittenLanguage HonoraryMasterDegreeFn "honorary master's degree")
 
-(documentation HonoraryBachelorDegreeFn EnglishLanguage "This is a 
+(documentation HonoraryBachelorDegreeFn EnglishWrittenLanguage "This is a 
 binary function that represents an &%HonoraryDegreeFn that is awarded 
 as a bachelor's degree.  Within (HonoraryBachelorDegreeFn ?X ?Y), ?X 
 will represent the &%FieldOfStudy and ?Y will represent the &%College 
@@ -190,7 +198,7 @@ what an honorary degree entails, see &%HonoraryDegreeFn.")
 (domain HonoraryBachelorDegreeFn 1 FieldOfStudy)
 (domain HonoraryBachelorDegreeFn 2 PostSecondarySchool)
 (rangeSubclass HonoraryBachelorDegreeFn AcademicDegree)
-(termFormat EnglishLanguage HonoraryBachelorDegreeFn "honorary bachelor's degree")
+(termFormat EnglishWrittenLanguage HonoraryBachelorDegreeFn "honorary bachelor's degree")
 ;;If there is a student that is being awarded an honorary bachelor's degree by a school, then that school is 
 ;;either a college or a university.
 (=>
@@ -205,7 +213,7 @@ what an honorary degree entails, see &%HonoraryDegreeFn.")
     (equal ?SCHOOL College)
     (equal ?SCHOOL University)))
 
-(documentation HonoraryAssociateDegreeFn EnglishLanguage "This is a 
+(documentation HonoraryAssociateDegreeFn EnglishWrittenLanguage "This is a 
 binary function that represents an &%HonoraryDegreeFn that is awarded 
 as an associate's degree.  Within (HonoraryAssociateDegreeFn ?X ?Y), ?X 
 will represent the &%FieldOfStudy and ?Y will represent the 
@@ -220,9 +228,9 @@ what an honorary degree entails, see &%HonoraryDegreeFn.")
 (domain HonoraryAssociateDegreeFn 1 FieldOfStudy)
 (domain HonoraryAssociateDegreeFn 2 JuniorCollege)
 (rangeSubclass HonoraryAssociateDegreeFn AcademicDegree)
-(termFormat EnglishLanguage HonoraryAssociateDegreeFn "honorary associate's degree")
+(termFormat EnglishWrittenLanguage HonoraryAssociateDegreeFn "honorary associate's degree")
 
-(documentation SubstantiveDegreeFn EnglishLanguage "This is a binary 
+(documentation SubstantiveDegreeFn EnglishWrittenLanguage "This is a binary 
 function that represents a &%Degree that was earned after a certain 
 amount of time at a &%PostSecondarySchool.  This is not to be confused 
 with &%HonoraryDegreeFn, which is a degree that can be awarded by a 
@@ -236,7 +244,7 @@ example, a certain number of classes and a research thesis).")
 (domain SubstantiveDegreeFn 1 FieldOfStudy)
 (domain SubstantiveDegreeFn 2 PostSecondarySchool)
 (rangeSubclass SubstantiveDegreeFn AcademicDegree)
-(termFormat EnglishLanguage SubstantiveDegreeFn "substantive degree")
+(termFormat EnglishWrittenLanguage SubstantiveDegreeFn "substantive degree")
 ;; If there is a student that is awarded a substantive degree by a school, then there is some time interval
 ;;for which that student attended that school.
 (=>
@@ -251,7 +259,7 @@ example, a certain number of classes and a research thesis).")
   (holdsDuring ?INTERVAL
     (attends ?S ?SCHOOL)))
 		
-(documentation AssociateDegreeFn EnglishLanguage "This is a binary 
+(documentation AssociateDegreeFn EnglishWrittenLanguage "This is a binary 
 function that refers to an Associate's degree.  This is a degree that 
 is earned after 2 years at a &%JuniorCollege.  For (AssociateDegreeFn 
 ?X ?Y), the ?X should represent the &%FieldOfStudy and ?Y should 
@@ -263,7 +271,7 @@ HonoraryAssociateDegreeFn (&%HonoraryAssociateDegreeFn).")
 (domain AssociateDegreeFn 1 FieldOfStudy)
 (domain AssociateDegreeFn 2 JuniorCollege)
 (rangeSubclass AssociateDegreeFn AcademicDegree)
-(termFormat EnglishLanguage AssociateDegreeFn "associate's degree")
+(termFormat EnglishWrittenLanguage AssociateDegreeFn "associate's degree")
 ;;If there is a student that is given an associate's degree by a junior college, then the student went to the 
 ;;junior college for a certain amount of time.  It is likely that said amount of time is 2 years.
 (=>
@@ -281,7 +289,7 @@ HonoraryAssociateDegreeFn (&%HonoraryAssociateDegreeFn).")
     (equal ?INTERVAL
       (MeasureFn 2 YearDuration)) Likely))
 
-(documentation BachelorDegreeFn EnglishLanguage "A binary function that 
+(documentation BachelorDegreeFn EnglishWrittenLanguage "A binary function that 
 refers specifically to a Bachelor's degree.  (BachelorDegreeFn ?X ?Y) 
 will represent the %AcademicDegree that is awarded to someone who has 
 completed their undergraduate studies.  ?X will represent the 
@@ -293,7 +301,7 @@ came from.")
 (domain BachelorDegreeFn 1 FieldOfStudy)
 (domain BachelorDegreeFn 2 PostSecondarySchool)
 (rangeSubclass BachelorDegreeFn AcademicDegree)
-(termFormat EnglishLanguage BachelorDegreeFn "bachelor's degree")
+(termFormat EnglishWrittenLanguage BachelorDegreeFn "bachelor's degree")
 ;;If a student is being given a bachelor's degree by a school, then there is some time interval where that student 
 ;;attended that school.  It is likely that said period is 4 years long.
 (=>
@@ -325,7 +333,7 @@ came from.")
     (equal ?SCHOOL College)
     (equal ?SCHOOL University)))
 
-(documentation MasterDegreeFn EnglishLanguage "This binary function 
+(documentation MasterDegreeFn EnglishWrittenLanguage "This binary function 
 refers specifically to a Master's degree.  For (MasterDegreeFn ?X ?Y), 
 ?X will represent the &%FieldOfStudy and ?Y will represent the 
 &%GraduateSchool from which it came.  Note: this only covers master's 
@@ -340,7 +348,7 @@ degree.")
 (domain MasterDegreeFn 1 FieldOfStudy)
 (domain MasterDegreeFn 2 GraduateSchool)
 (rangeSubclass MasterDegreeFn AcademicDegree)
-(termFormat EnglishLanguage MasterDegreeFn "master's degree")
+(termFormat EnglishWrittenLanguage MasterDegreeFn "master's degree")
 ;; If there is a student that is being awarded a master's degree by a graduate school, then there is some
 ;;time interval where that student attended that school.  It is likely that said interval is 2 years.
 (=>
@@ -354,8 +362,12 @@ degree.")
     (holdsDuring ?INTERVAL
       (attends ?S ?GRADSCHOOL)))
   (modalAttribute
-    (duration ?INTERVAL
-      (MeasureFn 2 YearDuration)) Likely))
+    (exists (?Y2)
+      (and
+        (instance ?Y2 TimeDuration)
+        (equal ?Y2 (MeasureFn 2 YearDuration))
+        (duration ?INTERVAL ?Y2)))
+    Likely))
         
 ;; If there is a student that is attending a graduate school and expects a master's degree in ?FIELDOFSTUDY1
 ;;from that school, then that student has a bachelor's degree.  It is a possibility the field of study for 
@@ -368,12 +380,15 @@ degree.")
     (attends ?S ?GRADSCHOOL)
     (expectedDegree ?S
       (MasterDegreeFn ?FIELDOFSTUDY1 ?GRADSCHOOL)))
-  (exists (?D)
+  (exists (?D ?FIELDOFSTUDY2)
     (and
       (possesses ?S ?D)
-      (instance ?D (BachelorDegreeFn ?FIELDOFSTUDY2 ?SCHOOL)))))
+      (instance ?D (BachelorDegreeFn ?FIELDOFSTUDY2 ?SCHOOL))
+      (modalAttribute
+        (equal ?FIELDOFSTUDY1 ?FIELDOFSTUDY2)
+        Possibility))))
 
-(documentation DoctorateDegreeFn EnglishLanguage "This binary function 
+(documentation DoctorateDegreeFn EnglishWrittenLanguage "This binary function 
 refers to the terminal degree in a field of study, or a doctorate 
 degree.  For (DoctorateDegreeFn ?X ?Y), ?X will represent the 
 &%FieldOfStudy and ?Y will represent the &%GraduateSchool from which it 
@@ -387,8 +402,8 @@ attended the university from which they are receiving the degree.")
 (subrelation DoctorateDegreeFn SubstantiveDegreeFn)
 (domain DoctorateDegreeFn 1 FieldOfStudy)
 (domain DoctorateDegreeFn 2 GraduateSchool)
-(range DoctorateDegreeFn AcademicDegree)
-(termFormat EnglishLanguage DoctorateDegreeFn "doctorate degree")
+(rangeSubclass DoctorateDegreeFn AcademicDegree)
+(termFormat EnglishWrittenLanguage DoctorateDegreeFn "doctorate degree")
 ;;If there is a student that is attending a graduate school and expects a graduate degree from that school,
 ;;then that student has a bachelor degree and it is likely that they have a master's degree.
 (=>
@@ -397,14 +412,14 @@ attended the university from which they are receiving the degree.")
     (instance ?GRADSCHOOL GraduateSchool)
     (attends ?S ?GRADSCHOOL)
     (expectedDegree ?S
-      (DoctorateDegreeFn ?FIELDOFSTUDY3 ?GRADSCHOOL2)))
-  (exists (?BD ?MD)
+      (DoctorateDegreeFn ?FIELDOFSTUDY ?GRADSCHOOL)))
+  (exists (?BD ?MD ?SCHOOL ?FIELDOFSTUDY1)
     (and
       (possesses ?S ?BD)
       (instance ?BD (BachelorDegreeFn ?FIELDOFSTUDY1 ?SCHOOL))
       (modalAttribute
         (and
-          (instance ?MD (MasterDegreeFn ?FIELDOFSTUDY2 ?GRADSCHOOL1))
+          (instance ?MD (MasterDegreeFn ?FIELDOFSTUDY ?GRADSCHOOL))
           (possesses ?S ?MD))
         Likely))))
             
@@ -417,16 +432,17 @@ attended the university from which they are receiving the degree.")
     (instance ?A AwardingADegree)
     (destination ?A ?S)
     (patient ?A ?D)
-    (instance ?D (DoctorateDegreeFn ?FIELDOFSTUDY ?GRADSCHOOL))
+    (equal ?D (DoctorateDegreeFn ?FIELDOFSTUDY ?GRADSCHOOL))
     (agent ?A ?GRADSCHOOL)
-    (duration ?INTERVAL ?D)
+    (instance ?N RealNumber)
+    (instance ?DT TimeDuration)
+    (equal ?DT (MeasureFn ?N YearDuration))
+    (duration ?INTERVAL ?DT)
     (holdsDuring ?INTERVAL
       (attends ?S ?SCHOOL)))
   (and
-    (greaterThan
-      (MeasureFn 9 YearDuration) ?D)
-    (greaterThan ?D
-      (MeasureFn 1 YearDuration))))
+    (greaterThan 9.0 ?N)
+    (greaterThan ?N 1.0)))
 
 ;;--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -437,7 +453,7 @@ attended the university from which they are receiving the degree.")
 ;;-friend
 ;;-other
 
-(documentation expectedYearOfGraduation EnglishLanguage "This refers to 
+(documentation expectedYearOfGraduation EnglishWrittenLanguage "This refers to 
 the expected year of &%Graduation for a &%Student who has not yet 
 graduated.")
 
@@ -445,7 +461,8 @@ graduated.")
 (domain expectedYearOfGraduation 2 Year)
 (instance expectedYearOfGraduation BinaryPredicate)
 (subrelation expectedYearOfGraduation inScopeOfInterest)
-(termFormat expectedYearOfGraduation EnglishLanguage "expected year of graduation")
+(termFormat EnglishWrittenLanguage expectedYearOfGraduation  
+"expected year of graduation")
 ;; If there is a student that is in school, then that student expects to graduate in a certain year.
 (=>
   (and
@@ -456,34 +473,37 @@ graduated.")
     (time ?TIMEINTERVAL1 ?GRADUATE)
     (agent ?GRADUATE ?SCHOOL)
     (patient ?GRADUATE ?STUDENT)
-    (during ?TIMEINTERVAL1 (YearFn ?YEAR)))
-  (expectedYearOfGraduation ?STUDENT
-    (YearFn ?YEAR)))
+    (instance ?Y (YearFn ?YEAR))
+    (during ?TIMEINTERVAL1 ?Y))
+  (expectedYearOfGraduation ?STUDENT ?Y))
     
-(documentation LinkedIn EnglishLanguage "LinkedIn is a popular social 
+(documentation LinkedIn EnglishWrittenLanguage "LinkedIn is a popular social 
 networking &%WebSite for people over the age of 18 that allows people 
 to form professional connections and interact with one another 
 online.")
 
-(termFormat EnglishLanguage LinkedIn "LinkedIn")
+(termFormat EnglishWrittenLanguage LinkedIn "LinkedIn")
 (instance LinkedIn SocialNetworkingSite)
 
-(documentation LinkedInAccount EnglishLanguage "This refers to a 
+(documentation LinkedInAccount EnglishWrittenLanguage "This refers to a 
 &%UserAccount that is specific to &%LinkedIn.  In order to have a 
 LinkedIn account, one must be over 18 years of age.  A LinkedIn account 
 allows the user to form a profile, gain connections, and participate in 
 conversations and activities, among other things.")
 
-(termFormat EnglishLanguage LinkedInAccount "LinkedIn account")
+(termFormat EnglishWrittenLanguage LinkedInAccount "LinkedIn account")
 (subclass LinkedInAccount SocialNetworkingAccount)
 ;;If there is a person that has a LinkedIn account, then that person is at least 18 years of age.
 (=>
   (and
     (instance ?LIACCOUNT LinkedInAccount)
     (hasAccount ?USER ?LIACCOUNT))
-  (and
-    (age ?USER
-      (MeasureFn ?NUMBER YearDuration))
-    (modalAttribute
-      (not
-        (greaterThanOrEqualTo ?NUMBER 18)) Prohibition)))
+  (exists (?NUMBER ?Y)
+    (and
+      (instance ?Y TimeInterval)
+      (equal ?Y (MeasureFn ?NUMBER YearDuration))
+      (age ?USER ?Y)
+      (modalAttribute
+        (not
+          (greaterThanOrEqualTo ?NUMBER 18)) Prohibition))))
+

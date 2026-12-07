@@ -46,10 +46,11 @@ have both attributes at the same time using the attribute predicate ?ATTPRED.")
     (instance ?ATT2 Attribute)
     (subrelation ?PRED attribute))
   (not
-    (and
-      (contraryAttributeWRT ?ATT1 ?ATT2 ?PRED)
-      (?PRED ?ENTITY ?ATT1)
-      (?PRED ?ENTITY ?ATT2))))
+    (exists (?ENTITY)
+      (and
+        (contraryAttributeWRT ?ATT1 ?ATT2 ?PRED)
+        (?PRED ?ENTITY ?ATT1)
+        (?PRED ?ENTITY ?ATT2)))))
 
 ; would it be more efficient to further restrict the attributes?:
 ; (=>
@@ -162,8 +163,8 @@ on some sort of screen.")
   (instance ?SCREEN ComputerScreen)
   (shape ?SCREEN Rectangle))
 
-(subclass ComputerKeyboard_Generic ComputerInputDevice)
-(documentation ComputerKeyboard_Generic EnglishWrittenLanguage "A &%ComputerInputDevice for accepting typed
+(subclass ComputerKeyboardGeneric ComputerInputDevice)
+(documentation ComputerKeyboardGeneric EnglishWrittenLanguage "A &%ComputerInputDevice for accepting typed
 input.  This could be a keyboard with a typewriter layout, a cell phone keypad or any other
 similar device.  It could be a keyboard displayed upon a &%ComputerScreen or be a physical
 &%Keyboard.")
@@ -262,23 +263,23 @@ of three &%ComputerInputButtons.")
 (disjoint ComputerKeyboardKey MouseButton)
 
 ; every Computer Keyboard Key is typically part of a Computer Keyboard
-(typicalPart ComputerKeyboardKey ComputerKeyboard_Generic)
+(typicalPart ComputerKeyboardKey ComputerKeyboardGeneric)
 
 ; every Computer Keyboard Key is part of no more than one Computer Keyboard
 
 (=>
   (and
     (instance ?KEY ComputerKeyboardKey)
-    (instance ?KEYBOARD1 ComputerKeyboard_Generic)
+    (instance ?KEYBOARD1 ComputerKeyboardGeneric)
     (component ?KEY ?KEYBOARD1) 
-    (instance ?KEYBOARD2 ComputerKeyboard_Generic)
+    (instance ?KEYBOARD2 ComputerKeyboardGeneric)
     (component ?KEY ?KEYBOARD2)) 
   (equal ?KEYBOARD1 ?KEYBOARD2))
 
 ; every Computer Keyboard has a Computer Keyboard Key as a component
 
 (=>
-  (instance ?KEYBOARD ComputerKeyboard_Generic)
+  (instance ?KEYBOARD ComputerKeyboardGeneric)
   (exists (?KEY)
     (and
       (instance ?KEY ComputerKeyboardKey)
@@ -384,14 +385,14 @@ while it is being held down.")
 A touchpad key may be a &%RightCIButton, &%LeftCIButton, or &%MiddleCIButton.")
 (disjoint ComputerKeyboardKey TouchpadKey)
 
-(subclass ComputerKeyboard ComputerKeyboard_Generic)
+(subclass ComputerKeyboard ComputerKeyboardGeneric)
 (documentation ComputerKeyboard EnglishWrittenLanguage "A physical (as opposed to displayed)
 &%ComputerInputDevice for accepting typed input with a typewriter layout.  A
 &%ComputerKeyboard may have additional keys and arrays of keys that are not on a
 typewriter keyboard.")
 (partTypes ComputerKeyboard ComputerKeyboardKey)
 
-(subclass ComputerKeypad ComputerKeyboard_Generic)
+(subclass ComputerKeypad ComputerKeyboardGeneric)
 (documentation ComputerKeypad EnglishWrittenLanguage "A &%ComputerKeyboard_Generic that does
 not have a typewriter layout.")
 
@@ -424,7 +425,7 @@ that consists of a wheel that projects perpendicularly out of a
 surface. A &%ComputerUser may rotate it in either direction with a
 finger. &%ScrollWheels are often part of &%ComputerMouses.")
 
-(disjoint ScrollWheel ComputerKeyboard_Generic)
+(disjoint ScrollWheel ComputerKeyboardGeneric)
 (disjoint ScrollWheel ComputerMouse)
 
 (subclass TouchSensitiveComputerInputDevice ComputerInputDevice)
@@ -470,7 +471,7 @@ surface. Multi_finger gestures may have other effects.")
 (subclass ComputerTouchscreenKeyboard ComputerTouchscreen)
 (subclass ComputerTouchscreenKeyboard Icon)
 (subclass ComputerTouchscreenKeyboard Image)
-(subclass ComputerTouchscreenKeyboard ComputerKeyboard_Generic)
+(subclass ComputerTouchscreenKeyboard ComputerKeyboardGeneric)
 (subclass ComputerTouchscreenKeyboard TouchSensitiveComputerInputDevice)
 
 (documentation ComputerTouchscreenKeyboard EnglishWrittenLanguage "A portion
@@ -1183,10 +1184,10 @@ selects that option.")
       (instance ?MENUITEM GraphicalMenuItem)
       (accessibleFromMenuItem ?SUB ?MENUITEM))))
 
-(subclass GUI_Link HypertextLink)
-(subclass GUI_Link GUIActiveArea)
+(subclass GUILink HypertextLink)
+(subclass GUILink GUIActiveArea)
 
-(documentation GUI_Link EnglishWrittenLanguage "A &%GUI_Link is a
+(documentation GUILink EnglishWrittenLanguage "A &%GUI_Link is a
 &%GUIActiveArea that, if selected, sends a &%WebBrowser to a URL
 specified in the link.")
 
@@ -2547,10 +2548,11 @@ on a &%ComputerScreen to stop being displayed.")
   (and
     (instance ?CLOSE ClosingGraphicalWindow)
     (patient ?CLOSE ?WINDOW))
-  (and
-    (instance ?WINDOW InterfaceWindow)
-    (time ?WINDOW (BeginFn (WhenFn ?OPEN)))
-    (not (time ?WINDOW (EndFn (WhenFn ?OPEN))))))
+  (exists (?OPEN)
+    (and
+      (instance ?WINDOW InterfaceWindow)
+      (time ?WINDOW (BeginFn (WhenFn ?OPEN)))
+      (not (time ?WINDOW (EndFn (WhenFn ?OPEN)))))))
 
 (subclass MinimizingGraphicalWindow UserSignifiedGraphicalAction)
 (documentation MinimizingGraphicalWindow EnglishWrittenLanguage "A &%UserSignifiedAction causing an &%InterfaceWindow
@@ -3084,17 +3086,19 @@ of all mechandise bought by a given &%AutonomousAgent from an &%Organization in 
 
 (=>
   (grossMerchandiseBoughtInPeriod ?A ?O ?CM ?TP)
-  (and
-    (monetaryValue ?CI ?CM)
-    (instance ?CI 
-      (KappaFn ?COL
-        (and
-          (instance ?B Buying)
-          (instance ?ITEM ?COL)
-          (agent ?B ?A)
-          (patient ?B ?ITEM)
-          (patient ?B ?O)
-          (during ?B ?TP))))))
+  (exists (?CI ?COL)
+    (and
+      (monetaryValue ?CI ?CM)
+      (instance ?CI 
+        (KappaFn ?COL
+          (exists (?B ?ITEM)
+            (and
+              (instance ?B Buying)
+              (instance ?ITEM ?COL)
+              (agent ?B ?A)
+              (patient ?B ?ITEM)
+              (patient ?B ?O)
+              (during ?B ?TP))))))))
 
 (documentation grossMerchandiseSoldInPeriod EnglishWrittenLanguage "The total &%monetaryValue
 of all mechandise sold by a given &%AutonomousAgent through an &%Organization in a particular
@@ -3108,17 +3112,18 @@ of all mechandise sold by a given &%AutonomousAgent through an &%Organization in
 
 (=>
   (grossMerchandiseSoldInPeriod ?A ?O ?CM ?TP)
-  (and
-    (monetaryValue ?CI ?CM)
-    (instance ?CI 
-      (KappaFn ?COL
-        (and
-          (instance ?S Selling)
-          (instance ?ITEM ?COL)
-          (agent ?S ?A)
-          (patient ?S ?ITEM)
-          (patient ?S ?O)
-          (during ?S ?TP))))))
+  (exists (?CI ?COL ?S ?ITEM)
+    (and
+      (monetaryValue ?CI ?CM)
+      (instance ?CI 
+        (KappaFn ?COL
+          (and
+            (instance ?S Selling)
+            (instance ?ITEM ?COL)
+            (agent ?S ?A)
+            (patient ?S ?ITEM)
+            (patient ?S ?O)
+            (during ?S ?TP)))))))
 
 (subclass LiveTestUpdate Text)
 (termFormat EnglishWrittenLanguage LiveTestUpdate "LTU")
@@ -3126,4 +3131,5 @@ of all mechandise sold by a given &%AutonomousAgent through an &%Organization in
 This used to be a live report as an experiment was occurring, but the historical
 name has been kept, even though it now denotes a report after conclusion of the
 test.")
+
 
