@@ -1116,6 +1116,16 @@ a space (i.e. a &%HoleRegion) which is at least partially filled by ?OBJ2.")
     (properlyFills ?OBJ2 ?HOLE))
   (contains ?OBJ1 ?OBJ2))
 
+;; What a container contains is located at the container.
+(=>
+  (contains ?BIG ?SMALL)
+  (located ?SMALL ?BIG))
+
+;; A container is larger than what it contains.
+(=>
+  (contains ?BIG ?SMALL)
+  (larger ?BIG ?SMALL))
+
 (subclass Substance SelfConnectedObject)
 (disjoint PureSubstance Mixture)
 (disjoint SyntheticSubstance NaturalSubstance)
@@ -4231,6 +4241,13 @@ an immediate &%subrelation of &%located.")
     (located ?OBJ1 ?OBJ2)
     (part ?SUB ?OBJ1))
   (located ?SUB ?OBJ2))
+
+;; What is located at a part is located at the whole.
+(=>
+  (and
+    (located ?OBJ ?PART)
+    (part ?PART ?WHOLE))
+  (located ?OBJ ?WHOLE))
 
 (instance eventPartlyLocated CaseRole)
 (instance eventPartlyLocated PartialValuedRelation)
@@ -10205,6 +10222,18 @@ the number of instances of this &%Class by using the function &%CardinalityFn.")
     (connected ?PART1 ?PART2))
   (instance ?OBJ SelfConnectedObject))
 
+;; Things that meet are connected.
+(=>
+  (meetsSpatially ?OBJ1 ?OBJ2)
+  (connected ?OBJ1 ?OBJ2))
+
+;; What is connected to a part is connected to the whole.
+(=>
+  (and
+    (connected ?OBJ1 ?OBJ2)
+    (part ?OBJ2 ?OBJ3))
+  (connected ?OBJ1 ?OBJ3))
+
 (instance connects SpatialRelation)
 (instance connects TernaryPredicate)
 (domain connects 1 Object)
@@ -10393,6 +10422,15 @@ any &%superficialPart ?OBJ2.")
       (superficialPart ?PART ?OBJ2)
       (not
         (overlapsSpatially ?OBJ1 ?PART)))))
+
+;; An interior part of something is not connected with anything that merely
+;; meets that thing (an RCC-8 composition: NTPP followed by EC gives DC).
+(=>
+  (and
+    (interiorPart ?OBJ1 ?OBJ2)
+    (meetsSpatially ?OBJ2 ?OBJ3))
+  (not
+    (connected ?OBJ1 ?OBJ3)))
 
 (subrelation bottom superficialPart)
 (instance bottom BinaryPredicate)
@@ -10629,6 +10667,18 @@ the &%Object which is its principal host.  The principle host of a &%HoleRegion
 is its maximally connected host (a notion taken here to be defined only
 when the argument is a hole).")
 
+;; A hole is a hole in its principal host.
+(=>
+  (hole ?HOLE ?OBJ)
+  (hole ?HOLE
+    (HoleHostFn ?HOLE)))
+
+;; Every host of a hole is part of its principal host.
+(=>
+  (hole ?HOLE ?OBJ)
+  (part ?OBJ
+    (HoleHostFn ?HOLE)))
+
 (=>
   (hole ?HOLE ?OBJ)
   (connected ?HOLE ?OBJ))
@@ -10760,6 +10810,67 @@ in common (rather, they may occupy the same spatial region).")
     (properPart ?OBJ2 ?OBJ1))
   (properlyFills ?OBJ2 ?HOLE))
 
+(instance fitsIn BinaryPredicate)
+(instance fitsIn SpatialRelation)
+(domain fitsIn 1 Object)
+(domain fitsIn 2 HoleRegion)
+(documentation fitsIn EnglishWrittenLanguage "(&%fitsIn ?OBJ ?HOLE) means that
+?OBJ is small enough, and of a suitable shape, to be wholly located in the
+&%HoleRegion ?HOLE: the book fits in the drawer.  It does not say that ?OBJ is
+there.")
+(termFormat EnglishWrittenLanguage fitsIn "fits in")
+(format EnglishWrittenLanguage fitsIn "%1 %n{doesn't} &%fit%p{s} in %2")
+
+;; What is wholly in a hole fits in it.
+(=>
+  (and
+    (partiallyFills ?OBJ ?HOLE)
+    (located ?OBJ ?HOLE))
+  (fitsIn ?OBJ ?HOLE))
+
+;; What fits in a hole is not larger than the hole.
+(=>
+  (fitsIn ?OBJ ?HOLE)
+  (not
+    (larger ?OBJ ?HOLE)))
+
+;; Nothing larger than a hole's host fits in the hole.
+(=>
+  (and
+    (hole ?HOLE ?HOST)
+    (larger ?OBJ ?HOST))
+  (not
+    (fitsIn ?OBJ ?HOLE)))
+
+(instance passesThrough BinaryPredicate)
+(domain passesThrough 1 Motion)
+(domain passesThrough 2 HoleRegion)
+(documentation passesThrough EnglishWrittenLanguage "(&%passesThrough ?MOTION
+?HOLE) means that the thing moved in ?MOTION goes through the &%HoleRegion
+?HOLE: the thread passes through the eye of the needle, the train through the
+tunnel.")
+(termFormat EnglishWrittenLanguage passesThrough "passes through")
+(format EnglishWrittenLanguage passesThrough
+  "the thing moved in %1 %n{doesn't} &%pass%p{es} through %2")
+
+;; While it passes through a hole, the moving thing is partly in the hole.
+(=>
+  (and
+    (passesThrough ?MOTION ?HOLE)
+    (patient ?MOTION ?OBJ))
+  (exists (?TIME)
+    (and
+      (temporalPart ?TIME
+        (WhenFn ?MOTION))
+      (holdsDuring ?TIME
+        (partiallyFills ?OBJ ?HOLE)))))
+
+;; Nothing from outside passes through an internal cavity.
+(=>
+  (passesThrough ?MOTION ?HOLE)
+  (not
+    (instance ?HOLE InternalCavity)))
+
 ; (instance HoleSkinFn SpatialRelation)
 (instance HoleSkinFn UnaryFunction)
 ; (instance HoleSkinFn TotalValuedRelation)
@@ -10793,6 +10904,129 @@ parts (see &%superficialPart) of the &%HoleRegion's principal host (see
       (meetsSpatially ?HOLE ?OBJ3)
       (overlapsSpatially ?OBJ2 ?OBJ3))
     (overlapsSpatially ?OBJ2 ?OBJ1)))
+
+(instance holeOpening BinaryPredicate)
+(instance holeOpening AsymmetricRelation)
+(domain holeOpening 1 Object)
+(domain holeOpening 2 HoleRegion)
+(documentation holeOpening EnglishWrittenLanguage
+"(&%holeOpening ?OPENING ?HOLE) means that ?OPENING is one of the openings
+(mouths) of the &%HoleRegion ?HOLE: a self-connected &%superficialPart of
+?HOLE where ?HOLE meets what is outside both ?HOLE and its host.  Distinct
+openings of a hole are not &%connected.  A cup's hole has one opening, a
+bagel's two, and a bubble in glass none.")
+(termFormat EnglishWrittenLanguage holeOpening "hole opening")
+(format EnglishWrittenLanguage holeOpening "%1 is %n an &%opening of %2")
+
+(=>
+  (holeOpening ?OPENING ?HOLE)
+  (and
+    (superficialPart ?OPENING ?HOLE)
+    (instance ?OPENING SelfConnectedObject)))
+
+;; An opening meets something outside the hole and its host.
+(=>
+  (holeOpening ?OPENING ?HOLE)
+  (exists (?OBJ)
+    (and
+      (meetsSpatially ?OBJ ?OPENING)
+      (not
+        (overlapsSpatially ?OBJ
+          (HoleHostFn ?HOLE)))
+      (not
+        (overlapsSpatially ?OBJ ?HOLE))
+      (not
+        (partlyLocated ?OBJ ?HOLE)))))
+
+;; Distinct openings of a hole are separate.
+(=>
+  (and
+    (holeOpening ?OPENING1 ?HOLE)
+    (holeOpening ?OPENING2 ?HOLE)
+    (not
+      (equal ?OPENING1 ?OPENING2)))
+  (not
+    (connected ?OPENING1 ?OPENING2)))
+
+;; Whatever outside a hole and its host is connected with the hole is
+;; connected with it through an opening.
+(=>
+  (and
+    (hole ?HOLE ?HOST)
+    (connected ?OBJ ?HOLE)
+    (not
+      (overlapsSpatially ?OBJ
+        (HoleHostFn ?HOLE)))
+    (not
+      (overlapsSpatially ?OBJ ?HOLE))
+    (not
+      (partlyLocated ?OBJ ?HOLE)))
+  (exists (?OPENING)
+    (and
+      (holeOpening ?OPENING ?HOLE)
+      (connected ?OBJ ?OPENING))))
+
+(subclass Hollow HoleRegion)
+(subclass Hollow SelfConnectedObject)
+(documentation Hollow EnglishWrittenLanguage
+"A self-connected &%HoleRegion with exactly one opening (see &%holeOpening):
+a depression in its host that is open to the outside on one side only.  The
+inside of a cup or a bowl, a dent, a pothole, a blind hole drilled in a
+board.")
+(termFormat EnglishWrittenLanguage Hollow "hollow")
+
+(subclass Perforation HoleRegion)
+(subclass Perforation SelfConnectedObject)
+(documentation Perforation EnglishWrittenLanguage
+"A self-connected &%HoleRegion with two or more openings (see
+&%holeOpening): a tunnel through its host.  The hole of a bagel or a washer,
+the bore of a tube, the eye of a needle, a knotted tunnel through a block.")
+(termFormat EnglishWrittenLanguage Perforation "perforation")
+
+(subclass InternalCavity HoleRegion)
+(subclass InternalCavity SelfConnectedObject)
+(documentation InternalCavity EnglishWrittenLanguage
+"A self-connected &%HoleRegion with no opening (see &%holeOpening): it is
+wholly enclosed by its host, and nothing outside the host is &%connected
+with it.  A bubble in glass, the holes in Swiss cheese, the inside of a
+sealed can.")
+(termFormat EnglishWrittenLanguage InternalCavity "internal cavity")
+
+(disjointDecomposition HoleRegion Hollow Perforation InternalCavity)
+
+(<=>
+  (instance ?HOLE Hollow)
+  (and
+    (instance ?HOLE HoleRegion)
+    (instance ?HOLE SelfConnectedObject)
+    (exists (?OPENING)
+      (and
+        (holeOpening ?OPENING ?HOLE)
+        (forall (?OTHER)
+          (=>
+            (holeOpening ?OTHER ?HOLE)
+            (equal ?OTHER ?OPENING)))))))
+
+(<=>
+  (instance ?HOLE Perforation)
+  (and
+    (instance ?HOLE HoleRegion)
+    (instance ?HOLE SelfConnectedObject)
+    (exists (?OPENING1 ?OPENING2)
+      (and
+        (holeOpening ?OPENING1 ?HOLE)
+        (holeOpening ?OPENING2 ?HOLE)
+        (not
+          (equal ?OPENING1 ?OPENING2))))))
+
+(<=>
+  (instance ?HOLE InternalCavity)
+  (and
+    (instance ?HOLE HoleRegion)
+    (instance ?HOLE SelfConnectedObject)
+    (not
+      (exists (?OPENING)
+        (holeOpening ?OPENING ?HOLE)))))
 
 ; ; END FILE
 
@@ -16847,6 +17081,7 @@ is a version of ARTIFACT2.  Note that this &%Predicate relates subclasses of
 ; types ; of elements used to construct engineering systems.
 
 (subclass StationaryArtifact Artifact)
+(subclass StationaryArtifact CorpuscularObject)
 (documentation StationaryArtifact EnglishWrittenLanguage "A &%StationaryArtifact is an &%Artifact
 that has a fixed spatial location.  Most instances of this &%Class are
 architectural works, e.g. the Eiffel Tower, the Great Pyramids, office towers,
@@ -17047,6 +17282,7 @@ hand, &%Clothing is not a &%subclass of &%Fabric, because many clothing items
 contain elements that are not fabrics.")
 
 (subclass WearableItem Artifact)
+(subclass WearableItem CorpuscularObject)
 (documentation WearableItem EnglishWrittenLanguage "&%WearableItem is the subclass of
 &%Artifacts that are made to be worn on the body.")
 
@@ -18140,6 +18376,42 @@ vertically with respect to ?OBJ2.")
     (orientation ?Z ?Y Left))
   (orientation ?X ?Z Right))
 
+(instance orientationFrom QuaternaryPredicate)
+(domain orientationFrom 1 Object)
+(domain orientationFrom 2 Object)
+(domain orientationFrom 3 PositionalAttribute)
+(domain orientationFrom 4 Object)
+(documentation orientationFrom EnglishWrittenLanguage
+"(&%orientationFrom ?OBJ1 ?OBJ2
+?ATTR ?VIEWER) means that ?OBJ1 has the &%PositionalAttribute ?ATTR with
+respect to ?OBJ2 as seen by ?VIEWER, for example (&%orientationFrom Cup1
+Plate1 &%Left Diner1).  &%orientation with a viewpoint-dependent attribute
+(&%Left, &%Right, &%InFront, &%Behind) is then read in the intrinsic frame
+of ?OBJ2, or in an unstated frame.")
+(termFormat EnglishWrittenLanguage orientationFrom "orientation from")
+(format EnglishWrittenLanguage orientationFrom
+  "%1 is %n %3 %2 as seen by %4")
+
+;; Above and Below do not depend on the viewer.
+(=>
+  (orientationFrom ?OBJ1 ?OBJ2 Above ?VIEWER)
+  (orientation ?OBJ1 ?OBJ2 Above))
+
+(=>
+  (orientationFrom ?OBJ1 ?OBJ2 Below ?VIEWER)
+  (orientation ?OBJ1 ?OBJ2 Below))
+
+;; Viewers facing the same way agree on left and right.
+(=>
+  (and
+    (orientationFrom ?OBJ1 ?OBJ2 ?ATTR ?VIEWER1)
+    (or
+      (equal ?ATTR Left)
+      (equal ?ATTR Right))
+    (faces ?VIEWER1 ?DIR)
+    (faces ?VIEWER2 ?DIR))
+  (orientationFrom ?OBJ1 ?OBJ2 ?ATTR ?VIEWER2))
+
 (instance direction PartialValuedRelation)
 (domain direction 1 Process)
 (domain direction 2 PositionalAttribute)
@@ -18279,6 +18551,35 @@ only one direction.  I.e. two objects cannot simulataneously be &%On each other.
   (not
     (orientation ?O2 ?O1 ?P)))
 
+(subclass TransitivePositionalAttribute PositionalAttribute)
+(documentation TransitivePositionalAttribute EnglishWrittenLanguage
+"The class of
+&%PositionalAttributes that chain: if ?O1 has the attribute with respect to
+?O2, and ?O2 with respect to ?O3, then ?O1 has it with respect to ?O3.  &%Above,
+&%Left and &%North are transitive; &%On, &%Near and &%Adjacent are not.")
+(termFormat EnglishWrittenLanguage TransitivePositionalAttribute
+  "transitive positional attribute")
+
+(=>
+  (and
+    (instance ?P TransitivePositionalAttribute)
+    (orientation ?O1 ?O2 ?P)
+    (orientation ?O2 ?O3 ?P))
+  (orientation ?O1 ?O3 ?P))
+
+(instance Above TransitivePositionalAttribute)
+(instance Below TransitivePositionalAttribute)
+(instance Left TransitivePositionalAttribute)
+(instance Right TransitivePositionalAttribute)
+(instance North TransitivePositionalAttribute)
+(instance South TransitivePositionalAttribute)
+(instance East TransitivePositionalAttribute)
+(instance West TransitivePositionalAttribute)
+(instance North AntiSymmetricPositionalAttribute)
+(instance South AntiSymmetricPositionalAttribute)
+(instance East AntiSymmetricPositionalAttribute)
+(instance West AntiSymmetricPositionalAttribute)
+
 (instance Above PositionalAttribute)
 (instance Above AntiSymmetricPositionalAttribute)
 (contraryAttribute Above Below)
@@ -18292,6 +18593,10 @@ of the two objects overlap.")
   (not
     (connected ?OBJ1 ?OBJ2)))
 
+(=>
+  (orientation ?OBJ1 ?OBJ2 Above)
+  (orientation ?OBJ2 ?OBJ1 Below))
+
 (instance Below PositionalAttribute)
 (instance Below AntiSymmetricPositionalAttribute)
 (documentation Below EnglishWrittenLanguage "This &%PositionalAttribute is derived from the
@@ -18304,6 +18609,102 @@ projections of the two objects overlap.")
   (or
     (orientation ?OBJ2 ?OBJ1 On)
     (orientation ?OBJ2 ?OBJ1 Above)))
+
+(instance Higher PositionalAttribute)
+(instance Higher AntiSymmetricPositionalAttribute)
+(instance Higher TransitivePositionalAttribute)
+(documentation Higher EnglishWrittenLanguage
+"(&%orientation ?OBJ1 ?OBJ2 &%Higher) means that ?OBJ1 is higher than ?OBJ2:
+no part of ?OBJ1 is lower than any part of ?OBJ2.  Unlike &%Above, the two may
+touch, and ?OBJ1 need not be directly over ?OBJ2.  The air in a bottle is
+&%Higher than the water in it; a book &%On a table is &%Higher than the
+table.")
+(termFormat EnglishWrittenLanguage Higher "higher than")
+
+(instance Lower PositionalAttribute)
+(instance Lower AntiSymmetricPositionalAttribute)
+(instance Lower TransitivePositionalAttribute)
+(documentation Lower EnglishWrittenLanguage
+"(&%orientation ?OBJ1 ?OBJ2 &%Lower) means that ?OBJ1 is lower than ?OBJ2: no
+part of ?OBJ1 is higher than any part of ?OBJ2.  The two may touch.  The
+opposite of &%Higher.")
+(termFormat EnglishWrittenLanguage Lower "lower than")
+
+(=>
+  (orientation ?OBJ1 ?OBJ2 Above)
+  (orientation ?OBJ1 ?OBJ2 Higher))
+
+(=>
+  (orientation ?OBJ1 ?OBJ2 On)
+  (orientation ?OBJ1 ?OBJ2 Higher))
+
+(instance denser BinaryPredicate)
+(instance denser AsymmetricRelation)
+(instance denser TransitiveRelation)
+(domain denser 1 Object)
+(domain denser 2 Object)
+(documentation denser EnglishWrittenLanguage
+"(&%denser ?OBJ1 ?OBJ2) means that ?OBJ1 has a greater mass per unit volume
+than ?OBJ2, under the same conditions: water is &%denser than vegetable oil,
+and any &%Liquid is &%denser than any &%Gas.")
+(termFormat EnglishWrittenLanguage denser "denser")
+(format EnglishWrittenLanguage denser "%1 is %n &%denser than %2")
+
+(=>
+  (and
+    (attribute ?LIQUID Liquid)
+    (attribute ?GAS Gas))
+  (denser ?LIQUID ?GAS))
+
+;; Fluids at rest in a hole of a supported container layer by density: of two
+;; separate (non-overlapping) liquids or gases, the denser is lower.  Oil
+;; floats on water; water lies under the air in a bottle.  (Liquid and Gas
+;; rather than Fluid, which also covers Plasma.)
+(=>
+  (and
+    (supports ?SUPPORT ?HOST)
+    (hole ?HOLE ?HOST)
+    (partiallyFills ?FLUID1 ?HOLE)
+    (partiallyFills ?FLUID2 ?HOLE)
+    (or
+      (attribute ?FLUID1 Liquid)
+      (attribute ?FLUID1 Gas))
+    (or
+      (attribute ?FLUID2 Liquid)
+      (attribute ?FLUID2 Gas))
+    (not
+      (overlapsSpatially ?FLUID1 ?FLUID2))
+    (denser ?FLUID1 ?FLUID2))
+  (and
+    (orientation ?FLUID1 ?FLUID2 Lower)
+    (orientation ?FLUID2 ?FLUID1 Higher)))
+
+;; A liquid at rest in a hole of a supported container touches the container.
+(=>
+  (and
+    (supports ?SUPPORT ?HOST)
+    (hole ?HOLE ?HOST)
+    (partiallyFills ?LIQUID ?HOLE)
+    (attribute ?LIQUID Liquid))
+  (connected ?LIQUID ?HOST))
+
+;; A liquid at rest in a supported container is not higher than an opening
+;; of its hole that meets outside air: otherwise it would pour out.  (An
+;; opening closed by something solid, as when a glass of water is turned
+;; upside down on a table, does not meet outside air.)
+(=>
+  (and
+    (supports ?SUPPORT ?HOST)
+    (hole ?HOLE ?HOST)
+    (partiallyFills ?LIQUID ?HOLE)
+    (attribute ?LIQUID Liquid)
+    (holeOpening ?OPENING ?HOLE)
+    (meetsSpatially ?AIR ?OPENING)
+    (attribute ?AIR Gas)
+    (not
+      (partlyLocated ?AIR ?HOLE)))
+  (not
+    (orientation ?LIQUID ?OPENING Higher)))
 
 (instance Adjacent SymmetricPositionalAttribute)
 (documentation Adjacent EnglishWrittenLanguage "Used to assert that an object ?OBJ1 is close
@@ -18349,6 +18750,41 @@ if an object is &%Near another object, then the objects are not &%connected.")
   (orientation ?OBJ1 ?OBJ2 Near)
   (orientation ?OBJ2 ?OBJ1 Near))
 
+(instance InFront PositionalAttribute)
+(instance InFront AntiSymmetricPositionalAttribute)
+(instance InFront TransitivePositionalAttribute)
+(contraryAttribute InFront Behind)
+(documentation InFront EnglishWrittenLanguage
+"(&%orientation ?OBJ1 ?OBJ2 &%InFront)
+means that ?OBJ1 is in front of ?OBJ2: nearer than ?OBJ2 to the viewer, or, for
+an object with an intrinsic front (see &%FrontFn), on the side of its front.
+Use &%orientationFrom to name the viewer.")
+(termFormat EnglishWrittenLanguage InFront "in front of")
+
+(instance Behind PositionalAttribute)
+(instance Behind AntiSymmetricPositionalAttribute)
+(instance Behind TransitivePositionalAttribute)
+(documentation Behind EnglishWrittenLanguage
+"(&%orientation ?OBJ1 ?OBJ2 &%Behind)
+means that ?OBJ1 is behind ?OBJ2: farther than ?OBJ2 from the viewer, or, for
+an object with an intrinsic back (see &%BackFn), on the side of its back.  The
+opposite of &%InFront.")
+(termFormat EnglishWrittenLanguage Behind "behind")
+
+(instance Far PositionalAttribute)
+(instance Far SymmetricPositionalAttribute)
+(contraryAttribute Far Near)
+(contraryAttribute Far Adjacent)
+(documentation Far EnglishWrittenLanguage "The common sense notion of being far
+away, relative to the sizes of the objects and the situation: the opposite of
+&%Near.  Objects that are &%Far from each other are not &%connected.")
+(termFormat EnglishWrittenLanguage Far "far from")
+
+(=>
+  (orientation ?OBJ1 ?OBJ2 Far)
+  (not
+    (connected ?OBJ1 ?OBJ2)))
+
 (instance On AntiSymmetricPositionalAttribute)
 (documentation On EnglishWrittenLanguage "This is used to assert that an object is on top of
 another object, and it is derived from the up/down schema and involves
@@ -18366,6 +18802,67 @@ contact.")
   (orientation ?OBJ1 ?OBJ2 On)
   (not
     (orientation ?OBJ2 ?OBJ1 On)))
+
+(=>
+  (and
+    (orientation ?OBJ1 ?OBJ2 On)
+    (orientation ?OBJ2 ?OBJ3 On))
+  (orientation ?OBJ1 ?OBJ3 Above))
+
+(=>
+  (and
+    (orientation ?OBJ1 ?OBJ2 On)
+    (orientation ?OBJ2 ?OBJ3 Above))
+  (orientation ?OBJ1 ?OBJ3 Above))
+
+(=>
+  (and
+    (orientation ?OBJ1 ?OBJ2 Above)
+    (orientation ?OBJ2 ?OBJ3 On))
+  (orientation ?OBJ1 ?OBJ3 Above))
+
+;; What is on something meets that thing's top.
+(=>
+  (and
+    (orientation ?OBJ1 ?OBJ2 On)
+    (top ?TOP ?OBJ2))
+  (meetsSpatially ?OBJ1 ?TOP))
+
+;; The middle of a horizontal row or a vertical stack is between the ends
+;;.
+(=>
+  (and
+    (orientation ?OBJ1 ?OBJ2 Left)
+    (orientation ?OBJ2 ?OBJ3 Left))
+  (between ?OBJ1 ?OBJ2 ?OBJ3))
+
+(=>
+  (and
+    (orientation ?OBJ1 ?OBJ2 Above)
+    (orientation ?OBJ2 ?OBJ3 Above))
+  (between ?OBJ1 ?OBJ2 ?OBJ3))
+
+(instance supports BinaryPredicate)
+(instance supports SpatialRelation)
+(instance supports IrreflexiveRelation)
+(domain supports 1 Object)
+(domain supports 2 Object)
+(documentation supports EnglishWrittenLanguage
+"(&%supports ?OBJ1 ?OBJ2) means that
+?OBJ1 bears some of the weight of ?OBJ2 through direct contact: the table
+supports the book on it, the hook supports the coat hanging from it.  Support
+through intermediate objects (the floor under the table) is not
+&%supports.")
+(termFormat EnglishWrittenLanguage supports "supports")
+(format EnglishWrittenLanguage supports "%1 %n{doesn't} &%support%p{s} %2")
+
+(=>
+  (supports ?OBJ1 ?OBJ2)
+  (connected ?OBJ1 ?OBJ2))
+
+(=>
+  (orientation ?OBJ1 ?OBJ2 On)
+  (supports ?OBJ2 ?OBJ1))
 
 (subclass TimeZone RelationalAttribute)
 (documentation TimeZone EnglishWrittenLanguage "An &%Attribute which is used to specify
