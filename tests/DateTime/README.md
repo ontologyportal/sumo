@@ -1,13 +1,14 @@
 # Date and time inference tests
 
-These cases adapt the temporal benchmark at commit `d7513e5`. Its ground
+The eight `datetime_*.kif.tq` cases in Ground test SUMO calendar rules using
+named years and explicit premises. The remaining cases adapt the temporal benchmark at commit `d7513e5`. Its ground
 and quantified cases come from the Gregorian calendar theory of P. Stanica
 and A. Pease in [temporal_vampire](https://github.com/pstanica/temporal_vampire).
 The original conjectures are retained in comments for comparison.
 
 | Directory | Cases | Coverage |
 | --- | ---: | --- |
-| Ground | 200 | Specific dates, leap years, weekday scheduling and clock arithmetic |
+| Ground | 208 | Month and year lengths, interval boundaries, specific dates, weekday scheduling and clock arithmetic |
 | Quantified | 12 | Existence, validity and uniqueness properties |
 | [WordProblems/Core](WordProblems/Core) | 100 | Calendar calculations used in each scenario |
 | [WordProblems/Assisted](WordProblems/Assisted) | 100 | Scenario reasoning with calendar results supplied as facts |
@@ -46,7 +47,7 @@ sumo --db "$work/scenarios.lmdb" "${calendar[@]}" \
 ```
 
 For standalone Vampire set `options=(--backend subprocess --vampire "$VAMPIRE" --timeout 10 --want-proof false)`
-with VAMPIRE set to the executable path. Each temporal test requests at least TFF.
+with VAMPIRE set to the executable path. The benchmark cases request at least TFF. The eight `datetime_*.kif.tq` tests use the default language.
 
 ## Vocabulary
 
