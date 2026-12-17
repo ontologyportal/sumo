@@ -1,0 +1,46 @@
+;; Temporal word problem WP001 (loan_due).
+;; Problem: My loan is due in 90 days. Today is November 2, 2026. If the due date falls
+;; on a weekend or a US federal holiday, then it is due the next business day. On what
+;; date is the loan due?
+;; Expected answer: Monday, February 1, 2027 (January 31, 2027 is a Sunday)
+(note WP001_loan_due)
+(category TemporalWordProblems)
+(minLang tff)
+(time 60)
+(file Merge.kif)
+(file Mid-level-ontology.kif)
+(file FinancialOntology.kif)
+(file DateTime.kif)
+(file DateTimeReasoning.kif)
+(file DateTimeWordProblems.kif)
+
+;; My loan is due in 90 days.
+(instance MyLoan Loan)
+(scheduledRepaymentDay MyLoan LoanDay90)
+(dayOffset Today 90 LoanDay90)
+
+;; Today is November 2, 2026.
+(instance Today (DayFn 2 (MonthFn November (YearFn 2026))))
+
+;; If the due date falls on a weekend or a US federal holiday, then it is due the next
+;; business day.
+(=> (and (scheduledRepaymentDay ?L ?D) (not (instance ?D Saturday)) (not (instance ?D Sunday)) (not (instance ?D Holiday))) (maturityDate ?L ?D))
+(=> (and (scheduledRepaymentDay ?L ?D) (or (instance ?D Saturday) (instance ?D Sunday) (instance ?D Holiday)) (meetsTemporally ?D ?N)) (scheduledRepaymentDay ?L ?N))
+
+;; Background knowledge this problem needs that is in neither SUMO nor
+;; the temporal theory (see also development/DateTimeWordProblems.kif).
+;; a candidate due date, before it is moved off weekends and holidays; the
+;; date that results is SUMO's maturityDate (FinancialOntology.kif)
+(instance scheduledRepaymentDay BinaryPredicate)
+(domain scheduledRepaymentDay 1 FinancialAccount)
+(domain scheduledRepaymentDay 2 Day)
+;; holiday calendar: February 1, 2027 is not a US federal holiday
+(=> (instance ?X (DayFn 1 (MonthFn February (YearFn 2027)))) (not (instance ?X Holiday)))
+;; the days of the week are disjoint
+(=> (instance ?X Monday) (and (not (instance ?X Saturday)) (not (instance ?X Sunday))))
+
+;; On what date is the loan due?
+(query
+  (exists (?D) (and (maturityDate MyLoan ?D) (instance ?D (DayFn 1 (MonthFn February (YearFn 2027)))))))
+
+(answer yes)
