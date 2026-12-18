@@ -217,11 +217,14 @@
       (cardAccount ?Card ?Account)
       (accountHolder ?Account ?Agent))))
 
-(subrelation accountAt partyToAgreement)
 (instance accountAt BinaryPredicate)
 (domain accountAt 1 FinancialAccount)
 (domain accountAt 2 FinancialOrganization)
 (documentation accountAt EnglishWrittenLanguage "(&%accountAt ?Account ?Bank) means that ?Account is a &%FinancialAccount opened in the &%FinancialOrganization ?Bank.")
+
+(=>
+  (accountAt ?Account ?Bank)
+  (partyToAgreement ?Bank ?Account))
 
 (instance cardAccount BinaryPredicate)
 (domain cardAccount 1 BankCard)
@@ -671,10 +674,14 @@
 ;; dates  
 
 (instance maturityDate BinaryPredicate)
-(subrelation maturityDate agreementExpirationDate)
-(domain maturityDate 1 FinancialAccount)
+(domain maturityDate 1 Agreement)
 (domain maturityDate 2 Day)
 (documentation maturityDate EnglishWrittenLanguage "The date on which the principal amount of the account becomes due and payable.")
+
+(=>
+  (maturityDate ?Account ?Day)
+  (agreementExpirationDate ?Account
+    (EndFn ?Day)))
 
 (=>
   (and
@@ -1785,57 +1792,70 @@
 (subclass ProducerPriceIndex InflationIndex)
 (documentation ProducerPriceIndex EnglishWrittenLanguage "An inflationary indicator published by the U.S. Bureau of Labor Statistics to evaluate wholesale price levels in the economy.")
 
-(subclass StockIndex Index)
-(documentation StockIndex EnglishWrittenLanguage "Any index which is intended to gauge upward or downward trends in stock prices.")
+(subclass StockIndex UnaryFunction)
+(documentation StockIndex EnglishWrittenLanguage "A &%StockIndex is a &%UnaryFunction that maps a &%Set of &%Stocks to a &%RealNumber: the weighted average value per share of the elements of the set.  The elements are chosen by the rules of the index, such as the 500 stocks with the largest market capitalization averaged over the last year.  The rules can change, and the elements change on a schedule the rules set.")
 
 (=>
-  (instance ?Index StockIndex)
-  (exists (?Stock)
-    (and
-      (instance ?Stock Stock)
-      (benchmark ?Index ?Stock))))
+  (and
+    (instance ?INDEX StockIndex)
+    (equal ?VALUE
+      (AssignmentFn ?INDEX ?STOCKS))
+    (element ?STOCK ?STOCKS))
+  (instance ?STOCK Stock))
 
-(documentation SAndP500Index EnglishWrittenLanguage "The &%SAndP500Index is a specific &%StockIndex that tracks the stock performance of 500 of the largest companies listed on stock exchanges in the United States, serving as a widely recognized &%PerformanceMeasure of the US equity market.")
-(instance SAndP500Index StockIndex)
-(termFormat EnglishWrittenLanguage SAndP500Index "S&P 500")
+(instance SAndP500IndexFn StockIndex)
+(domain SAndP500IndexFn 1 Set)
+(range SAndP500IndexFn RealNumber)
+(documentation SAndP500IndexFn EnglishWrittenLanguage "(&%SAndP500IndexFn ?STOCKS) is the value of the S&P 500 &%StockIndex for the &%Set of &%Stocks ?STOCKS, whose elements are chosen by the rules of the index.  The index tracks the stock performance of 500 of the largest companies listed on stock exchanges in the United States, serving as a widely recognized measure of the US equity market.")
+(termFormat EnglishWrittenLanguage SAndP500IndexFn "S&P 500")
 
-(documentation DowJonesIndex EnglishWrittenLanguage "The &%DowJonesIndex is a specific kind of &%StockIndex that serves as a &%PerformanceMeasure by tracking the stock prices of a select group of prominent companies listed on stock exchanges in the United States.")
-(instance DowJonesIndex StockIndex)
-(termFormat EnglishWrittenLanguage DowJonesIndex "Dow Jones")
+(instance DowJonesIndexFn StockIndex)
+(domain DowJonesIndexFn 1 Set)
+(range DowJonesIndexFn RealNumber)
+(documentation DowJonesIndexFn EnglishWrittenLanguage "(&%DowJonesIndexFn ?STOCKS) is the value of the Dow Jones &%StockIndex for the &%Set of &%Stocks ?STOCKS, whose elements are chosen by the rules of the index.  The index serves as a measure by tracking the stock prices of a select group of prominent companies listed on stock exchanges in the United States.")
+(termFormat EnglishWrittenLanguage DowJonesIndexFn "Dow Jones")
 
-(documentation NASDAQIndex EnglishWrittenLanguage "The &%NASDAQIndex is a specific kind of &%StockIndex that tracks the performance of companies listed on the NASDAQ stock exchange, serving as a &%PerformanceMeasure of the equity market.")
-(instance NASDAQIndex StockIndex)
-(termFormat EnglishWrittenLanguage NASDAQIndex "NASDAQ")
+(instance NASDAQCompositeIndexFn StockIndex)
+(domain NASDAQCompositeIndexFn 1 Set)
+(range NASDAQCompositeIndexFn RealNumber)
+(documentation NASDAQCompositeIndexFn EnglishWrittenLanguage "(&%NASDAQCompositeIndexFn ?STOCKS) is the value of the NASDAQ &%StockIndex for the &%Set of &%Stocks ?STOCKS, whose elements are chosen by the rules of the index.  The index is the market_value weighted index of all common stocks listed on &%NASDAQ.  It tracks the performance of companies listed on the NASDAQ stock exchange, serving as a measure of the equity market.")
+(termFormat EnglishWrittenLanguage NASDAQCompositeIndexFn "NASDAQ")
 
-(documentation Nikkei225Index EnglishWrittenLanguage "The &%Nikkei225Index is a specific &%StockIndex that serves as a price-weighted average of 225 selected public companies traded on the Tokyo Stock Exchange, acting as a primary &%PerformanceMeasure for the Japanese equity market.")
-(instance Nikkei225Index StockIndex)
-(termFormat EnglishWrittenLanguage Nikkei225Index "Nikkei")
+(instance Nikkei225IndexFn StockIndex)
+(domain Nikkei225IndexFn 1 Set)
+(range Nikkei225IndexFn RealNumber)
+(documentation Nikkei225IndexFn EnglishWrittenLanguage "(&%Nikkei225IndexFn ?STOCKS) is the value of the Nikkei &%StockIndex for the &%Set of &%Stocks ?STOCKS, whose elements are chosen by the rules of the index.  The index serves as a price-weighted average of 225 selected public companies traded on the Tokyo Stock Exchange, acting as a primary measure for the Japanese equity market.")
+(termFormat EnglishWrittenLanguage Nikkei225IndexFn "Nikkei")
 
-(documentation DAXIndex EnglishWrittenLanguage "The &%DAXIndex is a specific kind of &%StockIndex that tracks and measures the performance of the largest and most liquid companies trading on the Frankfurt Stock Exchange in Germany.")
-(instance DAXIndex StockIndex)
-(termFormat EnglishWrittenLanguage DAXIndex "DAX")
+(instance DAXIndexFn StockIndex)
+(domain DAXIndexFn 1 Set)
+(range DAXIndexFn RealNumber)
+(documentation DAXIndexFn EnglishWrittenLanguage "(&%DAXIndexFn ?STOCKS) is the value of the DAX &%StockIndex for the &%Set of &%Stocks ?STOCKS, whose elements are chosen by the rules of the index.  The index tracks and measures the performance of the largest and most liquid companies trading on the Frankfurt Stock Exchange in Germany.")
+(termFormat EnglishWrittenLanguage DAXIndexFn "DAX")
 
-(documentation NIFTY50Index EnglishWrittenLanguage "The &%NIFTY50Index is a specific &%StockIndex that tracks the performance of fifty of the largest and most liquid companies listed on the National Stock Exchange of India.")
-(instance NIFTY50Index StockIndex)
-(termFormat EnglishWrittenLanguage NIFTY50Index "NIFTY50")
+(instance NIFTY50IndexFn StockIndex)
+(domain NIFTY50IndexFn 1 Set)
+(range NIFTY50IndexFn RealNumber)
+(documentation NIFTY50IndexFn EnglishWrittenLanguage "(&%NIFTY50IndexFn ?STOCKS) is the value of the NIFTY50 &%StockIndex for the &%Set of &%Stocks ?STOCKS, whose elements are chosen by the rules of the index.  The index tracks the performance of fifty of the largest and most liquid companies listed on the National Stock Exchange of India.")
+(termFormat EnglishWrittenLanguage NIFTY50IndexFn "NIFTY50")
 
-(documentation FTSE100Index EnglishWrittenLanguage "The &%FTSE100Index is a specific kind of &%StockIndex that tracks the performance of the 100 largest companies listed on the London Stock Exchange, serving as a key &%PerformanceMeasure for the UK equity market.")
-(instance FTSE100Index StockIndex)
-(termFormat EnglishWrittenLanguage FTSE100Index "FTSE100")
+(instance FTSE100IndexFn StockIndex)
+(domain FTSE100IndexFn 1 Set)
+(range FTSE100IndexFn RealNumber)
+(documentation FTSE100IndexFn EnglishWrittenLanguage "(&%FTSE100IndexFn ?STOCKS) is the value of the FTSE100 &%StockIndex for the &%Set of &%Stocks ?STOCKS, whose elements are chosen by the rules of the index.  The index tracks the performance of the 100 largest companies listed on the London Stock Exchange, serving as a key measure for the UK equity market.")
+(termFormat EnglishWrittenLanguage FTSE100IndexFn "FTSE100")
  
 (documentation listedOn EnglishWrittenLanguage "The relation between a &%Stock and the exchange on which it is traded.")
 (domain listedOn 1 Stock)
 (domain listedOn 2 Organization)
 (instance listedOn BinaryPredicate)
 
-(subclass NASDAQCompositeIndex Index)
-(documentation NASDAQCompositeIndex EnglishWrittenLanguage "A market_value weighted index of all common stocks listed on NASDAQ.")
-
 (=>
   (and
-    (instance ?Index NASDAQCompositeIndex)
-    (benchmark ?Index ?Stock))
-  (listedOn ?Stock NASDAQ))
+    (equal ?VALUE
+      (NASDAQCompositeIndexFn ?STOCKS))
+    (element ?STOCK ?STOCKS))
+  (listedOn ?STOCK NASDAQ))
 
 (instance NASDAQ Organization)
 (documentation NASDAQ EnglishWrittenLanguage "National Association of Securities Dealers Automated Quotations system.")
@@ -1857,15 +1877,22 @@
 
 ;;  Investment management     
 
-(subclass Investment FinancialAsset)
-(documentation Investment EnglishWrittenLanguage "An item of value purchased for income or capital appreciation.")
+(subclass Investment Agreement)
+(documentation Investment EnglishWrittenLanguage "An &%Agreement, entered into for income or capital appreciation, about how the value of some &%Physical thing is handled.  For example, an investment in housing through a real estate investment trust is an agreement with the company holding the trust that specifies how the investors' money is used and how profits or losses from buying and selling housing are distributed among the investors.")
+
+(=>
+  (instance ?Investment Investment)
+  (exists (?Asset)
+    (and
+      (instance ?Asset Physical)
+      (refers ?Investment ?Asset))))
 
 (=>
   (instance ?Investment Investment)
   (exists (?Investing ?Agent)
     (and
       (agent ?Investing ?Agent)
-      (possesses ?Agent ?Investment))))
+      (partyToAgreement ?Agent ?Investment))))
 
 (instance Investor SocialRole)
 (documentation Investor EnglishWrittenLanguage "A person who purchases income_producing assets.")
@@ -1880,7 +1907,7 @@
   (exists (?Investment)
     (and
       (instance ?Investment Investment)
-      (possesses ?Agent ?Investment))))
+      (partyToAgreement ?Agent ?Investment))))
 
 ;; KJN: Moving this to Mid_level_ontology.kif to remove dependencies.
 ;;(domain profit 1 FinancialTransaction)
@@ -1898,7 +1925,7 @@
   (instance ?Attribute InvestmentAttribute)
   (exists (?Account)
     (and
-      (attribute ?Account ?Attribute)
+      (property ?Account ?Attribute)
       (instance ?Account InvestmentAccount))))
 
 (domain liquidity 1 FinancialAccount)
@@ -2213,7 +2240,7 @@
     (exists (?Tax)
       (and
         (instance ?Tax Tax)
-        (origin ?Tax ?Investment)))))
+        (patient ?Tax ?Investment)))))
 
 (documentation TaxableInvestment EnglishWrittenLanguage "A &%TaxableInvestment is a kind of &%Investment that is subject to taxation by a governing authority on the income or capital gains it generates.")
 (subclass TaxableInvestment Investment)
@@ -2223,15 +2250,22 @@
   (exists (?Tax)
     (and
       (instance ?Tax Tax)
-      (origin ?Tax ?Investment))))
+      (patient ?Tax ?Investment))))
 
 (subclass FinancialDefault FinancialTransaction)
 (documentation FinancialDefault EnglishWrittenLanguage "Failure to make required debt payments on a timely basis or to comply with other conditions of an obligation or agreement.")
 
 ;;  Types of Stocks  
 
-(subclass Stock FinancialInstrument)
 (subclass Stock Investment)
+
+(=>
+  (instance ?STOCK Stock)
+  (exists (?CERTIFICATE)
+    (and
+      (instance ?CERTIFICATE FinancialInstrument)
+      (containsInformation ?CERTIFICATE ?STOCK))))
+
 (documentation Stock EnglishWrittenLanguage "An instrument that signifies an ownership position, or equity, in a &%Corporation, and represents a claim on its proportionate share in the corporation's assets and profits.")
 
 (subclass CommonStock Stock)
@@ -2297,7 +2331,7 @@
 
 (=>
   (and
-    (possesses ?Agent ?Stocks)
+    (partyToAgreement ?Agent ?Stocks)
     (measure ?Stocks
       (MeasureFn ?Number ShareUnit))
     (splitFor ?Event ?N1 ?N2))
@@ -2331,7 +2365,14 @@
 ;;  Bonds  
 
 (subclass Bond Investment)
-(subclass Bond FinancialInstrument)
+
+(=>
+  (instance ?BOND Bond)
+  (exists (?CERTIFICATE)
+    (and
+      (instance ?CERTIFICATE FinancialInstrument)
+      (containsInformation ?CERTIFICATE ?BOND))))
+
 (documentation Bond EnglishWrittenLanguage "A debt instrument issued for a period of more than one year with the purpose of raising capital by borrowing. The Federal government, states, cities, corporations, and many other types of institutions sell bonds. A bond is generally a promise to repay the principal along with interest on a specified &%maturityDate.")
 
 (=>
@@ -2343,7 +2384,7 @@
   (and
     (instance ?Bond Bond)
     (couponInterest ?Bond ?Interest)
-    (possesses ?BondHolder ?Bond))
+    (partyToAgreement ?BondHolder ?Bond))
   (exists (?Period ?Payment)
     (and
       (periodicPayment
@@ -2374,9 +2415,9 @@
 (documentation CouponBond EnglishWrittenLanguage "An unregistered, negotiable bond on which interest and principal are payable to the holder, regardless of whom it was originally issued to. The coupons are attached to the bond, and each coupon represents a single interest payment. The holder submits a coupon, usually semi_annually, to the issuer or paying agent to receive payment. Coupon bonds are being phased out in favor of registered bonds.")
 
 (instance AccountFn UnaryFunction)
-(domain AccountFn 1 FinancialAsset)
+(domain AccountFn 1 Entity)
 (range AccountFn FinancialAccount)
-(documentation AccountFn EnglishWrittenLanguage "A unary function that maps a &%FinancialAsset to the &%FinancialAccount associated with the Asset.")
+(documentation AccountFn EnglishWrittenLanguage "A unary function that maps a &%FinancialAsset or an &%Investment to the &%FinancialAccount associated with it.")
 
 (=>
   (and
@@ -2395,7 +2436,7 @@
     (maturityDate
       (AccountFn ?BOND)
       ?DATE)
-    (possesses ?BONDHOLDER ?BOND)
+    (partyToAgreement ?BONDHOLDER ?BOND)
     (instance ?CUNIT UnitOfCurrency)
     (instance ?PRINCIPALAMOUNT CurrencyMeasure)
     (equal ?PRINCIPALAMOUNT
@@ -2437,10 +2478,12 @@
 
 (=>
   (instance ?Bond MunicipalBond)
-  (exists (?Agent)
+  (exists (?Agent ?CERTIFICATE)
     (and
       (instance ?Agent Government)
-      (issuedBy ?Bond ?Agent))))
+      (issuedBy ?CERTIFICATE ?Agent)
+      (instance ?CERTIFICATE FinancialInstrument)
+      (containsInformation ?CERTIFICATE ?Bond))))
 
 (subclass CorporateBond Bond)
 (subclass CorporateBond TaxableInvestment)
@@ -2448,10 +2491,12 @@
 
 (=>
   (instance ?Bond CorporateBond)
-  (exists (?Agent)
+  (exists (?Agent ?CERTIFICATE)
     (and
       (instance ?Agent Corporation)
-      (issuedBy ?Bond ?Agent))))
+      (issuedBy ?CERTIFICATE ?Agent)
+      (instance ?CERTIFICATE FinancialInstrument)
+      (containsInformation ?CERTIFICATE ?Bond))))
 
 (subclass SecuredBond Bond)
 (documentation SecuredBond EnglishWrittenLanguage "Bond backed by collateral, such as a mortgage or lien, the title to which would be transferred to the bondholders in the event of default.")
@@ -2465,7 +2510,7 @@
   (and
     (instance ?Bond SecuredBond)
     (securedBy ?Bond ?Security)
-    (possesses ?Agent ?Bond)
+    (partyToAgreement ?Agent ?Bond)
     (instance ?Default FinancialDefault)
     (patient ?Default ?Bond))
   (holdsDuring
@@ -2496,9 +2541,11 @@
 
 (=>
   (instance ?Bond GovernmentBond)
-  (exists (?Agent)
+  (exists (?Agent ?CERTIFICATE)
     (and
-      (issuedBy ?Bond ?Agent)
+      (issuedBy ?CERTIFICATE ?Agent)
+      (instance ?CERTIFICATE FinancialInstrument)
+      (containsInformation ?CERTIFICATE ?Bond)
       (instance ?Agent Government))))
 
 (=>
@@ -2524,9 +2571,11 @@
 
 (=>
   (instance ?Bond TreasuryBond)
-  (exists (?Agent)
+  (exists (?Agent ?CERTIFICATE)
     (and
-      (issuedBy ?Bond ?Agent)
+      (issuedBy ?CERTIFICATE ?Agent)
+      (instance ?CERTIFICATE FinancialInstrument)
+      (containsInformation ?CERTIFICATE ?Bond)
       (instance ?Agent Government))))
 
 (subclass CallableBond Bond)
@@ -2535,7 +2584,9 @@
 (=>
   (and
     (instance ?Bond CallableBond)
-    (issuedBy ?Bond ?Agent))
+    (issuedBy ?CERTIFICATE ?Agent)
+    (instance ?CERTIFICATE FinancialInstrument)
+    (containsInformation ?CERTIFICATE ?Bond))
   (modalAttribute
     (exists (?CALL)
       (and
@@ -2567,7 +2618,7 @@
 (domain creditRanking 2 FinancialRating)
 (documentation creditRanking EnglishWrittenLanguage "(&%creditRanking ?Agent ?Rating) holds if ?Rating is a &%FinancialRating based on financial analysis by a credit bureau, of one's financial history, specifically as it relates to one's ability to meet debt obligations. Lenders use this information to decide whether to approve a loan.")
 
-(subrelation bondRating attribute)
+(subrelation bondRating property)
 (instance bondRating BinaryPredicate)
 (domain bondRating 1 Bond)
 (domain bondRating 2 FinancialRating)
@@ -2777,7 +2828,7 @@
 
 (instance underlier BinaryPredicate)
 (domain underlier 1 Agreement)
-(domain underlier 2 FinancialInstrument)
+(domain underlier 2 Investment)
 (documentation underlier EnglishWrittenLanguage "(&%underlier ?Option ?Instrument) means that ?Instrument is a security which is subject to delivery upon exercise of ?Option.")
 
 (=>
@@ -3229,10 +3280,11 @@
       (eventLocated ?Transaction ?Market))))
 
 (=>
-  (and
-    (instance ?Transaction StockMarketTransaction)
-    (patient ?Transaction ?Stock))
-  (instance ?Stock Stock))
+  (instance ?Transaction StockMarketTransaction)
+  (exists (?Stock)
+    (and
+      (instance ?Stock Stock)
+      (patient ?Transaction ?Stock))))
 
 (subclass Uptick StockMarketTransaction)
 (documentation Uptick EnglishWrittenLanguage "A stock market transaction (or sometimes, a quote) at a price higher than the preceding one for the same security.")
@@ -3512,7 +3564,7 @@
   (and
     (riskTolerance ?Agent ?Level)
     (instance ?Investment Investment)
-    (possesses ?Agent ?Investment))
+    (partyToAgreement ?Agent ?Investment))
   (riskLevel ?Investment ?Level))
 
 (instance cardCode BinaryPredicate)
