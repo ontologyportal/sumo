@@ -1,0 +1,512 @@
+;; Shared assumptions for the temporal word problems only.
+;; Adapted from temporal/tests/wordproblems/background.kif (d7513e5).
+;; Load with DateTime.kif, DateTimeReasoning.kif, Media.kif,
+;; FinancialOntology.kif and TransportDetail.kif.
+;; The assumptions about process duration and holidays are scenario-specific.
+
+;; ----------------------------------------------------------------------------
+;; BG0  Every process has a first minute and is immediately followed by a
+;; minute, and every day is immediately followed by another day.  The word
+;; problems talk about "the time the walk starts" or "the day after"
+;; without naming them; these rules supply those intervals.
+;; ----------------------------------------------------------------------------
+(=>
+  (instance ?P Process)
+  (exists (?S)
+    (and
+      (instance ?S Minute)
+      (starts ?S (WhenFn ?P)))))
+
+(=>
+  (instance ?P Process)
+  (exists (?F)
+    (and
+      (instance ?F Minute)
+      (meetsTemporally (WhenFn ?P) ?F))))
+
+(=>
+  (instance ?D Day)
+  (exists (?N)
+    (and
+      (instance ?N Day)
+      (meetsTemporally ?D ?N))))
+
+;; BG0b  The day that immediately follows a calendar day is the next calendar
+;; day (the converse of the theory's meetsTemporally bridge).
+(=>
+  (and
+    (instance ?T1 (DayFn ?D (MonthFn ?MONTH (YearFn ?Y))))
+    (gregorianMonthNumber ?MONTH ?M)
+    (meetsTemporally ?T1 ?T2)
+    (instance ?T2 Day)
+    (dateCalculation (FloorFn (AdditionFn ?D 1)) ?M ?Y ?DAY))
+  (instance ?T2 ?DAY))
+
+;; ----------------------------------------------------------------------------
+;; BG1  Day offsets.  (dayOffset ?T1 ?N ?T2): day ?T2 begins ?N days after day
+;; ?T1 begins.  SUMO has no relation for this; it is a shorthand for the
+;; SUMO expression in the first axiom below, which the date rules can match
+;; directly and which also covers ?N = 0 and negative ?N.
+;; ----------------------------------------------------------------------------
+(instance dayOffset TernaryPredicate)
+(domain dayOffset 1 Day)
+(domain dayOffset 2 Integer)
+(domain dayOffset 3 Day)
+(documentation dayOffset EnglishWrittenLanguage "(&%dayOffset ?DAY1 ?N ?DAY2) means that the &%Day ?DAY2 begins ?N days after the &%Day ?DAY1 begins (before it if ?N is negative).")
+(format EnglishWrittenLanguage dayOffset "%3 is %2 days after %1")
+
+(=>
+  (and
+    (dayOffset ?T1 ?N ?T2)
+    (greaterThan ?N 0))
+  (exists (?LENGTH)
+    (and
+      (equal ?LENGTH (MeasureFn ?N DayDuration))
+      (duration (TimeIntervalFn (BeginFn ?T1) (BeginFn ?T2)) ?LENGTH))))
+
+(=>
+  (and
+    (dayOffset ?T1 ?N ?T2)
+    (instance ?T1 (DayFn ?D (MonthFn ?MONTH (YearFn ?Y))))
+    (gregorianMonthNumber ?MONTH ?M)
+    (dateCalculation (FloorFn (AdditionFn ?D ?N)) ?M ?Y ?DAY))
+  (instance ?T2 ?DAY))
+
+;; BG1b  The converse: a day of a known date that has the date ?N days after
+;; ?T1's date is ?N days after ?T1.  Questions such as "how many days late"
+;; ask for ?N; the prover can then check a proposed ?N by computing forward.
+(=>
+  (and
+    (instance ?T1 (DayFn ?D (MonthFn ?MONTH (YearFn ?Y))))
+    (gregorianMonthNumber ?MONTH ?M)
+    (dateCalculation (FloorFn (AdditionFn ?D ?N)) ?M ?Y ?DAY)
+    (instance ?T2 ?DAY))
+  (dayOffset ?T1 ?N ?T2))
+
+;; BG1c  Weekdays move with day offsets: ?N days after a day of weekday
+;; class ?W1 (Zeller code ?C1) is a day of the weekday class with code
+;; (?C1 + ?N) mod 7.  The theory computes weekdays only from full dates.
+(=>
+  (and
+    (dayOffset ?T1 ?N ?T2)
+    (instance ?T1 ?W1)
+    (weekdayZellerCode ?W1 ?C1)
+    (weekdayZellerCode ?W2 (RemainderFn (FloorFn (AdditionFn ?C1 ?N)) 7)))
+  (instance ?T2 ?W2))
+
+;; BG1d  Every day has a day ?N days after it.
+(=>
+  (and
+    (instance ?D Day)
+    (instance ?N Integer))
+  (exists (?E)
+    (and
+      (instance ?E Day)
+      (dayOffset ?D ?N ?E))))
+
+;; BG1e  Backward: the day ?N days before a day of known date.
+(=>
+  (and
+    (dayOffset ?T1 ?N ?T2)
+    (instance ?T2 (DayFn ?D (MonthFn ?MONTH (YearFn ?Y))))
+    (gregorianMonthNumber ?MONTH ?M)
+    (dateCalculation (FloorFn (SubtractionFn ?D ?N)) ?M ?Y ?DAY))
+  (instance ?T1 ?DAY))
+
+;; ----------------------------------------------------------------------------
+;; BG2  Clock times of a process.  A process that starts in clock minute ?SM
+;; of hour ?SH and lasts ?N minutes (SUMO's &%duration of its &%WhenFn) is
+;; immediately followed by the clock minute ?N minutes later (forward), and
+;; conversely (backward).
+;; ----------------------------------------------------------------------------
+(=>
+  (and
+    (starts ?S (WhenFn ?P))
+    (instance ?S (MinuteFn ?SM (HourFn ?SH Day)))
+    (duration (WhenFn ?P) ?LENGTH)
+    (equal ?LENGTH (MeasureFn ?N MinuteDuration))
+    (clockTimeAddition (MinuteFn ?SM (HourFn ?SH Day)) 0 ?N ?END ?DAYS)
+    (meetsTemporally (WhenFn ?P) ?F))
+  (instance ?F ?END))
+
+(=>
+  (and
+    (meetsTemporally (WhenFn ?P) ?F)
+    (instance ?F (MinuteFn ?FM (HourFn ?FH Day)))
+    (duration (WhenFn ?P) ?LENGTH)
+    (equal ?LENGTH (MeasureFn ?N MinuteDuration))
+    (clockTimeAddition (MinuteFn ?FM (HourFn ?FH Day)) 0 (FloorFn (SubtractionFn 0 ?N)) ?START ?DAYS)
+    (starts ?S (WhenFn ?P)))
+  (instance ?S ?START))
+
+;; ----------------------------------------------------------------------------
+;; BG3  Immediate succession.  When process ?P2 begins immediately after
+;; process ?P1, the minute that starts ?P2 is the minute that follows ?P1.
+;; ----------------------------------------------------------------------------
+(=>
+  (and
+    (meetsTemporally (WhenFn ?P1) (WhenFn ?P2))
+    (meetsTemporally (WhenFn ?P1) ?F)
+    (starts ?S (WhenFn ?P2))
+    (instance ?F (MinuteFn ?M (HourFn ?H Day))))
+  (instance ?S (MinuteFn ?M (HourFn ?H Day))))
+
+;; BG3b  The converse of BG3, for working backward from a later process.
+(=>
+  (and
+    (meetsTemporally (WhenFn ?P1) (WhenFn ?P2))
+    (starts ?S (WhenFn ?P2))
+    (meetsTemporally (WhenFn ?P1) ?F)
+    (instance ?S (MinuteFn ?M (HourFn ?H Day))))
+  (instance ?F (MinuteFn ?M (HourFn ?H Day))))
+
+;; BG3c  Succession from start and duration directly: when ?P2 follows ?P1
+;; immediately, ?P2 starts at ?P1's start plus ?P1's duration.  (BG3 and BG3b
+;; need the minute that follows ?P1, which comes from a BG0 rule that SInE
+;; selection often leaves out.)
+(=>
+  (and
+    (meetsTemporally (WhenFn ?P1) (WhenFn ?P2))
+    (starts ?S1 (WhenFn ?P1))
+    (instance ?S1 (MinuteFn ?M (HourFn ?H Day)))
+    (duration (WhenFn ?P1) ?LENGTH)
+    (equal ?LENGTH (MeasureFn ?N MinuteDuration))
+    (clockTimeAddition (MinuteFn ?M (HourFn ?H Day)) 0 ?N ?C ?DAYS)
+    (starts ?S2 (WhenFn ?P2)))
+  (instance ?S2 ?C))
+
+;; BG3d  The converse: ?P1 starts at ?P2's start minus ?P1's duration.
+(=>
+  (and
+    (meetsTemporally (WhenFn ?P1) (WhenFn ?P2))
+    (starts ?S2 (WhenFn ?P2))
+    (instance ?S2 (MinuteFn ?M (HourFn ?H Day)))
+    (duration (WhenFn ?P1) ?LENGTH)
+    (equal ?LENGTH (MeasureFn ?N MinuteDuration))
+    (clockTimeAddition (MinuteFn ?M (HourFn ?H Day)) 0 (FloorFn (SubtractionFn 0 ?N)) ?C ?DAYS)
+    (starts ?S1 (WhenFn ?P1)))
+  (instance ?S1 ?C))
+
+;; ----------------------------------------------------------------------------
+;; BG5  A day has only one weekday: two weekday classes of one day have the
+;; same Zeller code.  (SUMO does not say that Friday and Saturday are
+;; disjoint, so "not a Saturday" is otherwise unprovable.)
+;; ----------------------------------------------------------------------------
+(=>
+  (and
+    (instance ?X ?W1)
+    (instance ?X ?W2)
+    (weekdayZellerCode ?W1 ?C1)
+    (weekdayZellerCode ?W2 ?C2))
+  (equal ?C1 ?C2))
+
+;; ----------------------------------------------------------------------------
+;; BG6  Business days.  (businessDayCount ?P ?K ?DAY): by the end of ?DAY,
+;; ?K business days (weekdays that are not holidays) of ?P have passed.  A
+;; following day that is a business day adds one; any other day adds none.
+;; ----------------------------------------------------------------------------
+(instance businessDayCount TernaryPredicate)
+(domain businessDayCount 1 Physical)
+(domain businessDayCount 2 Integer)
+(domain businessDayCount 3 Day)
+(documentation businessDayCount EnglishWrittenLanguage "(&%businessDayCount ?P ?K ?DAY) means that by the end of the &%Day ?DAY, ?K business days (days that are neither a &%Saturday, a &%Sunday nor a &%Holiday) of ?P have passed.")
+
+(=>
+  (and
+    (businessDayCount ?P ?K ?D)
+    (dayOffset ?D 1 ?N)
+    (not (instance ?N Saturday))
+    (not (instance ?N Sunday))
+    (not (instance ?N Holiday)))
+  (businessDayCount ?P (FloorFn (AdditionFn ?K 1)) ?N))
+
+(=>
+  (and
+    (businessDayCount ?P ?K ?D)
+    (dayOffset ?D 1 ?N)
+    (or
+      (instance ?N Saturday)
+      (instance ?N Sunday)
+      (instance ?N Holiday)))
+  (businessDayCount ?P ?K ?N))
+
+;; ----------------------------------------------------------------------------
+;; BG7  Age in whole years.  (ageInYearsOn ?P ?DAY ?N): on ?DAY, ?P is ?N
+;; years old, that is (holdsDuring ?DAY (age ?P (MeasureFn ?N YearDuration))).
+;; That SUMO form is not first order (&%holdsDuring takes a formula), so
+;; Sigma-rs leaves it out of the FOF and TFF problems; this relation is its
+;; first-order stand-in.
+;; ----------------------------------------------------------------------------
+(instance ageInYearsOn TernaryPredicate)
+(domain ageInYearsOn 1 Organism)
+(domain ageInYearsOn 2 Day)
+(domain ageInYearsOn 3 Integer)
+(documentation ageInYearsOn EnglishWrittenLanguage "(&%ageInYearsOn ?P ?DAY ?N) means that on the &%Day ?DAY the &%Organism ?P is ?N whole years old: (&%holdsDuring ?DAY (&%age ?P (&%MeasureFn ?N &%YearDuration))).")
+
+(=>
+  (ageInYearsOn ?P ?DAY ?N)
+  (exists (?LENGTH)
+    (and
+      (equal ?LENGTH (MeasureFn ?N YearDuration))
+      (holdsDuring ?DAY (age ?P ?LENGTH)))))
+
+(=>
+  (and
+    (birthdate ?P ?B)
+    (instance ?B (DayFn ?D1 (MonthFn ?MONTH1 (YearFn ?Y1))))
+    (instance ?T (DayFn ?D2 (MonthFn ?MONTH2 (YearFn ?Y2))))
+    (gregorianMonthNumber ?MONTH1 ?M1)
+    (gregorianMonthNumber ?MONTH2 ?M2)
+    (or
+      (greaterThan ?M2 ?M1)
+      (and
+        (equal ?M2 ?M1)
+        (greaterThanOrEqualTo ?D2 ?D1))))
+  (ageInYearsOn ?P ?T (FloorFn (SubtractionFn ?Y2 ?Y1))))
+
+(=>
+  (and
+    (birthdate ?P ?B)
+    (instance ?B (DayFn ?D1 (MonthFn ?MONTH1 (YearFn ?Y1))))
+    (instance ?T (DayFn ?D2 (MonthFn ?MONTH2 (YearFn ?Y2))))
+    (gregorianMonthNumber ?MONTH1 ?M1)
+    (gregorianMonthNumber ?MONTH2 ?M2)
+    (or
+      (lessThan ?M2 ?M1)
+      (and
+        (equal ?M2 ?M1)
+        (lessThan ?D2 ?D1))))
+  (ageInYearsOn ?P ?T (FloorFn (SubtractionFn (SubtractionFn ?Y2 ?Y1) 1))))
+
+;; BG7b  The &%birthday of a person is the day and month of their
+;; &%birthdate (Mid-level-ontology.kif states this only as an existence
+;; claim), and the birthday on which a person is ?N years old is ?N years
+;; after the year of their birth.
+(=>
+  (and
+    (birthdate ?P ?B)
+    (instance ?B (DayFn ?D (MonthFn ?MONTH (YearFn ?Y)))))
+  (birthday ?P (DayFn ?D ?MONTH)))
+
+(=>
+  (and
+    (birthdate ?P ?B)
+    (instance ?B (DayFn ?D (MonthFn ?MONTH (YearFn ?Y0))))
+    (instance ?X (DayFn ?D ?MONTH))
+    (ageInYearsOn ?P ?X ?N))
+  (instance ?X (DayFn ?D (MonthFn ?MONTH (YearFn (FloorFn (AdditionFn ?Y0 ?N)))))))
+
+;; ----------------------------------------------------------------------------
+;; BG4  Holidays.  &%ChristmasDay and &%USThanksgivingDay are SUMO's own
+;; (Media.kif); the rest are defined here the same way.  A fixed-date holiday
+;; is a subclass of a SUMO day-of-month class such as (DayFn 4 July), whose
+;; date in a given year BG8 supplies; a moveable one gets its date from a
+;; rule of the temporal theory (nthWeekdayInMonth, lastWeekdayOfMonth).
+;; ----------------------------------------------------------------------------
+(subclass USIndependenceDay USHoliday)
+(subclass USIndependenceDay FixedHoliday)
+(subclass USIndependenceDay Day)
+(subclass USIndependenceDay (DayFn 4 July))
+(subclass NewYearsDay USHoliday)
+(subclass NewYearsDay FixedHoliday)
+(subclass NewYearsDay Day)
+(subclass NewYearsDay (DayFn 1 January))
+(subclass HalloweenDay FixedHoliday)
+(subclass HalloweenDay Day)
+(subclass HalloweenDay (DayFn 31 October))
+(subclass ValentinesDay FixedHoliday)
+(subclass ValentinesDay Day)
+(subclass ValentinesDay (DayFn 14 February))
+(subclass USMemorialDay USHoliday)
+(subclass USMemorialDay MoveableHoliday)
+(subclass USMemorialDay Monday)
+(subclass USLaborDay USHoliday)
+(subclass USLaborDay MoveableHoliday)
+(subclass USLaborDay Monday)
+(subclass MartinLutherKingJrDay USHoliday)
+(subclass MartinLutherKingJrDay MoveableHoliday)
+(subclass MartinLutherKingJrDay Monday)
+(subclass USPresidentsDay USHoliday)
+(subclass USPresidentsDay MoveableHoliday)
+(subclass USPresidentsDay Monday)
+(subclass USMothersDay MoveableHoliday)
+(subclass USMothersDay Sunday)
+(subclass USFathersDay MoveableHoliday)
+(subclass USFathersDay Sunday)
+(subclass USElectionDay Tuesday)
+
+(documentation USIndependenceDay EnglishWrittenLanguage "July 4, a national holiday of the United States.")
+(documentation NewYearsDay EnglishWrittenLanguage "January 1, a national holiday of the United States.")
+(documentation HalloweenDay EnglishWrittenLanguage "October 31.")
+(documentation ValentinesDay EnglishWrittenLanguage "February 14.")
+(documentation USMemorialDay EnglishWrittenLanguage "The last &%Monday of &%May, a national holiday of the United States.")
+(documentation USLaborDay EnglishWrittenLanguage "The first &%Monday of &%September, a national holiday of the United States.")
+(documentation MartinLutherKingJrDay EnglishWrittenLanguage "The third &%Monday of &%January, a national holiday of the United States.")
+(documentation USPresidentsDay EnglishWrittenLanguage "The third &%Monday of &%February, a national holiday of the United States.")
+(documentation USMothersDay EnglishWrittenLanguage "The second &%Sunday of &%May, Mother's Day in the United States.")
+(documentation USFathersDay EnglishWrittenLanguage "The third &%Sunday of &%June, Father's Day in the United States.")
+(documentation USElectionDay EnglishWrittenLanguage "The &%Tuesday immediately after the first &%Monday of &%November, the day of US federal elections.")
+
+(=>
+  (and
+    (instance ?H USThanksgivingDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (nthWeekdayInMonth 4 Thursday (MonthFn November (YearFn ?Y)) ?DAY))
+  (instance ?H ?DAY))
+
+(=>
+  (and
+    (instance ?H USMemorialDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (lastWeekdayOfMonth Monday (MonthFn May (YearFn ?Y)) ?DAY))
+  (instance ?H ?DAY))
+
+(=>
+  (and
+    (instance ?H USLaborDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (nthWeekdayInMonth 1 Monday (MonthFn September (YearFn ?Y)) ?DAY))
+  (instance ?H ?DAY))
+
+(=>
+  (and
+    (instance ?H USMothersDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (nthWeekdayInMonth 2 Sunday (MonthFn May (YearFn ?Y)) ?DAY))
+  (instance ?H ?DAY))
+
+(=>
+  (and
+    (instance ?H USFathersDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (nthWeekdayInMonth 3 Sunday (MonthFn June (YearFn ?Y)) ?DAY))
+  (instance ?H ?DAY))
+
+(=>
+  (and
+    (instance ?H MartinLutherKingJrDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (nthWeekdayInMonth 3 Monday (MonthFn January (YearFn ?Y)) ?DAY))
+  (instance ?H ?DAY))
+
+(=>
+  (and
+    (instance ?H USPresidentsDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (nthWeekdayInMonth 3 Monday (MonthFn February (YearFn ?Y)) ?DAY))
+  (instance ?H ?DAY))
+
+(=>
+  (and
+    (instance ?H USElectionDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y))
+    (nthWeekdayInMonth 1 Monday (MonthFn November (YearFn ?Y))
+      (DayFn ?D (MonthFn November (YearFn ?Y))))
+    (dateCalculation (FloorFn (AdditionFn ?D 1)) 11 ?Y ?DATE))
+  (instance ?H ?DATE))
+
+;; ----------------------------------------------------------------------------
+;; BG8  A day of a recurring day-of-month class, such as SUMO's (DayFn 25
+;; December) or the day of a &%birthday, that falls during year ?Y is that
+;; date of year ?Y.
+;; ----------------------------------------------------------------------------
+(=>
+  (and
+    (instance ?X (DayFn ?D ?MONTH))
+    (gregorianMonthNumber ?MONTH ?M)
+    (during ?X ?YEAR)
+    (instance ?YEAR (YearFn ?Y)))
+  (instance ?X (DayFn ?D (MonthFn ?MONTH (YearFn ?Y)))))
+
+;; BG8b  The same for each fixed-date holiday.  These follow from BG8 and the
+;; holiday's subclass axiom, but the prover finds the date much faster with
+;; them.
+
+(=>
+  (and
+    (instance ?H ChristmasDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y)))
+  (instance ?H (DayFn 25 (MonthFn December (YearFn ?Y)))))
+
+(=>
+  (and
+    (instance ?H USIndependenceDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y)))
+  (instance ?H (DayFn 4 (MonthFn July (YearFn ?Y)))))
+
+(=>
+  (and
+    (instance ?H NewYearsDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y)))
+  (instance ?H (DayFn 1 (MonthFn January (YearFn ?Y)))))
+
+(=>
+  (and
+    (instance ?H HalloweenDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y)))
+  (instance ?H (DayFn 31 (MonthFn October (YearFn ?Y)))))
+
+(=>
+  (and
+    (instance ?H ValentinesDay)
+    (during ?H ?YEAR)
+    (instance ?YEAR (YearFn ?Y)))
+  (instance ?H (DayFn 14 (MonthFn February (YearFn ?Y)))))
+
+;; ----------------------------------------------------------------------------
+;; BG9  Processes measured in whole days.  A process whose first day is ?D1
+;; (&%starts) and whose last day is ?D2 (&%finishes) lasts ?N days when ?D2
+;; is ?N - 1 days after ?D1.  A duration in weeks is seven times as many days
+;; (Merge.kif states this only for one week).
+;; ----------------------------------------------------------------------------
+(=>
+  (and
+    (starts ?D1 (WhenFn ?P))
+    (instance ?D1 Day)
+    (finishes ?D2 (WhenFn ?P))
+    (instance ?D2 Day)
+    (duration (WhenFn ?P) ?LENGTH)
+    (equal ?LENGTH (MeasureFn ?N DayDuration)))
+  (dayOffset ?D1 (FloorFn (SubtractionFn ?N 1)) ?D2))
+
+(=>
+  (and
+    (duration ?I ?WEEKS)
+    (equal ?WEEKS (MeasureFn ?N WeekDuration)))
+  (exists (?DAYS)
+    (and
+      (equal ?DAYS (MeasureFn (FloorFn (MultiplicationFn 7 ?N)) DayDuration))
+      (duration ?I ?DAYS))))
+
+;; ----------------------------------------------------------------------------
+;; Related concepts let Sigma-rs's SInE
+;; preselection bring in the definitions each background relation depends on.
+;; ----------------------------------------------------------------------------
+(relatedInternalConcept dayOffset dateCalculation)
+(relatedInternalConcept dayOffset weekdayZellerCode)
+(relatedInternalConcept duration clockTimeAddition)
+(relatedInternalConcept businessDayCount dayOffset)
+(relatedInternalConcept ageInYearsOn age)
+(relatedInternalConcept ageInYearsOn gregorianMonthNumber)
+(relatedInternalConcept birthday gregorianMonthNumber)
+(relatedInternalConcept finishes dayOffset)
+(relatedInternalConcept USThanksgivingDay nthWeekdayInMonth)
+(relatedInternalConcept USMemorialDay lastWeekdayOfMonth)
+(relatedInternalConcept USLaborDay nthWeekdayInMonth)
+(relatedInternalConcept USMothersDay nthWeekdayInMonth)
+(relatedInternalConcept USFathersDay nthWeekdayInMonth)
+(relatedInternalConcept MartinLutherKingJrDay nthWeekdayInMonth)
+(relatedInternalConcept USPresidentsDay nthWeekdayInMonth)
+(relatedInternalConcept USElectionDay nthWeekdayInMonth)

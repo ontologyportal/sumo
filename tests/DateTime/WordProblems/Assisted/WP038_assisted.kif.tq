@@ -1,0 +1,45 @@
+;; Temporal word problem WP038 (drive_arrival).
+;; Problem: Raj drives 180 miles at 60 miles per hour. He leaves at 1:30 PM and stops
+;; for lunch for 20 minutes during the trip. At what time does he arrive?
+;; Expected answer: 4:50 PM
+(note WP038_assisted)
+(category TemporalWordProblems)
+(minLang tff)
+(time 60)
+(file Merge.kif)
+(file Mid-level-ontology.kif)
+(file DateTime.kif)
+(file DateTimeReasoning.kif)
+(file DateTimeWordProblems.kif)
+
+;; Raj drives 180 miles at 60 miles per hour.
+(instance Raj Human)
+(instance RajsTrip Driving)
+(agent RajsTrip Raj)
+(path RajsTrip RajsRoute)
+(length RajsRoute (MeasureFn 180 Mile))
+(measure RajsTrip (SpeedFn (MeasureFn 60 Mile) (MeasureFn 1 HourDuration)))
+
+;; He leaves at 1:30 PM and stops for lunch for 20 minutes during the trip.
+(forall (?S) (=> (starts ?S (WhenFn RajsTrip)) (instance ?S (MinuteFn 30 (HourFn 13 Day)))))
+(instance RajsLunch Eating)
+(agent RajsLunch Raj)
+(during (WhenFn RajsLunch) (WhenFn RajsTrip))
+(duration (WhenFn RajsLunch) (MeasureFn 20 MinuteDuration))
+
+;; Background knowledge this problem needs that is in neither SUMO nor
+;; the temporal theory (see also development/DateTimeWordProblems.kif).
+;; driving time is distance / speed (stated without division); the trip also
+;; includes the stop made during it
+(=> (and (path ?T ?P) (length ?P (MeasureFn ?L Mile)) (measure ?T (SpeedFn (MeasureFn ?V Mile) (MeasureFn 1 HourDuration))) (equal (MultiplicationFn ?V ?M) (MultiplicationFn 60 ?L)) (during (WhenFn ?S) (WhenFn ?T)) (duration (WhenFn ?S) (MeasureFn ?K MinuteDuration))) (duration (WhenFn ?T) (MeasureFn (FloorFn (AdditionFn ?M ?K)) MinuteDuration)))
+
+;; The core computation, asserted (diagnostic variant)
+(clockTimeAddition (MinuteFn 30 (HourFn 13 Day)) 0 200 (MinuteFn 50 (HourFn 16 Day)) 0)
+
+;; At what time does he arrive?
+;; (the things the question asks about, named)
+(meetsTemporally (WhenFn RajsTrip) RajsArrival)
+(query
+  (instance RajsArrival (MinuteFn 50 (HourFn 16 Day))))
+
+(answer yes)

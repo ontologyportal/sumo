@@ -1,0 +1,58 @@
+;; ======================================================
+;; Relief flight diversion from Naha to Kadena
+;; Use the SWIFTR DemoMove1 snapshot at STARTEX +3 days.
+;; Naha has zero of two runways operational and fixed-wing arrivals suspended.
+;; Kadena has one of two runways operational with support restrictions.
+;; ======================================================
+(note CSR059+1)
+(category CSR)
+(minLang fof)
+(time 60)
+(include Merge.kif)
+(include Mid-level-ontology.kif)
+(include Transportation.kif)
+(include NavalModeling.kif)
+(include VehicleTransportation.kif)
+(include WorldAirports.kif)
+
+;; Use the airports defined in WorldAirports.kif and declare the scenario runways.
+(instance CSR059NahaRunway Runway)
+(part CSR059NahaRunway NahaAirport)
+(instance CSR059KadenaRunway Runway)
+(part CSR059KadenaRunway KadenaAirForceBaseRyukyuIsAirport)
+
+;; Propose two alternative arrivals for the same fixed-wing relief aircraft.
+(instance CSR059ReliefAircraft Airplane)
+(instance CSR059NahaFlight Flying)
+(instance CSR059NahaLanding Landing)
+(patient CSR059NahaFlight CSR059ReliefAircraft)
+(patient CSR059NahaLanding CSR059ReliefAircraft)
+(subProcess CSR059NahaLanding CSR059NahaFlight)
+(destination CSR059NahaLanding CSR059NahaRunway)
+
+(instance CSR059KadenaFlight Flying)
+(instance CSR059KadenaLanding Landing)
+(patient CSR059KadenaFlight CSR059ReliefAircraft)
+(patient CSR059KadenaLanding CSR059ReliefAircraft)
+(subProcess CSR059KadenaLanding CSR059KadenaFlight)
+(destination CSR059KadenaLanding CSR059KadenaRunway)
+
+;; Map Naha's fixed-wing suspension to unavailability for this landing.
+(not (landingSiteAvailableForLanding CSR059NahaLanding CSR059NahaRunway))
+
+;; Assume this arrival can use Kadena's operational runway despite the support
+;; restrictions. Fuel feasibility, compatibility and length compliance are
+;; planning inputs for the test, rather than facts reported by SWIFTR.
+(landingSiteAvailableForLanding CSR059KadenaLanding CSR059KadenaRunway)
+(instance CSR059KadenaFlight FuelFeasibleFlight)
+(landingSiteCompatible CSR059ReliefAircraft CSR059KadenaRunway)
+(not (violatesLandingRunwayRequirement CSR059KadenaLanding CSR059KadenaRunway))
+
+;; Does the model reject Naha because its runway is unavailable and accept
+;; Kadena under the stated assumptions?
+(query
+  (and
+    (recoveryOptionRejectionReason
+      CSR059NahaFlight CSR059NahaRunway RecoverySiteUnavailable)
+    (recoveryOptionMeetsRequirements CSR059KadenaFlight CSR059KadenaRunway)))
+(answer yes)
