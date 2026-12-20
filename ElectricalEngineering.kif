@@ -201,7 +201,7 @@ PLC.")
       (and
         (instance ?S Sensor)
         (connected ?S ?PLC)
-        (instance ?SIG ElectricalSignalling)
+        (instance ?SIG ElectricSignal)
         (origin ?SIG ?S)
         (destination ?SIG ?PLC)
         (instance ?D Device)
@@ -250,7 +250,7 @@ whose purpose is to be part of an &%ElectricalCircuit in which two or more
 (subclass ChargeCoupledDevice IntegratedCircuit)
 (documentation ChargeCoupledDevice EnglishWrittenLanguage "An
 &%IntegratedCircuit whose purpose is that light falling on it causes it to
-emit an &%ElectricalSignalling from which an &%Image results.  It is the image
+emit an &%ElectricSignal from which an &%Image results.  It is the image
 sensor of many digital cameras.  Abbreviated CCD.")
 (termFormat EnglishWrittenLanguage ChargeCoupledDevice "charge-coupled device")
 (termFormat EnglishWrittenLanguage ChargeCoupledDevice "CCD")
@@ -262,17 +262,91 @@ sensor of many digital cameras.  Abbreviated CCD.")
       (and
         (instance ?L RadiatingLight)
         (destination ?L ?CCD)
-        (instance ?SIG ElectricalSignalling)
+        (instance ?SIG ElectricSignal)
         (origin ?SIG ?CCD)
         (causes ?L ?SIG)
         (instance ?IM Image)
         (result ?SIG ?IM)))))
 
+(subclass ElectricSignal ElectricTransmission)
+(subclass ElectricSignal ContentBearingProcess)
+(documentation ElectricSignal EnglishWrittenLanguage "An &%ElectricTransmission
+that is a &%ContentBearingProcess: it contains information.  Unlike
+&%ElectricalSignalling, which is an &%IntentionalProcess guided by an
+&%agent, an &%ElectricSignal may simply be emitted by a device, such as a
+&%Sensor.")
+(termFormat EnglishWrittenLanguage ElectricSignal "electric signal")
+(termFormat EnglishWrittenLanguage ElectricSignal "signal")
+
+(=>
+  (instance ?S ElectricSignal)
+  (exists (?PROP)
+    (containsInformation ?S ?PROP)))
+
+(subclass AnalogSignal ElectricSignal)
+(documentation AnalogSignal EnglishWrittenLanguage "An &%ElectricSignal whose
+voltage varies continuously (an analog waveform): between any two voltages
+that it has during its time, it also has every intermediate voltage at some
+time.  It is never a &%DigitalSignal.")
+(termFormat EnglishWrittenLanguage AnalogSignal "analog signal")
+(termFormat EnglishWrittenLanguage AnalogSignal "analog waveform")
+(disjoint AnalogSignal DigitalSignal)
+
+(=>
+  (and
+    (instance ?S AnalogSignal)
+    (temporalPart ?T1
+      (WhenFn ?S))
+    (temporalPart ?T2
+      (WhenFn ?S))
+    (holdsDuring ?T1
+      (measure ?S
+        (MeasureFn ?V1 Volt)))
+    (holdsDuring ?T2
+      (measure ?S
+        (MeasureFn ?V2 Volt)))
+    (lessThan ?V1 ?V)
+    (lessThan ?V ?V2))
+  (exists (?T3)
+    (and
+      (temporalPart ?T3
+        (WhenFn ?S))
+      (holdsDuring ?T3
+        (measure ?S
+          (MeasureFn ?V Volt))))))
+
+(subclass DigitalSignal ElectricSignal)
+(documentation DigitalSignal EnglishWrittenLanguage "An &%ElectricSignal whose
+voltage is always near one of two levels, a lower one standing for the
+binary digit 0 and a higher one for 1, so that the signal represents a
+&%BinaryNumber.")
+(termFormat EnglishWrittenLanguage DigitalSignal "digital signal")
+
+(=>
+  (instance ?S DigitalSignal)
+  (exists (?LO ?HI ?N)
+    (and
+      (lessThan ?LO ?HI)
+      (instance ?N BinaryNumber)
+      (represents ?S ?N)
+      (forall (?T ?V)
+        (=>
+          (and
+            (temporalPart ?T
+              (WhenFn ?S))
+            (holdsDuring ?T
+              (measure ?S
+                (MeasureFn ?V Volt))))
+          (or
+            (approximateValue ?V ?LO)
+            (approximateValue ?V ?HI)))))))
+
 (subclass AnalogToDigitalConverter ElectricalCircuit)
 (documentation AnalogToDigitalConverter EnglishWrittenLanguage "An
-&%ElectricalCircuit whose purpose is that an input &%ElectricTransmission at
-some voltage causes it to emit an &%ElectricalSignalling that represents the
-number giving that voltage.  It is never a &%DigitalToAnalogConverter. 
+&%ElectricalCircuit whose purpose is to be the &%instrument of an
+&%Encoding: it receives an &%AnalogSignal (an analog waveform) and encodes it
+into a &%DigitalSignal that it emits, which represents as numbers the
+voltages of the analog signal.  It is never a &%DigitalToAnalogConverter.
 Abbreviated ADC.")
 (termFormat EnglishWrittenLanguage AnalogToDigitalConverter "analog-to-digital converter")
 (termFormat EnglishWrittenLanguage AnalogToDigitalConverter "ADC")
@@ -281,39 +355,52 @@ Abbreviated ADC.")
 (=>
   (instance ?ADC AnalogToDigitalConverter)
   (hasPurpose ?ADC
-    (exists (?IN ?OUT ?V)
+    (exists (?ENC ?IN ?OUT ?T ?V)
       (and
-        (instance ?IN ElectricTransmission)
+        (instance ?ENC Encoding)
+        (instrument ?ENC ?ADC)
+        (instance ?IN AnalogSignal)
         (destination ?IN ?ADC)
-        (measure ?IN
-          (MeasureFn ?V Volt))
-        (instance ?OUT ElectricalSignalling)
+        (patient ?ENC ?IN)
+        (instance ?OUT DigitalSignal)
         (origin ?OUT ?ADC)
-        (causes ?IN ?OUT)
+        (result ?ENC ?OUT)
+        (temporalPart ?T
+          (WhenFn ?IN))
+        (holdsDuring ?T
+          (measure ?IN
+            (MeasureFn ?V Volt)))
         (represents ?OUT ?V)))))
 
 (subclass DigitalToAnalogConverter ElectricalCircuit)
 (documentation DigitalToAnalogConverter EnglishWrittenLanguage "An
-&%ElectricalCircuit whose purpose is that an input &%ElectricalSignalling
-representing a number causes it to emit an &%ElectricTransmission whose
-voltage is that number of &%Volts.  It is the inverse of an
-&%AnalogToDigitalConverter.  Abbreviated DAC.")
+&%ElectricalCircuit whose purpose is to be the &%instrument of a
+&%Decoding: it receives a &%DigitalSignal and decodes it into an
+&%AnalogSignal that it emits, whose voltage is the number that the digital
+signal represents.  It is the inverse of an &%AnalogToDigitalConverter.
+Abbreviated DAC.")
 (termFormat EnglishWrittenLanguage DigitalToAnalogConverter "digital-to-analog converter")
 (termFormat EnglishWrittenLanguage DigitalToAnalogConverter "DAC")
 
 (=>
   (instance ?DAC DigitalToAnalogConverter)
   (hasPurpose ?DAC
-    (exists (?IN ?OUT ?N)
+    (exists (?DEC ?IN ?OUT ?T ?N)
       (and
-        (instance ?IN ElectricalSignalling)
+        (instance ?DEC Decoding)
+        (instrument ?DEC ?DAC)
+        (instance ?IN DigitalSignal)
         (destination ?IN ?DAC)
-        (instance ?OUT ElectricTransmission)
+        (patient ?DEC ?IN)
+        (instance ?OUT AnalogSignal)
         (origin ?OUT ?DAC)
-        (causes ?IN ?OUT)
+        (result ?DEC ?OUT)
         (represents ?IN ?N)
-        (measure ?OUT
-          (MeasureFn ?N Volt))))))
+        (temporalPart ?T
+          (WhenFn ?OUT))
+        (holdsDuring ?T
+          (measure ?OUT
+            (MeasureFn ?N Volt)))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Semiconductor devices
@@ -1688,7 +1775,7 @@ the device like, a &%TemperatureControl.")
 (subclass RotaryEncoder ElectricDevice)
 (documentation RotaryEncoder EnglishWrittenLanguage "A &%Transducer whose
 purpose is that the rotation of a &%Shaft connected to it causes it to emit an
-&%ElectricalSignalling that represents that rotation.  Also called a shaft
+&%ElectricSignal that represents that rotation.  Also called a shaft
 encoder.")
 (termFormat EnglishWrittenLanguage RotaryEncoder "rotary encoder")
 (termFormat EnglishWrittenLanguage RotaryEncoder "shaft encoder")
@@ -1702,7 +1789,7 @@ encoder.")
         (connected ?SH ?E)
         (instance ?R Rotating)
         (patient ?R ?SH)
-        (instance ?SIG ElectricalSignalling)
+        (instance ?SIG ElectricSignal)
         (origin ?SIG ?E)
         (causes ?R ?SIG)
         (represents ?SIG ?R)))))
@@ -1909,7 +1996,7 @@ receives.")
       (forall (?P)
         (=>
           (and
-            (instance ?P ElectricalSignalling)
+            (instance ?P ElectricSignal)
             (destination ?P ?M))
           (exists (?R)
             (and
@@ -2423,7 +2510,7 @@ is to deliver to a &%Building current at a lower voltage than it receives.")
 (documentation CoaxialCable EnglishWrittenLanguage "A &%Cable whose inner
 &%WireLine is covered by a part made of &%InsulatorSubstance, which is in turn
 covered by a conducting shield, and whose purpose is to carry
-&%ElectricalSignalling along the inner wire.  Also called coax.")
+&%ElectricSignal along the inner wire.  Also called coax.")
 (termFormat EnglishWrittenLanguage CoaxialCable "coaxial cable")
 (termFormat EnglishWrittenLanguage CoaxialCable "coax")
 
@@ -2443,13 +2530,13 @@ covered by a conducting shield, and whose purpose is to carry
       (hasPurpose ?C
         (exists (?SIG)
           (and
-            (instance ?SIG ElectricalSignalling)
+            (instance ?SIG ElectricSignal)
             (path ?SIG ?IN)))))))
 
 (subclass TwistedPairCable Cable)
 (documentation TwistedPairCable EnglishWrittenLanguage "A &%Cable with two
 distinct &%WireLines, each covered with &%InsulatorSubstance, whose insulation
-touches, and whose purpose is to carry &%ElectricalSignalling along both.
+touches, and whose purpose is to carry &%ElectricSignal along both.
 Also called an Ethernet cable.")
 (termFormat EnglishWrittenLanguage TwistedPairCable "twisted pair cable")
 (termFormat EnglishWrittenLanguage TwistedPairCable "twisted pair")
@@ -2474,7 +2561,7 @@ Also called an Ethernet cable.")
       (hasPurpose ?C
         (exists (?SIG)
           (and
-            (instance ?SIG ElectricalSignalling)
+            (instance ?SIG ElectricSignal)
             (path ?SIG ?W1)
             (path ?SIG ?W2)))))))
 
@@ -2504,7 +2591,7 @@ passing along the fiber.  Also called an optical cable.")
 (subclass PowerCable Cable)
 (documentation PowerCable EnglishWrittenLanguage "A &%Cable with a &%WireLine
 covered by &%InsulatorSubstance, whose purpose is to deliver to an
-&%ElectricDevice current that is not &%ElectricalSignalling.  Also called a
+&%ElectricDevice current that is not &%ElectricSignal.  Also called a
 power cord or electrical cable.")
 (termFormat EnglishWrittenLanguage PowerCable "power cable")
 (termFormat EnglishWrittenLanguage PowerCable "power cord")
@@ -2527,7 +2614,7 @@ power cord or electrical cable.")
             (instance ?D ElectricDevice)
             (destination ?T ?D)
             (not
-              (instance ?T ElectricalSignalling))))))))
+              (instance ?T ElectricSignal))))))))
 
 (subclass SubmarineCommunicationsCable Cable)
 (documentation SubmarineCommunicationsCable EnglishWrittenLanguage "A &%Cable
