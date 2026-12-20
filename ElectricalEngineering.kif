@@ -1,0 +1,3281 @@
+;; ===========================================================================
+;; ElectricalEngineering.kif
+;;
+;; An ontology of electrical and electronic artifacts that extends SUMO.
+;; Terms were taken from the Wikipedia "Glossary of electrical and electronics
+;; engineering" (1,045 entries), ranked by how often each entry's article is
+;; read (English Wikipedia page views, Oct-Dec 2026), and then filtered to
+;; physical things (devices, components, materials, installations).  Entries
+;; that SUMO already defines (Transistor, Diode, Capacitor, Inductor,
+;; Transformer, Battery, Generator, Alternator, Relay, Rectifier, Antenna,
+;; Microphone, Loudspeaker, LED, Solenoid, Electromagnet, SolarPanel, ...)
+;; are reused, not redefined.
+;;
+;; Measurement conventions used in this file:
+;;   (measure ?T (MeasureFn ?N Ampere))  ?T an ElectricTransmission: the current
+;;   (measure ?T (MeasureFn ?N Volt))    ?T an ElectricTransmission: the voltage
+;;                                       at which the Electricity is transmitted
+;;   (measure ?T (MeasureFn ?N Watt))    ?T an ElectricTransmission: its power
+;;   (measure ?O (MeasureFn ?N Volt))    ?O an Object: the voltage across ?O
+;;   (measure ?O (MeasureFn ?N Ohm))     ?O an Object: its resistance
+;;
+;; Written with the help of a Frontier model LLM.
+;; ===========================================================================
+
+;; ---------------------------------------------------------------------------
+;; Materials and relations
+;; ---------------------------------------------------------------------------
+
+(subclass SemiconductorSubstance Substance)
+(documentation SemiconductorSubstance EnglishWrittenLanguage "A &%Substance,
+such as &%Silicon or &%Germanium, that is neither a &%ConductorSubstance nor
+an &%InsulatorSubstance, and from which every &%SemiconductorComponent is
+made.")
+(termFormat EnglishWrittenLanguage SemiconductorSubstance "semiconductor")
+(disjoint SemiconductorSubstance ConductorSubstance)
+(disjoint SemiconductorSubstance InsulatorSubstance)
+(subclass Silicon SemiconductorSubstance)
+(subclass Germanium SemiconductorSubstance)
+
+(=>
+  (instance ?C SemiconductorComponent)
+  (exists (?S)
+    (and
+      (subclass ?S SemiconductorSubstance)
+      (material ?S ?C))))
+
+(instance currentRating BinaryPredicate)
+(instance currentRating SingleValuedRelation)
+(domain currentRating 1 ElectricDevice)
+(domain currentRating 2 PhysicalQuantity)
+(documentation currentRating EnglishWrittenLanguage "(&%currentRating ?DEV
+?QUANT) means that ?QUANT, a quantity in &%Amperes, is the greatest electric
+current that the &%ElectricDevice ?DEV is designed to carry: the purpose of
+?DEV is that no greater current pass through it without causing some &%Process
+of which ?DEV is the &%instrument (such as a &%Fuse melting or a
+&%CircuitBreaker tripping).  For a conductor it is also called its ampacity.")
+(format EnglishWrittenLanguage currentRating "%2 is %n the current rating of %1")
+(termFormat EnglishWrittenLanguage currentRating "current rating")
+(termFormat EnglishWrittenLanguage currentRating "ampacity")
+
+(=>
+  (currentRating ?DEV ?Q)
+  (exists (?N)
+    (equal ?Q
+      (MeasureFn ?N Ampere))))
+
+(=>
+  (currentRating ?DEV ?Q)
+  (hasPurpose ?DEV
+    (not
+      (exists (?T ?N1 ?N2)
+        (and
+          (instance ?T ElectricTransmission)
+          (path ?T ?DEV)
+          (measure ?T
+            (MeasureFn ?N1 Ampere))
+          (equal ?Q
+            (MeasureFn ?N2 Ampere))
+          (greaterThan ?N1 ?N2)
+          (not
+            (exists (?X)
+              (and
+                (instance ?X Process)
+                (instrument ?X ?DEV)
+                (causes ?T ?X)))))))))
+
+;; ---------------------------------------------------------------------------
+;; Microelectronics
+;; ---------------------------------------------------------------------------
+
+(subclass IntegratedCircuit ElectricalCircuit)
+(documentation IntegratedCircuit EnglishWrittenLanguage "An
+&%ElectricalCircuit that has as a part a chip: a single, self-connected piece
+of &%SemiconductorSubstance of which at least two &%Transistors are parts.  It
+is never a &%PrintedCircuitBoard.  Also called a microchip.")
+(termFormat EnglishWrittenLanguage IntegratedCircuit "integrated circuit")
+(termFormat EnglishWrittenLanguage IntegratedCircuit "microchip")
+(disjoint IntegratedCircuit PrintedCircuitBoard)
+
+(=>
+  (instance ?IC IntegratedCircuit)
+  (exists (?CHIP ?S ?T1 ?T2)
+    (and
+      (instance ?CHIP SelfConnectedObject)
+      (part ?CHIP ?IC)
+      (subclass ?S SemiconductorSubstance)
+      (material ?S ?CHIP)
+      (instance ?T1 Transistor)
+      (instance ?T2 Transistor)
+      (not
+        (equal ?T1 ?T2))
+      (part ?T1 ?CHIP)
+      (part ?T2 ?CHIP))))
+
+(subclass Microprocessor IntegratedCircuit)
+(documentation Microprocessor EnglishWrittenLanguage "An &%IntegratedCircuit
+whose purpose is to be part of a &%Computer as its &%CPU, the &%instrument of
+the &%ComputerProcesses of that computer.")
+(termFormat EnglishWrittenLanguage Microprocessor "microprocessor")
+(relatedInternalConcept Microprocessor CPU)
+
+(=>
+  (instance ?M Microprocessor)
+  (hasPurpose ?M
+    (exists (?P ?C)
+      (and
+        (instance ?P ComputerProcess)
+        (instrument ?P ?M)
+        (instance ?C Computer)
+        (part ?M ?C)
+        (instance ?M CPU)))))
+
+(subclass Microcontroller IntegratedCircuit)
+(documentation Microcontroller EnglishWrittenLanguage "An &%IntegratedCircuit
+that has a &%CPU and &%ComputerMemory as parts, and whose purpose is to be the
+&%instrument of &%ComputerProcesses whose &%patient is another &%Device of
+which it is a part (i.e. it controls the device in which it is embedded). 
+Having its own memory distinguishes it from a plain &%Microprocessor.")
+(termFormat EnglishWrittenLanguage Microcontroller "microcontroller")
+
+(=>
+  (instance ?MC Microcontroller)
+  (exists (?CPU ?MEM)
+    (and
+      (instance ?CPU CPU)
+      (part ?CPU ?MC)
+      (instance ?MEM ComputerMemory)
+      (part ?MEM ?MC))))
+
+(=>
+  (instance ?MC Microcontroller)
+  (hasPurpose ?MC
+    (exists (?D ?P)
+      (and
+        (instance ?D Device)
+        (part ?MC ?D)
+        (not
+          (equal ?D ?MC))
+        (instance ?P ComputerProcess)
+        (instrument ?P ?MC)
+        (patient ?P ?D)))))
+
+(subclass ProgrammableLogicController Computer)
+(documentation ProgrammableLogicController EnglishWrittenLanguage "A
+&%Computer with its own &%PowerSource whose purpose is industrial control: a
+signal from a &%Sensor connected to it causes a &%ComputerProcess of the
+controller whose &%patient is another &%Device connected to it.  Unlike a
+&%Microcontroller, it is a whole &%Computer rather than one chip.  Abbreviated
+PLC.")
+(termFormat EnglishWrittenLanguage ProgrammableLogicController "programmable logic controller")
+(termFormat EnglishWrittenLanguage ProgrammableLogicController "PLC")
+
+(=>
+  (instance ?PLC ProgrammableLogicController)
+  (exists (?PS)
+    (and
+      (instance ?PS PowerSource)
+      (part ?PS ?PLC))))
+
+(=>
+  (instance ?PLC ProgrammableLogicController)
+  (hasPurpose ?PLC
+    (exists (?S ?D ?SIG ?SW)
+      (and
+        (instance ?S Sensor)
+        (connected ?S ?PLC)
+        (instance ?SIG ElectricalSignalling)
+        (origin ?SIG ?S)
+        (destination ?SIG ?PLC)
+        (instance ?D Device)
+        (connected ?D ?PLC)
+        (instance ?SW ComputerProcess)
+        (instrument ?SW ?PLC)
+        (patient ?SW ?D)
+        (causes ?SIG ?SW)))))
+
+(subclass PrintedCircuitBoard EngineeringComponent)
+(documentation PrintedCircuitBoard EnglishWrittenLanguage "A board made of an
+&%InsulatorSubstance with conductive tracks (&%ElectricalConductors) as parts,
+whose purpose is to be part of an &%ElectricalCircuit in which two or more
+&%ElectricalComponents are connected to the same track.  It is never an
+&%IntegratedCircuit.  Abbreviated PCB.")
+(termFormat EnglishWrittenLanguage PrintedCircuitBoard "printed circuit board")
+(termFormat EnglishWrittenLanguage PrintedCircuitBoard "PCB")
+
+(=>
+  (instance ?PCB PrintedCircuitBoard)
+  (exists (?S ?TRACK)
+    (and
+      (subclass ?S InsulatorSubstance)
+      (material ?S ?PCB)
+      (instance ?TRACK ElectricalConductor)
+      (part ?TRACK ?PCB))))
+
+(=>
+  (instance ?PCB PrintedCircuitBoard)
+  (hasPurpose ?PCB
+    (exists (?C ?E1 ?E2 ?TRACK)
+      (and
+        (instance ?C ElectricalCircuit)
+        (part ?PCB ?C)
+        (instance ?E1 ElectricalComponent)
+        (instance ?E2 ElectricalComponent)
+        (not
+          (equal ?E1 ?E2))
+        (part ?E1 ?C)
+        (part ?E2 ?C)
+        (instance ?TRACK ElectricalConductor)
+        (part ?TRACK ?PCB)
+        (connected ?E1 ?TRACK)
+        (connected ?E2 ?TRACK)))))
+
+(subclass ChargeCoupledDevice IntegratedCircuit)
+(documentation ChargeCoupledDevice EnglishWrittenLanguage "An
+&%IntegratedCircuit whose purpose is that light falling on it causes it to
+emit an &%ElectricalSignalling from which an &%Image results.  It is the image
+sensor of many digital cameras.  Abbreviated CCD.")
+(termFormat EnglishWrittenLanguage ChargeCoupledDevice "charge-coupled device")
+(termFormat EnglishWrittenLanguage ChargeCoupledDevice "CCD")
+
+(=>
+  (instance ?CCD ChargeCoupledDevice)
+  (hasPurpose ?CCD
+    (exists (?L ?SIG ?IM)
+      (and
+        (instance ?L RadiatingLight)
+        (destination ?L ?CCD)
+        (instance ?SIG ElectricalSignalling)
+        (origin ?SIG ?CCD)
+        (causes ?L ?SIG)
+        (instance ?IM Image)
+        (result ?SIG ?IM)))))
+
+(subclass AnalogToDigitalConverter ElectricalCircuit)
+(documentation AnalogToDigitalConverter EnglishWrittenLanguage "An
+&%ElectricalCircuit whose purpose is that an input &%ElectricTransmission at
+some voltage causes it to emit an &%ElectricalSignalling that represents the
+number giving that voltage.  It is never a &%DigitalToAnalogConverter. 
+Abbreviated ADC.")
+(termFormat EnglishWrittenLanguage AnalogToDigitalConverter "analog-to-digital converter")
+(termFormat EnglishWrittenLanguage AnalogToDigitalConverter "ADC")
+(disjoint AnalogToDigitalConverter DigitalToAnalogConverter)
+
+(=>
+  (instance ?ADC AnalogToDigitalConverter)
+  (hasPurpose ?ADC
+    (exists (?IN ?OUT ?V)
+      (and
+        (instance ?IN ElectricTransmission)
+        (destination ?IN ?ADC)
+        (measure ?IN
+          (MeasureFn ?V Volt))
+        (instance ?OUT ElectricalSignalling)
+        (origin ?OUT ?ADC)
+        (causes ?IN ?OUT)
+        (represents ?OUT ?V)))))
+
+(subclass DigitalToAnalogConverter ElectricalCircuit)
+(documentation DigitalToAnalogConverter EnglishWrittenLanguage "An
+&%ElectricalCircuit whose purpose is that an input &%ElectricalSignalling
+representing a number causes it to emit an &%ElectricTransmission whose
+voltage is that number of &%Volts.  It is the inverse of an
+&%AnalogToDigitalConverter.  Abbreviated DAC.")
+(termFormat EnglishWrittenLanguage DigitalToAnalogConverter "digital-to-analog converter")
+(termFormat EnglishWrittenLanguage DigitalToAnalogConverter "DAC")
+
+(=>
+  (instance ?DAC DigitalToAnalogConverter)
+  (hasPurpose ?DAC
+    (exists (?IN ?OUT ?N)
+      (and
+        (instance ?IN ElectricalSignalling)
+        (destination ?IN ?DAC)
+        (instance ?OUT ElectricTransmission)
+        (origin ?OUT ?DAC)
+        (causes ?IN ?OUT)
+        (represents ?IN ?N)
+        (measure ?OUT
+          (MeasureFn ?N Volt))))))
+
+;; ---------------------------------------------------------------------------
+;; Semiconductor devices
+;; ---------------------------------------------------------------------------
+
+(subclass SchottkyDiode Diode)
+(documentation SchottkyDiode EnglishWrittenLanguage "A &%Diode whose junction
+is formed where a part made of &%Metal meets a part made of
+&%SemiconductorSubstance, rather than between two kinds of semiconductor.")
+(termFormat EnglishWrittenLanguage SchottkyDiode "Schottky diode")
+
+(=>
+  (instance ?D SchottkyDiode)
+  (exists (?M ?S ?MP ?SP)
+    (and
+      (subclass ?M Metal)
+      (material ?M ?MP)
+      (part ?MP ?D)
+      (subclass ?S SemiconductorSubstance)
+      (material ?S ?SP)
+      (part ?SP ?D)
+      (meetsSpatially ?MP ?SP))))
+
+(subclass Photodiode Diode)
+(documentation Photodiode EnglishWrittenLanguage "A &%Diode whose purpose is
+that light falling on it causes an electric current to flow out of it, so that
+it can detect light.  It is never a &%LED (which emits light) or a &%SolarCell
+(whose purpose is to supply power).")
+(termFormat EnglishWrittenLanguage Photodiode "photodiode")
+(disjoint Photodiode LED)
+
+(=>
+  (instance ?D Photodiode)
+  (hasPurpose ?D
+    (exists (?L ?T)
+      (and
+        (instance ?L RadiatingLight)
+        (destination ?L ?D)
+        (instance ?T ElectricTransmission)
+        (origin ?T ?D)
+        (causes ?L ?T)))))
+
+(subclass LaserDiode Diode)
+(subclass LaserDiode Laser)
+(documentation LaserDiode EnglishWrittenLanguage "A &%Diode that is also a
+&%Laser: its purpose is that a current passing through it causes it to emit
+light.")
+(termFormat EnglishWrittenLanguage LaserDiode "laser diode")
+
+(=>
+  (instance ?D LaserDiode)
+  (hasPurpose ?D
+    (exists (?T ?L)
+      (and
+        (instance ?T ElectricTransmission)
+        (path ?T ?D)
+        (instance ?L RadiatingLight)
+        (origin ?L ?D)
+        (causes ?T ?L)))))
+
+(subclass Phototransistor Transistor)
+(documentation Phototransistor EnglishWrittenLanguage "A &%Transistor whose
+purpose is that light falling on it causes current to flow between its
+&%Collector and its &%Emitter.")
+(termFormat EnglishWrittenLanguage Phototransistor "phototransistor")
+
+(=>
+  (instance ?PT Phototransistor)
+  (hasPurpose ?PT
+    (exists (?L ?T ?C ?E)
+      (and
+        (instance ?L RadiatingLight)
+        (destination ?L ?PT)
+        (instance ?C Collector)
+        (part ?C ?PT)
+        (instance ?E Emitter)
+        (part ?E ?PT)
+        (instance ?T ElectricTransmission)
+        (path ?T ?C)
+        (path ?T ?E)
+        (causes ?L ?T)))))
+
+(subclass Photoresistor ResistorElement)
+(documentation Photoresistor EnglishWrittenLanguage "A &%ResistorElement whose
+resistance is lower when brighter light falls on it.  Also called a
+light-dependent resistor (LDR).")
+(termFormat EnglishWrittenLanguage Photoresistor "photoresistor")
+(termFormat EnglishWrittenLanguage Photoresistor "light-dependent resistor")
+
+(=>
+  (and
+    (instance ?R Photoresistor)
+    (instance ?L1 RadiatingLight)
+    (instance ?L2 RadiatingLight)
+    (destination ?L1 ?R)
+    (destination ?L2 ?R)
+    (measure ?L1
+      (MeasureFn ?I1 Candela))
+    (measure ?L2
+      (MeasureFn ?I2 Candela))
+    (greaterThan ?I2 ?I1)
+    (holdsDuring
+      (WhenFn ?L1)
+      (measure ?R
+        (MeasureFn ?R1 Ohm)))
+    (holdsDuring
+      (WhenFn ?L2)
+      (measure ?R
+        (MeasureFn ?R2 Ohm))))
+  (lessThan ?R2 ?R1))
+
+(subclass InsulatedGateBipolarTransistor Transistor)
+(subclass InsulatedGateBipolarTransistor SwitchDevice)
+(documentation InsulatedGateBipolarTransistor EnglishWrittenLanguage "A
+&%Transistor that is also a &%SwitchDevice, whose gate &%Terminal is separated
+from the &%SemiconductorSubstance of the device by a part made of
+&%InsulatorSubstance.  It is neither a &%FetTransistor nor a &%BjtTransistor,
+although it combines features of both.  Abbreviated IGBT.")
+(termFormat EnglishWrittenLanguage InsulatedGateBipolarTransistor "insulated-gate bipolar transistor")
+(termFormat EnglishWrittenLanguage InsulatedGateBipolarTransistor "IGBT")
+(disjoint InsulatedGateBipolarTransistor FetTransistor)
+(disjoint InsulatedGateBipolarTransistor BjtTransistor)
+
+(=>
+  (instance ?T InsulatedGateBipolarTransistor)
+  (exists (?G ?I ?SP ?INS ?SEMI)
+    (and
+      (instance ?G Terminal)
+      (part ?G ?T)
+      (subclass ?INS InsulatorSubstance)
+      (material ?INS ?I)
+      (part ?I ?T)
+      (subclass ?SEMI SemiconductorSubstance)
+      (material ?SEMI ?SP)
+      (part ?SP ?T)
+      (between ?G ?I ?SP))))
+
+(subclass SiliconControlledRectifier Thyristor)
+(documentation SiliconControlledRectifier EnglishWrittenLanguage "A
+&%Thyristor with an &%Anode, a &%Cathode and a third (gate) &%Terminal,
+through which current passes only via its &%Anode and &%Cathode, and only
+after a current has been applied to the gate.  It is never a &%Triac. 
+Abbreviated SCR.")
+(termFormat EnglishWrittenLanguage SiliconControlledRectifier "silicon controlled rectifier")
+(termFormat EnglishWrittenLanguage SiliconControlledRectifier "SCR")
+(disjoint SiliconControlledRectifier Triac)
+
+(=>
+  (instance ?SCR SiliconControlledRectifier)
+  (exists (?A ?C ?G)
+    (and
+      (instance ?A Anode)
+      (part ?A ?SCR)
+      (instance ?C Cathode)
+      (part ?C ?SCR)
+      (instance ?G Terminal)
+      (part ?G ?SCR)
+      (not
+        (equal ?G ?A))
+      (not
+        (equal ?G ?C)))))
+
+(=>
+  (and
+    (instance ?SCR SiliconControlledRectifier)
+    (instance ?T ElectricTransmission)
+    (path ?T ?SCR))
+  (exists (?A ?C ?G ?P)
+    (and
+      (instance ?A Anode)
+      (part ?A ?SCR)
+      (path ?T ?A)
+      (instance ?C Cathode)
+      (part ?C ?SCR)
+      (path ?T ?C)
+      (instance ?G Terminal)
+      (part ?G ?SCR)
+      (not
+        (equal ?G ?A))
+      (not
+        (equal ?G ?C))
+      (instance ?P ElectricTransmission)
+      (destination ?P ?G)
+      (earlier
+        (WhenFn ?P)
+        (WhenFn ?T)))))
+
+(subclass Triac Thyristor)
+(documentation Triac EnglishWrittenLanguage "A &%Thyristor with two main
+&%Terminals and a gate &%Terminal, whose purpose is to conduct current in
+either direction between the main &%Terminals, and through which current
+passes only after a current has been applied to the gate.")
+(termFormat EnglishWrittenLanguage Triac "TRIAC")
+(termFormat EnglishWrittenLanguage Triac "triode for alternating current")
+
+(=>
+  (instance ?TR Triac)
+  (exists (?M1 ?M2 ?G)
+    (and
+      (instance ?M1 Terminal)
+      (instance ?M2 Terminal)
+      (instance ?G Terminal)
+      (part ?M1 ?TR)
+      (part ?M2 ?TR)
+      (part ?G ?TR)
+      (not
+        (equal ?M1 ?M2))
+      (not
+        (equal ?G ?M1))
+      (not
+        (equal ?G ?M2))
+      (hasPurpose ?TR
+        (exists (?T1 ?T2)
+          (and
+            (instance ?T1 ElectricTransmission)
+            (origin ?T1 ?M1)
+            (destination ?T1 ?M2)
+            (instance ?T2 ElectricTransmission)
+            (origin ?T2 ?M2)
+            (destination ?T2 ?M1)))))))
+
+(=>
+  (and
+    (instance ?TR Triac)
+    (instance ?T ElectricTransmission)
+    (path ?T ?TR))
+  (exists (?G ?P)
+    (and
+      (instance ?G Terminal)
+      (part ?G ?TR)
+      (not
+        (path ?T ?G))
+      (instance ?P ElectricTransmission)
+      (destination ?P ?G)
+      (earlier
+        (WhenFn ?P)
+        (WhenFn ?T)))))
+
+(subclass SolarCell SemiconductorComponent)
+(subclass SolarCell DCPowerSource)
+(documentation SolarCell EnglishWrittenLanguage "A &%SemiconductorComponent
+and &%DCPowerSource whose purpose is that light falling on it causes
+&%ElectricalPowerGeneration, with the cell as instrument.  Every &%SolarPanel
+has at least two &%SolarCells as parts.  It is never a &%Photodiode.  Also
+called a photovoltaic cell.")
+(termFormat EnglishWrittenLanguage SolarCell "solar cell")
+(termFormat EnglishWrittenLanguage SolarCell "photovoltaic cell")
+(disjoint SolarCell Photodiode)
+
+(=>
+  (instance ?SC SolarCell)
+  (hasPurpose ?SC
+    (exists (?L ?G ?E)
+      (and
+        (instance ?L RadiatingLight)
+        (destination ?L ?SC)
+        (instance ?G ElectricalPowerGeneration)
+        (instrument ?G ?SC)
+        (instance ?E Electricity)
+        (result ?G ?E)
+        (causes ?L ?G)))))
+
+(=>
+  (instance ?SP SolarPanel)
+  (exists (?C1 ?C2)
+    (and
+      (instance ?C1 SolarCell)
+      (instance ?C2 SolarCell)
+      (not
+        (equal ?C1 ?C2))
+      (part ?C1 ?SP)
+      (part ?C2 ?SP))))
+
+(subclass HallEffectSensor Transducer)
+(subclass HallEffectSensor ElectricalComponent)
+(documentation HallEffectSensor EnglishWrittenLanguage "A &%Transducer whose
+purpose is that the &%Magnetism of a &%Magnet that is not connected to it
+causes an electric current to flow out of it, so that it detects the magnet
+without touching it.")
+(termFormat EnglishWrittenLanguage HallEffectSensor "Hall-effect sensor")
+
+(=>
+  (instance ?H HallEffectSensor)
+  (hasPurpose ?H
+    (exists (?MAG ?M ?T)
+      (and
+        (instance ?MAG Magnetism)
+        (instance ?M Magnet)
+        (instrument ?MAG ?M)
+        (not
+          (connected ?M ?H))
+        (instance ?T ElectricTransmission)
+        (origin ?T ?H)
+        (causes ?MAG ?T)))))
+
+;; ---------------------------------------------------------------------------
+;; Electrodes and vacuum tubes
+;; ---------------------------------------------------------------------------
+
+(subclass Anode Terminal)
+(documentation Anode EnglishWrittenLanguage "A &%Terminal (electrode) of an
+&%ElectricDevice whose purpose is that current flows through it into the
+device.  It is never a &%Cathode.")
+(termFormat EnglishWrittenLanguage Anode "anode")
+(disjoint Anode Cathode)
+
+(=>
+  (instance ?A Anode)
+  (exists (?D)
+    (and
+      (instance ?D ElectricDevice)
+      (part ?A ?D)
+      (hasPurpose ?A
+        (exists (?T)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?A)
+            (destination ?T ?D)))))))
+
+(subclass Cathode Terminal)
+(documentation Cathode EnglishWrittenLanguage "A &%Terminal (electrode) of an
+&%ElectricDevice whose purpose is that current flows through it out of the
+device.  In a &%VacuumTube its purpose is also to emit &%Electrons.")
+(termFormat EnglishWrittenLanguage Cathode "cathode")
+
+(=>
+  (instance ?C Cathode)
+  (exists (?D)
+    (and
+      (instance ?D ElectricDevice)
+      (part ?C ?D)
+      (hasPurpose ?C
+        (exists (?T)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?C)
+            (origin ?T ?D)))))))
+
+(=>
+  (and
+    (instance ?C Cathode)
+    (instance ?V VacuumTube)
+    (part ?C ?V))
+  (hasPurpose ?C
+    (exists (?R ?E)
+      (and
+        (instance ?R Radiating)
+        (origin ?R ?C)
+        (instance ?E Electron)
+        (patient ?R ?E)))))
+
+(subclass VacuumTube ElectricalComponent)
+(documentation VacuumTube EnglishWrittenLanguage "An &%ElectricalComponent
+with a part made of &%Glass or &%Metal that encloses a &%Region at a
+&%PartialVacuum, in which a &%Cathode and an &%Anode of the tube are located. 
+Its purpose is that heating the &%Cathode causes current to flow between the
+&%Cathode and the &%Anode.  It is never a &%SemiconductorComponent.  Also
+called a valve or electron tube.")
+(termFormat EnglishWrittenLanguage VacuumTube "vacuum tube")
+(termFormat EnglishWrittenLanguage VacuumTube "valve")
+(termFormat EnglishWrittenLanguage VacuumTube "electron tube")
+(disjoint VacuumTube SemiconductorComponent)
+
+(=>
+  (instance ?V VacuumTube)
+  (exists (?ENV ?R ?C ?A)
+    (and
+      (part ?ENV ?V)
+      (or
+        (material Glass ?ENV)
+        (material Metal ?ENV))
+      (instance ?R Region)
+      (properlyFills ?R ?ENV)
+      (attribute ?R PartialVacuum)
+      (instance ?C Cathode)
+      (part ?C ?V)
+      (located ?C ?R)
+      (instance ?A Anode)
+      (part ?A ?V)
+      (located ?A ?R))))
+
+(=>
+  (instance ?V VacuumTube)
+  (hasPurpose ?V
+    (exists (?H ?T ?C ?A)
+      (and
+        (instance ?C Cathode)
+        (part ?C ?V)
+        (instance ?A Anode)
+        (part ?A ?V)
+        (instance ?H Heating)
+        (patient ?H ?C)
+        (instance ?T ElectricTransmission)
+        (path ?T ?C)
+        (path ?T ?A)
+        (causes ?H ?T)))))
+
+(subclass CathodeRayTube VacuumTube)
+(documentation CathodeRayTube EnglishWrittenLanguage "A &%VacuumTube with a
+screen as a part, whose purpose is that a beam of &%Electrons from its
+&%Cathode strikes the screen and causes the screen to emit visible light,
+forming an &%Image on the screen.  Abbreviated CRT.")
+(termFormat EnglishWrittenLanguage CathodeRayTube "cathode-ray tube")
+(termFormat EnglishWrittenLanguage CathodeRayTube "CRT")
+
+(=>
+  (instance ?CRT CathodeRayTube)
+  (exists (?S)
+    (and
+      (part ?S ?CRT)
+      (hasPurpose ?CRT
+        (exists (?B ?C ?E ?L ?IM)
+          (and
+            (instance ?C Cathode)
+            (part ?C ?CRT)
+            (instance ?B Radiating)
+            (origin ?B ?C)
+            (destination ?B ?S)
+            (instance ?E Electron)
+            (patient ?B ?E)
+            (instance ?L RadiatingVisibleLight)
+            (origin ?L ?S)
+            (causes ?B ?L)
+            (instance ?IM Image)
+            (located ?IM ?S)))))))
+
+(subclass Triode VacuumTube)
+(documentation Triode EnglishWrittenLanguage "A &%VacuumTube that has, besides
+its &%Cathode and &%Anode, a third &%Terminal (the control grid) located
+between them, whose purpose is that a current to the grid causes a current of
+greater power between the &%Cathode and the &%Anode, i.e. that the tube
+amplifies.")
+(termFormat EnglishWrittenLanguage Triode "triode")
+
+(=>
+  (instance ?TR Triode)
+  (exists (?C ?A ?G)
+    (and
+      (instance ?C Cathode)
+      (part ?C ?TR)
+      (instance ?A Anode)
+      (part ?A ?TR)
+      (instance ?G Terminal)
+      (part ?G ?TR)
+      (not
+        (instance ?G Cathode))
+      (not
+        (instance ?G Anode))
+      (between ?C ?G ?A)
+      (hasPurpose ?TR
+        (exists (?IN ?OUT ?P1 ?P2)
+          (and
+            (instance ?IN ElectricTransmission)
+            (destination ?IN ?G)
+            (instance ?OUT ElectricTransmission)
+            (path ?OUT ?C)
+            (path ?OUT ?A)
+            (causes ?IN ?OUT)
+            (measure ?IN
+              (MeasureFn ?P1 Watt))
+            (measure ?OUT
+              (MeasureFn ?P2 Watt))
+            (greaterThan ?P2 ?P1)))))))
+
+(subclass Magnetron VacuumTube)
+(documentation Magnetron EnglishWrittenLanguage "A &%VacuumTube with a
+&%Magnet, a &%Cathode and an &%Anode as parts, whose purpose is to generate
+&%RadioEmission (microwaves).  Every &%Microwave oven has a &%Magnetron as a
+part.  It is never a &%Klystron.  Also called a cavity magnetron.")
+(termFormat EnglishWrittenLanguage Magnetron "magnetron")
+(termFormat EnglishWrittenLanguage Magnetron "cavity magnetron")
+(disjoint Magnetron Klystron)
+
+(=>
+  (instance ?M Magnetron)
+  (exists (?MAG ?C ?A)
+    (and
+      (instance ?MAG Magnet)
+      (part ?MAG ?M)
+      (instance ?C Cathode)
+      (part ?C ?M)
+      (instance ?A Anode)
+      (part ?A ?M)
+      (hasPurpose ?M
+        (exists (?R)
+          (and
+            (instance ?R RadioEmission)
+            (origin ?R ?M)))))))
+
+(=>
+  (instance ?O Microwave)
+  (exists (?M)
+    (and
+      (instance ?M Magnetron)
+      (part ?M ?O))))
+
+(subclass Klystron VacuumTube)
+(documentation Klystron EnglishWrittenLanguage "A &%VacuumTube whose purpose
+is to amplify microwaves: an incoming &%RadioEmission causes the tube to emit
+a &%RadioEmission of greater power.  Unlike a &%Magnetron, it amplifies rather
+than generates.")
+(termFormat EnglishWrittenLanguage Klystron "klystron")
+
+(=>
+  (instance ?K Klystron)
+  (hasPurpose ?K
+    (exists (?IN ?OUT ?P1 ?P2)
+      (and
+        (instance ?IN RadioEmission)
+        (destination ?IN ?K)
+        (instance ?OUT RadioEmission)
+        (origin ?OUT ?K)
+        (causes ?IN ?OUT)
+        (measure ?IN
+          (MeasureFn ?P1 Watt))
+        (measure ?OUT
+          (MeasureFn ?P2 Watt))
+        (greaterThan ?P2 ?P1)))))
+
+;; ---------------------------------------------------------------------------
+;; Resistors
+;; ---------------------------------------------------------------------------
+
+(subclass Potentiometer ResistorElement)
+(documentation Potentiometer EnglishWrittenLanguage "A &%ResistorElement with
+three distinct &%Terminals, one of which is connected to a movable contact
+(the wiper); its purpose is that a &%Human moving the wiper changes the
+device's resistance.  It is never a &%Rheostat.")
+(termFormat EnglishWrittenLanguage Potentiometer "potentiometer")
+(disjoint Potentiometer Rheostat)
+
+(=>
+  (instance ?P Potentiometer)
+  (exists (?T1 ?T2 ?T3 ?W)
+    (and
+      (instance ?T1 Terminal)
+      (instance ?T2 Terminal)
+      (instance ?T3 Terminal)
+      (part ?T1 ?P)
+      (part ?T2 ?P)
+      (part ?T3 ?P)
+      (not
+        (equal ?T1 ?T2))
+      (not
+        (equal ?T2 ?T3))
+      (not
+        (equal ?T1 ?T3))
+      (part ?W ?P)
+      (connected ?W ?T3)
+      (hasPurpose ?P
+        (exists (?MV ?H ?CH)
+          (and
+            (instance ?MV Motion)
+            (patient ?MV ?W)
+            (agent ?MV ?H)
+            (instance ?H Human)
+            (instance ?CH QuantityChange)
+            (patient ?CH ?P)
+            (causes ?MV ?CH)))))))
+
+(subclass Rheostat ResistorElement)
+(documentation Rheostat EnglishWrittenLanguage "An adjustable
+&%ResistorElement with exactly two &%Terminals, whose purpose is that moving
+one of its parts changes the current passing through it.")
+(termFormat EnglishWrittenLanguage Rheostat "rheostat")
+
+(=>
+  (instance ?R Rheostat)
+  (exists (?T1 ?T2)
+    (and
+      (instance ?T1 Terminal)
+      (instance ?T2 Terminal)
+      (part ?T1 ?R)
+      (part ?T2 ?R)
+      (not
+        (equal ?T1 ?T2))
+      (not
+        (exists (?T3)
+          (and
+            (instance ?T3 Terminal)
+            (part ?T3 ?R)
+            (not
+              (equal ?T3 ?T1))
+            (not
+              (equal ?T3 ?T2))))))))
+
+(=>
+  (instance ?R Rheostat)
+  (hasPurpose ?R
+    (exists (?MV ?C ?T1 ?T2 ?I1 ?I2)
+      (and
+        (instance ?MV Motion)
+        (part ?C ?R)
+        (patient ?MV ?C)
+        (instance ?T1 ElectricTransmission)
+        (instance ?T2 ElectricTransmission)
+        (path ?T1 ?R)
+        (path ?T2 ?R)
+        (earlier
+          (WhenFn ?T1)
+          (WhenFn ?MV))
+        (earlier
+          (WhenFn ?MV)
+          (WhenFn ?T2))
+        (measure ?T1
+          (MeasureFn ?I1 Ampere))
+        (measure ?T2
+          (MeasureFn ?I2 Ampere))
+        (not
+          (equal ?I1 ?I2))))))
+
+(subclass Thermistor ResistorElement)
+(documentation Thermistor EnglishWrittenLanguage "A &%ResistorElement whose
+resistance is different whenever its temperature is different.")
+(termFormat EnglishWrittenLanguage Thermistor "thermistor")
+(relatedInternalConcept Thermistor Thermocouple)
+
+(=>
+  (and
+    (instance ?TH Thermistor)
+    (holdsDuring ?T1
+      (measure ?TH
+        (MeasureFn ?C1 CelsiusDegree)))
+    (holdsDuring ?T2
+      (measure ?TH
+        (MeasureFn ?C2 CelsiusDegree)))
+    (not
+      (equal ?C1 ?C2)))
+  (exists (?R1 ?R2)
+    (and
+      (holdsDuring ?T1
+        (measure ?TH
+          (MeasureFn ?R1 Ohm)))
+      (holdsDuring ?T2
+        (measure ?TH
+          (MeasureFn ?R2 Ohm)))
+      (not
+        (equal ?R1 ?R2)))))
+
+(subclass Varistor ResistorElement)
+(documentation Varistor EnglishWrittenLanguage "A &%ResistorElement whose
+resistance is lower when the voltage across it is higher.  It is typically a
+part of a &%SurgeProtector.  Also called a voltage-dependent resistor (VDR).")
+(termFormat EnglishWrittenLanguage Varistor "varistor")
+
+(=>
+  (and
+    (instance ?X Varistor)
+    (holdsDuring ?T1
+      (measure ?X
+        (MeasureFn ?V1 Volt)))
+    (holdsDuring ?T2
+      (measure ?X
+        (MeasureFn ?V2 Volt)))
+    (greaterThan ?V2 ?V1)
+    (holdsDuring ?T1
+      (measure ?X
+        (MeasureFn ?R1 Ohm)))
+    (holdsDuring ?T2
+      (measure ?X
+        (MeasureFn ?R2 Ohm))))
+  (lessThan ?R2 ?R1))
+
+(typicalPart Varistor SurgeProtector)
+
+;; ---------------------------------------------------------------------------
+;; Protection and switching
+;; ---------------------------------------------------------------------------
+
+(subclass Fuse ElectricalComponent)
+(documentation Fuse EnglishWrittenLanguage "An &%ElectricalComponent with a
+&%Wire as a part and a &%currentRating.  A current through it greater than
+that rating causes the wire to melt, after which no current ever passes
+through the fuse again.  It is never a &%CircuitBreaker, which can be reset.")
+(termFormat EnglishWrittenLanguage Fuse "fuse")
+(disjoint Fuse CircuitBreaker)
+
+(=>
+  (instance ?F Fuse)
+  (exists (?W ?R)
+    (and
+      (instance ?W Wire)
+      (part ?W ?F)
+      (currentRating ?F ?R))))
+
+(=>
+  (and
+    (instance ?F Fuse)
+    (currentRating ?F
+      (MeasureFn ?R Ampere))
+    (instance ?T ElectricTransmission)
+    (path ?T ?F)
+    (measure ?T
+      (MeasureFn ?N Ampere))
+    (greaterThan ?N ?R))
+  (exists (?W ?M)
+    (and
+      (instance ?W Wire)
+      (part ?W ?F)
+      (instance ?M Melting)
+      (patient ?M ?W)
+      (causes ?T ?M)
+      (holdsDuring
+        (FutureFn
+          (WhenFn ?M))
+        (not
+          (exists (?T2)
+            (and
+              (instance ?T2 ElectricTransmission)
+              (path ?T2 ?F))))))))
+
+(subclass CircuitBreaker SwitchDevice)
+(subclass CircuitBreaker ElectricalComponent)
+(documentation CircuitBreaker EnglishWrittenLanguage "A &%SwitchDevice with a
+&%currentRating: a current through it greater than that rating causes it to
+trip, after which no current passes through it, although it remains possible
+that current passes through it later (it can be reset).  It is never a
+&%Fuse.")
+(termFormat EnglishWrittenLanguage CircuitBreaker "circuit breaker")
+(termFormat EnglishWrittenLanguage CircuitBreaker "breaker")
+
+(=>
+  (instance ?CB CircuitBreaker)
+  (exists (?R)
+    (currentRating ?CB ?R)))
+
+(=>
+  (and
+    (instance ?CB CircuitBreaker)
+    (currentRating ?CB
+      (MeasureFn ?R Ampere))
+    (instance ?T ElectricTransmission)
+    (path ?T ?CB)
+    (measure ?T
+      (MeasureFn ?N Ampere))
+    (greaterThan ?N ?R))
+  (exists (?TRIP)
+    (and
+      (instance ?TRIP Process)
+      (instrument ?TRIP ?CB)
+      (causes ?T ?TRIP)
+      (holdsDuring
+        (ImmediateFutureFn
+          (WhenFn ?TRIP))
+        (and
+          (not
+            (exists (?T2)
+              (and
+                (instance ?T2 ElectricTransmission)
+                (path ?T2 ?CB))))
+          (modalAttribute
+            (exists (?T3)
+              (and
+                (instance ?T3 ElectricTransmission)
+                (path ?T3 ?CB)
+                (earlier
+                  (WhenFn ?TRIP)
+                  (WhenFn ?T3))))
+            Possibility))))))
+
+(subclass ElectricShock ElectricTransmission)
+(documentation ElectricShock EnglishWrittenLanguage "An &%ElectricTransmission
+whose path is the body of an &%Animal, which experiences it and which it can
+injure.  It happens when the body touches two things at different voltages.")
+(termFormat EnglishWrittenLanguage ElectricShock "electric shock")
+
+(=>
+  (instance ?S ElectricShock)
+  (exists (?A)
+    (and
+      (instance ?A Animal)
+      (path ?S ?A)
+      (experiencer ?S ?A)
+      (modalAttribute
+        (exists (?I)
+          (and
+            (instance ?I Injuring)
+            (patient ?I ?A)
+            (causes ?S ?I)))
+        Possibility))))
+
+(=>
+  (instance ?S ElectricShock)
+  (exists (?A ?P1 ?P2 ?V1 ?V2)
+    (and
+      (instance ?A Animal)
+      (path ?S ?A)
+      (meetsSpatially ?A ?P1)
+      (meetsSpatially ?A ?P2)
+      (not
+        (equal ?P1 ?P2))
+      (holdsDuring
+        (WhenFn ?S)
+        (and
+          (measure ?P1
+            (MeasureFn ?V1 Volt))
+          (measure ?P2
+            (MeasureFn ?V2 Volt))))
+      (not
+        (equal ?V1 ?V2)))))
+
+(subclass ResidualCurrentDevice SwitchDevice)
+(subclass ResidualCurrentDevice ElectricalComponent)
+(documentation ResidualCurrentDevice EnglishWrittenLanguage "A &%SwitchDevice
+with two &%ElectricalConductors (live and neutral): whenever the currents
+through the two at the same time differ, the device trips, after which no
+current passes through it.  Its purpose is that no &%Human experiences an
+&%ElectricShock.  Also called a residual-current circuit breaker, ground fault
+circuit interrupter (GFCI) or earth leakage circuit breaker.")
+(termFormat EnglishWrittenLanguage ResidualCurrentDevice "residual-current device")
+(termFormat EnglishWrittenLanguage ResidualCurrentDevice "RCD")
+(termFormat EnglishWrittenLanguage ResidualCurrentDevice "ground fault circuit interrupter")
+(termFormat EnglishWrittenLanguage ResidualCurrentDevice "GFCI")
+(termFormat EnglishWrittenLanguage ResidualCurrentDevice "earth leakage circuit breaker")
+
+(=>
+  (instance ?RCD ResidualCurrentDevice)
+  (exists (?L ?N)
+    (and
+      (instance ?L ElectricalConductor)
+      (part ?L ?RCD)
+      (instance ?N ElectricalConductor)
+      (part ?N ?RCD)
+      (not
+        (equal ?L ?N)))))
+
+(=>
+  (and
+    (instance ?RCD ResidualCurrentDevice)
+    (instance ?L ElectricalConductor)
+    (part ?L ?RCD)
+    (instance ?N ElectricalConductor)
+    (part ?N ?RCD)
+    (not
+      (equal ?L ?N))
+    (instance ?OUT ElectricTransmission)
+    (path ?OUT ?L)
+    (instance ?BACK ElectricTransmission)
+    (path ?BACK ?N)
+    (overlapsTemporally
+      (WhenFn ?OUT)
+      (WhenFn ?BACK))
+    (measure ?OUT
+      (MeasureFn ?I1 Ampere))
+    (measure ?BACK
+      (MeasureFn ?I2 Ampere))
+    (not
+      (equal ?I1 ?I2)))
+  (exists (?TRIP)
+    (and
+      (instance ?TRIP Process)
+      (instrument ?TRIP ?RCD)
+      (holdsDuring
+        (ImmediateFutureFn
+          (WhenFn ?TRIP))
+        (not
+          (exists (?T)
+            (and
+              (instance ?T ElectricTransmission)
+              (path ?T ?RCD))))))))
+
+(=>
+  (instance ?RCD ResidualCurrentDevice)
+  (hasPurpose ?RCD
+    (not
+      (exists (?S ?H)
+        (and
+          (instance ?S ElectricShock)
+          (experiencer ?S ?H)
+          (instance ?H Human))))))
+
+(subclass SurgeProtector ElectricDevice)
+(documentation SurgeProtector EnglishWrittenLanguage "An &%ElectricDevice
+whose purpose is that no &%ElectricDevice connected to it is damaged by a
+current whose voltage is above some safe level.  Also called a surge arrester,
+surge suppressor or lightning arrester.")
+(termFormat EnglishWrittenLanguage SurgeProtector "surge protector")
+(termFormat EnglishWrittenLanguage SurgeProtector "surge arrester")
+(termFormat EnglishWrittenLanguage SurgeProtector "surge suppressor")
+(termFormat EnglishWrittenLanguage SurgeProtector "lightning arrester")
+
+(=>
+  (instance ?SP SurgeProtector)
+  (exists (?SAFE)
+    (hasPurpose ?SP
+      (not
+        (exists (?D ?T ?V ?DAM)
+          (and
+            (instance ?D ElectricDevice)
+            (connected ?D ?SP)
+            (instance ?T ElectricTransmission)
+            (destination ?T ?D)
+            (measure ?T
+              (MeasureFn ?V Volt))
+            (greaterThan ?V ?SAFE)
+            (instance ?DAM Damaging)
+            (patient ?DAM ?D)
+            (causes ?T ?DAM)))))))
+
+(subclass Contactor Relay)
+(documentation Contactor EnglishWrittenLanguage "A &%Relay whose purpose is to
+switch an &%ElectricMotor, a &%LightFixture or a &%HeatingDevice, i.e. the
+power circuit of a large load rather than a control circuit.")
+(termFormat EnglishWrittenLanguage Contactor "contactor")
+
+(=>
+  (instance ?C Contactor)
+  (hasPurpose ?C
+    (exists (?SW ?D)
+      (and
+        (instance ?SW Process)
+        (instrument ?SW ?C)
+        (or
+          (instance ?D ElectricMotor)
+          (instance ?D LightFixture)
+          (instance ?D HeatingDevice))
+        (patient ?SW ?D)))))
+
+(subclass ReedSwitch SwitchDevice)
+(subclass ReedSwitch ElectricalComponent)
+(documentation ReedSwitch EnglishWrittenLanguage "A &%SwitchDevice whose parts
+include two &%Metal reeds contained in a &%Glass tube, whose purpose is that
+the &%Magnetism of a nearby &%Magnet moves one reed so that the reeds touch.")
+(termFormat EnglishWrittenLanguage ReedSwitch "reed switch")
+
+(=>
+  (instance ?RS ReedSwitch)
+  (exists (?R1 ?R2 ?G)
+    (and
+      (part ?R1 ?RS)
+      (part ?R2 ?RS)
+      (not
+        (equal ?R1 ?R2))
+      (material Metal ?R1)
+      (material Metal ?R2)
+      (part ?G ?RS)
+      (material Glass ?G)
+      (contains ?G ?R1)
+      (contains ?G ?R2)
+      (hasPurpose ?RS
+        (exists (?M ?MAG ?MV)
+          (and
+            (instance ?M Magnet)
+            (instance ?MAG Magnetism)
+            (instrument ?MAG ?M)
+            (instance ?MV Motion)
+            (patient ?MV ?R1)
+            (causes ?MAG ?MV)
+            (holdsDuring
+              (ImmediateFutureFn
+                (WhenFn ?MV))
+              (meetsSpatially ?R1 ?R2))))))))
+
+(subclass Switchgear ElectricDevice)
+(documentation Switchgear EnglishWrittenLanguage "An &%ElectricDevice with a
+&%CircuitBreaker or &%Fuse and a &%Busbar as parts, whose purpose is to
+protect or to disconnect other &%ElectricDevices.")
+(termFormat EnglishWrittenLanguage Switchgear "switchgear")
+
+(=>
+  (instance ?SG Switchgear)
+  (exists (?CB ?B)
+    (and
+      (or
+        (instance ?CB CircuitBreaker)
+        (instance ?CB Fuse))
+      (part ?CB ?SG)
+      (instance ?B Busbar)
+      (part ?B ?SG))))
+
+(=>
+  (instance ?SG Switchgear)
+  (hasPurpose ?SG
+    (exists (?D ?P)
+      (and
+        (instance ?D ElectricDevice)
+        (not
+          (part ?D ?SG))
+        (instance ?P Process)
+        (instrument ?P ?SG)
+        (patient ?P ?D)
+        (or
+          (instance ?P Protecting)
+          (instance ?P Separating))))))
+
+(subclass DistributionBoard ElectricDevice)
+(documentation DistributionBoard EnglishWrittenLanguage "An &%ElectricDevice
+located in a &%Building that receives the building's supply and has two or
+more &%CircuitBreakers or &%Fuses as parts, each connected to a different
+&%ElectricalCircuit of the building.  Also called a breaker panel, panelboard,
+consumer unit or fuse box.")
+(termFormat EnglishWrittenLanguage DistributionBoard "distribution board")
+(termFormat EnglishWrittenLanguage DistributionBoard "breaker panel")
+(termFormat EnglishWrittenLanguage DistributionBoard "panelboard")
+(termFormat EnglishWrittenLanguage DistributionBoard "fuse box")
+(termFormat EnglishWrittenLanguage DistributionBoard "consumer unit")
+
+(=>
+  (instance ?DB DistributionBoard)
+  (exists (?B ?IN ?C1 ?C2 ?P1 ?P2)
+    (and
+      (instance ?B Building)
+      (located ?DB ?B)
+      (instance ?IN ElectricTransmission)
+      (destination ?IN ?DB)
+      (instance ?C1 ElectricalCircuit)
+      (instance ?C2 ElectricalCircuit)
+      (not
+        (equal ?C1 ?C2))
+      (located ?C1 ?B)
+      (located ?C2 ?B)
+      (or
+        (instance ?P1 CircuitBreaker)
+        (instance ?P1 Fuse))
+      (or
+        (instance ?P2 CircuitBreaker)
+        (instance ?P2 Fuse))
+      (part ?P1 ?DB)
+      (part ?P2 ?DB)
+      (not
+        (equal ?P1 ?P2))
+      (connected ?P1 ?C1)
+      (connected ?P2 ?C2))))
+
+(subclass Busbar ElectricalConductor)
+(documentation Busbar EnglishWrittenLanguage "A rigid &%ElectricalConductor
+made of &%Copper or &%Aluminum to which two or more &%ElectricalCircuits are
+connected.")
+(termFormat EnglishWrittenLanguage Busbar "busbar")
+(termFormat EnglishWrittenLanguage Busbar "bus bar")
+
+(=>
+  (instance ?B Busbar)
+  (and
+    (or
+      (material Copper ?B)
+      (material Aluminum ?B))
+    (attribute ?B Rigid)
+    (exists (?C1 ?C2)
+      (and
+        (instance ?C1 ElectricalCircuit)
+        (instance ?C2 ElectricalCircuit)
+        (not
+          (equal ?C1 ?C2))
+        (connected ?C1 ?B)
+        (connected ?C2 ?B)))))
+
+;; ---------------------------------------------------------------------------
+;; Measuring instruments
+;; ---------------------------------------------------------------------------
+
+(subclass ElectricalMeter MeasuringDevice)
+(subclass ElectricalMeter ElectricDevice)
+(documentation ElectricalMeter EnglishWrittenLanguage "A &%MeasuringDevice and
+&%ElectricDevice whose purpose is to measure an &%ElectricTransmission or an
+&%ElectricDevice.")
+(termFormat EnglishWrittenLanguage ElectricalMeter "electrical meter")
+(termFormat EnglishWrittenLanguage ElectricalMeter "electrical measuring instrument")
+
+(=>
+  (instance ?M ElectricalMeter)
+  (hasPurpose ?M
+    (exists (?MEAS ?X)
+      (and
+        (instance ?MEAS Measuring)
+        (instrument ?MEAS ?M)
+        (patient ?MEAS ?X)
+        (or
+          (instance ?X ElectricTransmission)
+          (instance ?X ElectricDevice))))))
+
+(subclass Ammeter ElectricalMeter)
+(documentation Ammeter EnglishWrittenLanguage "An &%ElectricalMeter whose
+purpose is that an agent comes to know the current, in &%Amperes, of an
+&%ElectricTransmission that passes through the meter itself.")
+(termFormat EnglishWrittenLanguage Ammeter "ammeter")
+
+(=>
+  (instance ?M Ammeter)
+  (hasPurpose ?M
+    (exists (?MEAS ?T ?AG ?N)
+      (and
+        (instance ?MEAS Measuring)
+        (instrument ?MEAS ?M)
+        (agent ?MEAS ?AG)
+        (instance ?T ElectricTransmission)
+        (path ?T ?M)
+        (patient ?MEAS ?T)
+        (holdsDuring
+          (EndFn
+            (WhenFn ?MEAS))
+          (knows ?AG
+            (measure ?T
+              (MeasureFn ?N Ampere))))))))
+
+(subclass Voltmeter ElectricalMeter)
+(documentation Voltmeter EnglishWrittenLanguage "An &%ElectricalMeter whose
+purpose is that an agent comes to know the voltage, in &%Volts, across an
+&%Object to two distinct parts of which the meter is connected.")
+(termFormat EnglishWrittenLanguage Voltmeter "voltmeter")
+
+(=>
+  (instance ?M Voltmeter)
+  (hasPurpose ?M
+    (exists (?MEAS ?O ?P1 ?P2 ?AG ?N)
+      (and
+        (instance ?MEAS Measuring)
+        (instrument ?MEAS ?M)
+        (agent ?MEAS ?AG)
+        (instance ?O Object)
+        (patient ?MEAS ?O)
+        (part ?P1 ?O)
+        (part ?P2 ?O)
+        (not
+          (equal ?P1 ?P2))
+        (connected ?M ?P1)
+        (connected ?M ?P2)
+        (holdsDuring
+          (EndFn
+            (WhenFn ?MEAS))
+          (knows ?AG
+            (measure ?O
+              (MeasureFn ?N Volt))))))))
+
+(subclass Ohmmeter ElectricalMeter)
+(documentation Ohmmeter EnglishWrittenLanguage "An &%ElectricalMeter with a
+&%Battery as a part, whose purpose is that an agent comes to know the
+resistance, in &%Ohms, of an &%Object connected to it, through which the
+battery passes a current.")
+(termFormat EnglishWrittenLanguage Ohmmeter "ohmmeter")
+
+(=>
+  (instance ?M Ohmmeter)
+  (exists (?B)
+    (and
+      (instance ?B Battery)
+      (part ?B ?M))))
+
+(=>
+  (instance ?M Ohmmeter)
+  (hasPurpose ?M
+    (exists (?MEAS ?O ?T ?B ?AG ?N)
+      (and
+        (instance ?MEAS Measuring)
+        (instrument ?MEAS ?M)
+        (agent ?MEAS ?AG)
+        (instance ?O Object)
+        (patient ?MEAS ?O)
+        (connected ?M ?O)
+        (instance ?B Battery)
+        (part ?B ?M)
+        (instance ?T ElectricTransmission)
+        (origin ?T ?B)
+        (path ?T ?O)
+        (holdsDuring
+          (EndFn
+            (WhenFn ?MEAS))
+          (knows ?AG
+            (measure ?O
+              (MeasureFn ?N Ohm))))))))
+
+(subclass Wattmeter ElectricalMeter)
+(documentation Wattmeter EnglishWrittenLanguage "An &%ElectricalMeter whose
+purpose is that an agent comes to know the power, in &%Watts, of an
+&%ElectricTransmission.")
+(termFormat EnglishWrittenLanguage Wattmeter "wattmeter")
+
+(=>
+  (instance ?M Wattmeter)
+  (hasPurpose ?M
+    (exists (?MEAS ?T ?AG ?N)
+      (and
+        (instance ?MEAS Measuring)
+        (instrument ?MEAS ?M)
+        (agent ?MEAS ?AG)
+        (instance ?T ElectricTransmission)
+        (patient ?MEAS ?T)
+        (holdsDuring
+          (EndFn
+            (WhenFn ?MEAS))
+          (knows ?AG
+            (measure ?T
+              (MeasureFn ?N Watt))))))))
+
+(subclass Galvanometer Ammeter)
+(documentation Galvanometer EnglishWrittenLanguage "An &%Ammeter with a
+&%WireCoil, a &%Magnet and a pointer connected to the coil as parts, whose
+purpose is that a current through the coil causes the coil and the pointer to
+rotate.")
+(termFormat EnglishWrittenLanguage Galvanometer "galvanometer")
+
+(=>
+  (instance ?G Galvanometer)
+  (exists (?C ?MAG ?P)
+    (and
+      (instance ?C WireCoil)
+      (part ?C ?G)
+      (instance ?MAG Magnet)
+      (part ?MAG ?G)
+      (part ?P ?G)
+      (connected ?P ?C)
+      (hasPurpose ?G
+        (exists (?T ?R)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?C)
+            (instance ?R Rotating)
+            (patient ?R ?C)
+            (patient ?R ?P)
+            (causes ?T ?R)))))))
+
+(subclass Multimeter Ammeter)
+(subclass Multimeter Voltmeter)
+(subclass Multimeter Ohmmeter)
+(documentation Multimeter EnglishWrittenLanguage "An &%ElectricalMeter that is
+at once an &%Ammeter, a &%Voltmeter and an &%Ohmmeter.")
+(termFormat EnglishWrittenLanguage Multimeter "multimeter")
+(termFormat EnglishWrittenLanguage Multimeter "volt-ohm meter")
+
+(subclass ElectricityMeter ElectricalMeter)
+(documentation ElectricityMeter EnglishWrittenLanguage "An &%ElectricalMeter
+located at a &%StationaryArtifact (usually a &%Building), whose purpose is
+that an agent comes to know the energy, in &%Joules, of the
+&%ElectricTransmission delivered to it through the meter, and that this
+measurement causes a fee to be charged.")
+(termFormat EnglishWrittenLanguage ElectricityMeter "electricity meter")
+(termFormat EnglishWrittenLanguage ElectricityMeter "electric meter")
+(termFormat EnglishWrittenLanguage ElectricityMeter "kilowatt-hour meter")
+
+(=>
+  (instance ?M ElectricityMeter)
+  (exists (?B)
+    (and
+      (instance ?B StationaryArtifact)
+      (located ?M ?B)
+      (hasPurpose ?M
+        (exists (?MEAS ?T ?AG ?N ?BILL)
+          (and
+            (instance ?MEAS Measuring)
+            (instrument ?MEAS ?M)
+            (agent ?MEAS ?AG)
+            (instance ?T ElectricTransmission)
+            (destination ?T ?B)
+            (path ?T ?M)
+            (patient ?MEAS ?T)
+            (holdsDuring
+              (EndFn
+                (WhenFn ?MEAS))
+              (knows ?AG
+                (measure ?T
+                  (MeasureFn ?N Joule))))
+            (instance ?BILL ChargingAFee)
+            (causes ?MEAS ?BILL)))))))
+
+(subclass Oscilloscope ElectricalMeter)
+(documentation Oscilloscope EnglishWrittenLanguage "An &%ElectricalMeter with
+a screen as a part, whose purpose is that measuring an &%ElectricTransmission
+results in an &%Image on the screen that refers to the transmission.")
+(termFormat EnglishWrittenLanguage Oscilloscope "oscilloscope")
+(termFormat EnglishWrittenLanguage Oscilloscope "cathode-ray oscilloscope")
+
+(=>
+  (instance ?O Oscilloscope)
+  (exists (?S)
+    (and
+      (part ?S ?O)
+      (hasPurpose ?O
+        (exists (?MEAS ?T ?IM)
+          (and
+            (instance ?MEAS Measuring)
+            (instrument ?MEAS ?O)
+            (instance ?T ElectricTransmission)
+            (patient ?MEAS ?T)
+            (instance ?IM Image)
+            (result ?MEAS ?IM)
+            (located ?IM ?S)
+            (refers ?IM ?T)))))))
+
+(subclass Thermocouple Transducer)
+(subclass Thermocouple ElectricalComponent)
+(documentation Thermocouple EnglishWrittenLanguage "A &%Transducer whose parts
+are two &%Wires of different &%Metals that meet at a junction, and which has a
+different voltage whenever it has a different temperature.  It differs from a
+&%Thermistor, which changes its resistance instead.")
+(termFormat EnglishWrittenLanguage Thermocouple "thermocouple")
+
+(=>
+  (instance ?TC Thermocouple)
+  (exists (?W1 ?W2 ?M1 ?M2 ?J)
+    (and
+      (instance ?W1 Wire)
+      (instance ?W2 Wire)
+      (part ?W1 ?TC)
+      (part ?W2 ?TC)
+      (subclass ?M1 Metal)
+      (subclass ?M2 Metal)
+      (material ?M1 ?W1)
+      (material ?M2 ?W2)
+      (not
+        (equal ?M1 ?M2))
+      (part ?J ?TC)
+      (meetsSpatially ?W1 ?J)
+      (meetsSpatially ?W2 ?J))))
+
+(=>
+  (and
+    (instance ?TC Thermocouple)
+    (holdsDuring ?T1
+      (measure ?TC
+        (MeasureFn ?C1 CelsiusDegree)))
+    (holdsDuring ?T2
+      (measure ?TC
+        (MeasureFn ?C2 CelsiusDegree)))
+    (not
+      (equal ?C1 ?C2)))
+  (exists (?V1 ?V2)
+    (and
+      (holdsDuring ?T1
+        (measure ?TC
+          (MeasureFn ?V1 Volt)))
+      (holdsDuring ?T2
+        (measure ?TC
+          (MeasureFn ?V2 Volt)))
+      (not
+        (equal ?V1 ?V2)))))
+
+(subclass Thermostat Controller)
+(documentation Thermostat EnglishWrittenLanguage "A &%Controller whose purpose
+is that measuring the temperature of something causes it to switch a
+&%HeatingDevice or &%CoolingDevice on or off, so that afterwards the
+temperature is near a set value.  It is related to, but need not be part of
+the device like, a &%TemperatureControl.")
+(termFormat EnglishWrittenLanguage Thermostat "thermostat")
+(relatedInternalConcept Thermostat TemperatureControl)
+
+(=>
+  (instance ?TH Thermostat)
+  (hasPurpose ?TH
+    (exists (?R ?D ?SENSE ?SW ?SET ?C)
+      (and
+        (or
+          (instance ?D HeatingDevice)
+          (instance ?D CoolingDevice))
+        (instance ?SENSE Measuring)
+        (instrument ?SENSE ?TH)
+        (patient ?SENSE ?R)
+        (holdsDuring
+          (WhenFn ?SENSE)
+          (measure ?R
+            (MeasureFn ?C CelsiusDegree)))
+        (instance ?SW Process)
+        (instrument ?SW ?TH)
+        (patient ?SW ?D)
+        (causes ?SENSE ?SW)
+        (holdsDuring
+          (ImmediateFutureFn
+            (WhenFn ?SW))
+          (or
+            (attribute ?D DeviceOn)
+            (attribute ?D DeviceOff)))
+        (instance ?SET RealNumber)
+        (holdsDuring
+          (FutureFn
+            (WhenFn ?SW))
+          (exists (?C2)
+            (and
+              (measure ?R
+                (MeasureFn ?C2 CelsiusDegree))
+              (approximateValue ?C2 ?SET))))))))
+
+(subclass RotaryEncoder Transducer)
+(subclass RotaryEncoder ElectricDevice)
+(documentation RotaryEncoder EnglishWrittenLanguage "A &%Transducer whose
+purpose is that the rotation of a &%Shaft connected to it causes it to emit an
+&%ElectricalSignalling that represents that rotation.  Also called a shaft
+encoder.")
+(termFormat EnglishWrittenLanguage RotaryEncoder "rotary encoder")
+(termFormat EnglishWrittenLanguage RotaryEncoder "shaft encoder")
+
+(=>
+  (instance ?E RotaryEncoder)
+  (hasPurpose ?E
+    (exists (?SH ?R ?SIG)
+      (and
+        (instance ?SH Shaft)
+        (connected ?SH ?E)
+        (instance ?R Rotating)
+        (patient ?R ?SH)
+        (instance ?SIG ElectricalSignalling)
+        (origin ?SIG ?E)
+        (causes ?R ?SIG)
+        (represents ?SIG ?R)))))
+
+;; ---------------------------------------------------------------------------
+;; Rotating machines and their parts
+;; ---------------------------------------------------------------------------
+
+(subclass Armature EngineeringComponent)
+(subclass Armature ElectricDevice)
+(documentation Armature EnglishWrittenLanguage "A part of an &%ElectricMotor
+or a &%Generator that has a &%WireCoil as a part.  In a &%Generator its
+purpose is that its motion in a &%MagneticField causes a current to flow out
+of it; in an &%ElectricMotor its purpose is that a current through it causes
+the &%Rotor to rotate.")
+(termFormat EnglishWrittenLanguage Armature "armature")
+
+(=>
+  (instance ?A Armature)
+  (exists (?C ?M)
+    (and
+      (instance ?C WireCoil)
+      (part ?C ?A)
+      (or
+        (instance ?M ElectricMotor)
+        (instance ?M Generator))
+      (part ?A ?M))))
+
+(=>
+  (and
+    (instance ?A Armature)
+    (instance ?G Generator)
+    (part ?A ?G))
+  (hasPurpose ?A
+    (exists (?MV ?F ?T)
+      (and
+        (instance ?MV Motion)
+        (patient ?MV ?A)
+        (instance ?F MagneticField)
+        (located ?A ?F)
+        (instance ?T ElectricTransmission)
+        (origin ?T ?A)
+        (causes ?MV ?T)))))
+
+(=>
+  (and
+    (instance ?A Armature)
+    (instance ?M ElectricMotor)
+    (part ?A ?M))
+  (hasPurpose ?A
+    (exists (?T ?R ?ROT)
+      (and
+        (instance ?T ElectricTransmission)
+        (path ?T ?A)
+        (instance ?ROT Rotor)
+        (part ?ROT ?M)
+        (instance ?R Rotating)
+        (patient ?R ?ROT)
+        (causes ?T ?R)))))
+
+(subclass Commutator SwitchDevice)
+(documentation Commutator EnglishWrittenLanguage "A &%SwitchDevice on the
+&%Rotor of a &%DcMotor or &%Dynamo, with &%Copper segments as parts, which is
+connected to the &%Armature and touched by a &%CarbonBrush, and whose purpose
+is to reverse the direction of the current in the &%Armature as it rotates. 
+It is never a &%SlipRing.")
+(termFormat EnglishWrittenLanguage Commutator "commutator")
+(disjoint Commutator SlipRing)
+
+(=>
+  (instance ?C Commutator)
+  (exists (?ROT ?M ?S1 ?S2 ?A ?B)
+    (and
+      (instance ?ROT Rotor)
+      (part ?C ?ROT)
+      (or
+        (instance ?M DcMotor)
+        (instance ?M Dynamo))
+      (part ?ROT ?M)
+      (part ?S1 ?C)
+      (part ?S2 ?C)
+      (not
+        (equal ?S1 ?S2))
+      (material Copper ?S1)
+      (material Copper ?S2)
+      (instance ?A Armature)
+      (part ?A ?M)
+      (connected ?A ?C)
+      (instance ?B CarbonBrush)
+      (meetsSpatially ?B ?C))))
+
+(=>
+  (instance ?C Commutator)
+  (hasPurpose ?C
+    (exists (?R ?A ?T1 ?T2)
+      (and
+        (instance ?R Rotating)
+        (patient ?R ?C)
+        (instance ?A Armature)
+        (connected ?A ?C)
+        (instance ?T1 ElectricTransmission)
+        (instance ?T2 ElectricTransmission)
+        (path ?T1 ?A)
+        (path ?T2 ?A)
+        (during
+          (WhenFn ?T1)
+          (WhenFn ?R))
+        (during
+          (WhenFn ?T2)
+          (WhenFn ?R))
+        (exists (?E1 ?E2)
+          (and
+            (origin ?T1 ?E1)
+            (destination ?T1 ?E2)
+            (origin ?T2 ?E2)
+            (destination ?T2 ?E1)))))))
+
+(subclass SlipRing EngineeringComponent)
+(subclass SlipRing ElectricalConductor)
+(documentation SlipRing EnglishWrittenLanguage "A ring made of &%Metal on a
+&%Rotor, touched by a &%CarbonBrush, whose purpose is to carry current between
+the brush and the rotor.  Unlike a &%Commutator it does not reverse the
+current.")
+(termFormat EnglishWrittenLanguage SlipRing "slip ring")
+(termFormat EnglishWrittenLanguage SlipRing "collector ring")
+
+(=>
+  (instance ?S SlipRing)
+  (exists (?ROT ?B)
+    (and
+      (material Metal ?S)
+      (instance ?ROT Rotor)
+      (part ?S ?ROT)
+      (instance ?B CarbonBrush)
+      (meetsSpatially ?B ?S)
+      (hasPurpose ?S
+        (exists (?T)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?S)
+            (path ?T ?B)))))))
+
+(subclass CarbonBrush ElectricalConductor)
+(documentation CarbonBrush EnglishWrittenLanguage "An &%ElectricalConductor
+made of &%Carbon, pressed by a &%Spring against a &%Commutator or a &%SlipRing
+of an &%ElectricMotor or a &%Generator, whose purpose is to carry current
+between itself and that ring.  Also called a brush.")
+(termFormat EnglishWrittenLanguage CarbonBrush "carbon brush")
+(termFormat EnglishWrittenLanguage CarbonBrush "brush")
+
+(=>
+  (instance ?B CarbonBrush)
+  (exists (?SP ?X ?M)
+    (and
+      (material Carbon ?B)
+      (instance ?SP Spring)
+      (connected ?SP ?B)
+      (or
+        (instance ?X Commutator)
+        (instance ?X SlipRing))
+      (meetsSpatially ?B ?X)
+      (or
+        (instance ?M ElectricMotor)
+        (instance ?M Generator))
+      (part ?B ?M)
+      (part ?X ?M)
+      (hasPurpose ?B
+        (exists (?T)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?B)
+            (path ?T ?X)))))))
+
+(subclass Dynamo Generator)
+(subclass Dynamo DCPowerSource)
+(documentation Dynamo EnglishWrittenLanguage "A &%Generator and
+&%DCPowerSource with an &%Armature connected to a &%Commutator as parts.  Also
+called a DC generator.")
+(termFormat EnglishWrittenLanguage Dynamo "dynamo")
+(termFormat EnglishWrittenLanguage Dynamo "DC generator")
+
+(=>
+  (instance ?D Dynamo)
+  (exists (?A ?C)
+    (and
+      (instance ?A Armature)
+      (part ?A ?D)
+      (instance ?C Commutator)
+      (part ?C ?D)
+      (connected ?A ?C))))
+
+(subclass StepperMotor ElectricMotor)
+(documentation StepperMotor EnglishWrittenLanguage "An &%ElectricMotor that
+turns through a fixed angle (one step) for each electrical signal it
+receives.")
+(termFormat EnglishWrittenLanguage StepperMotor "stepper motor")
+(termFormat EnglishWrittenLanguage StepperMotor "stepping motor")
+
+(=>
+  (instance ?M StepperMotor)
+  (exists (?ANG)
+    (and
+      (instance ?ANG PlaneAngleMeasure)
+      (forall (?P)
+        (=>
+          (and
+            (instance ?P ElectricalSignalling)
+            (destination ?P ?M))
+          (exists (?R)
+            (and
+              (instance ?R Rotating)
+              (instrument ?R ?M)
+              (causes ?P ?R)
+              (measure ?R ?ANG))))))))
+
+(subclass SynchronousMotor ElectricMotor)
+(documentation SynchronousMotor EnglishWrittenLanguage "An &%ElectricMotor
+supplied by an &%ACPowerSource whose rate of rotation is always a fixed
+multiple of the frequency of its supply current.  It is never an
+&%InductionMotor.")
+(termFormat EnglishWrittenLanguage SynchronousMotor "synchronous motor")
+(disjoint SynchronousMotor InductionMotor)
+
+(=>
+  (instance ?M SynchronousMotor)
+  (exists (?K)
+    (and
+      (instance ?K PositiveRealNumber)
+      (forall (?R ?T ?F)
+        (=>
+          (and
+            (instance ?R Rotating)
+            (instrument ?R ?M)
+            (instance ?T ElectricTransmission)
+            (destination ?T ?M)
+            (overlapsTemporally
+              (WhenFn ?R)
+              (WhenFn ?T))
+            (measure ?T
+              (MeasureFn ?F Hertz)))
+          (measure ?R
+            (MeasureFn
+              (MultiplicationFn ?K ?F) Hertz)))))))
+
+(=>
+  (and
+    (instance ?M SynchronousMotor)
+    (instance ?T ElectricTransmission)
+    (destination ?T ?M))
+  (exists (?S)
+    (and
+      (instance ?S ACPowerSource)
+      (origin ?T ?S))))
+
+(subclass BrushlessDCMotor DcMotor)
+(documentation BrushlessDCMotor EnglishWrittenLanguage "A &%DcMotor with the
+attribute &%Brushless: it has no &%CarbonBrush or &%Commutator as a part,
+but has a &%Controller as a part and a &%PermanentMagnet on its &%Rotor.
+Abbreviated BLDC.")
+(termFormat EnglishWrittenLanguage BrushlessDCMotor "brushless DC motor")
+(termFormat EnglishWrittenLanguage BrushlessDCMotor "BLDC motor")
+
+(=>
+  (attribute ?M Brushless)
+  (not
+    (exists (?B)
+      (and
+        (instance ?B CarbonBrush)
+        (part ?B ?M)))))
+
+(=>
+  (instance ?M BrushlessDCMotor)
+  (and
+    (attribute ?M Brushless)
+    (not
+      (exists (?X)
+        (and
+          (or
+            (instance ?X CarbonBrush)
+            (instance ?X Commutator))
+          (part ?X ?M))))
+    (exists (?C ?ROT ?PM)
+      (and
+        (instance ?C Controller)
+        (part ?C ?M)
+        (instance ?ROT Rotor)
+        (part ?ROT ?M)
+        (instance ?PM PermanentMagnet)
+        (part ?PM ?ROT)))))
+
+(subclass LinearMotor ElectricMotor)
+(documentation LinearMotor EnglishWrittenLanguage "An &%ElectricMotor whose
+purpose is to produce motion that is not rotation.")
+(termFormat EnglishWrittenLanguage LinearMotor "linear motor")
+
+(=>
+  (instance ?M LinearMotor)
+  (hasPurpose ?M
+    (exists (?MV)
+      (and
+        (instance ?MV Translocation)
+        (instrument ?MV ?M)
+        (not
+          (instance ?MV Rotating))))))
+
+(subclass TractionMotor ElectricMotor)
+(documentation TractionMotor EnglishWrittenLanguage "An &%ElectricMotor that
+is part of a &%Vehicle and whose purpose is to rotate the vehicle's &%Wheels
+so that the vehicle moves.")
+(termFormat EnglishWrittenLanguage TractionMotor "traction motor")
+
+(=>
+  (instance ?M TractionMotor)
+  (exists (?V)
+    (and
+      (instance ?V Vehicle)
+      (part ?M ?V)
+      (hasPurpose ?M
+        (exists (?R ?W ?MV)
+          (and
+            (instance ?W Wheel)
+            (part ?W ?V)
+            (instance ?R Rotating)
+            (patient ?R ?W)
+            (instrument ?R ?M)
+            (instance ?MV Translocation)
+            (patient ?MV ?V)
+            (causes ?R ?MV)))))))
+
+(subclass WindTurbine Windmill)
+(subclass WindTurbine Generator)
+(documentation WindTurbine EnglishWrittenLanguage "A &%Windmill and
+&%Generator with a &%Rotor and a &%Generator as connected parts, whose purpose
+is that &%Wind causes the rotor to rotate, which causes
+&%ElectricalPowerGeneration by the generator.")
+(termFormat EnglishWrittenLanguage WindTurbine "wind turbine")
+(termFormat EnglishWrittenLanguage WindTurbine "wind generator")
+
+(=>
+  (instance ?WT WindTurbine)
+  (exists (?ROT ?G)
+    (and
+      (instance ?ROT Rotor)
+      (part ?ROT ?WT)
+      (instance ?G Generator)
+      (part ?G ?WT)
+      (connected ?ROT ?G)
+      (hasPurpose ?WT
+        (exists (?W ?R ?PG)
+          (and
+            (instance ?W Wind)
+            (instance ?R Rotating)
+            (patient ?R ?ROT)
+            (causes ?W ?R)
+            (instance ?PG ElectricalPowerGeneration)
+            (instrument ?PG ?G)
+            (causes ?R ?PG)))))))
+
+(subclass SteamTurbine Turbine)
+(documentation SteamTurbine EnglishWrittenLanguage "A &%Turbine with a &%Rotor
+as a part, whose purpose is that &%Steam moving through it causes the rotor to
+rotate.")
+(termFormat EnglishWrittenLanguage SteamTurbine "steam turbine")
+(disjoint SteamTurbine InternalCombustionEngine)
+
+(=>
+  (instance ?ST SteamTurbine)
+  (exists (?ROT)
+    (and
+      (instance ?ROT Rotor)
+      (part ?ROT ?ST)
+      (hasPurpose ?ST
+        (exists (?S ?F ?R)
+          (and
+            (instance ?S Steam)
+            (instance ?F Motion)
+            (patient ?F ?S)
+            (path ?F ?ST)
+            (instance ?R Rotating)
+            (patient ?R ?ROT)
+            (causes ?F ?R)))))))
+
+;; ---------------------------------------------------------------------------
+;; Power electronics and oscillators
+;; ---------------------------------------------------------------------------
+
+(subclass PowerInverter ElectricalCircuit)
+(subclass PowerInverter ACPowerSource)
+(documentation PowerInverter EnglishWrittenLanguage "An &%ElectricalCircuit
+and &%ACPowerSource whose purpose is that direct current received from a
+&%DCPowerSource causes it to deliver current.  It is never a &%Rectifier. 
+Also called an inverter.")
+(termFormat EnglishWrittenLanguage PowerInverter "power inverter")
+(termFormat EnglishWrittenLanguage PowerInverter "inverter")
+(disjoint PowerInverter Rectifier)
+
+(=>
+  (instance ?INV PowerInverter)
+  (hasPurpose ?INV
+    (exists (?DC ?IN ?OUT)
+      (and
+        (instance ?DC DCPowerSource)
+        (instance ?IN ElectricTransmission)
+        (origin ?IN ?DC)
+        (destination ?IN ?INV)
+        (instance ?OUT ElectricTransmission)
+        (origin ?OUT ?INV)
+        (causes ?IN ?OUT)))))
+
+(subclass DCToDCConverter ElectricalCircuit)
+(subclass DCToDCConverter DCPowerSource)
+(documentation DCToDCConverter EnglishWrittenLanguage "An &%ElectricalCircuit
+and &%DCPowerSource whose purpose is that current received from a
+&%DCPowerSource at one voltage causes it to deliver current at a different
+voltage (higher in a boost converter, lower in a buck converter).")
+(termFormat EnglishWrittenLanguage DCToDCConverter "DC-to-DC converter")
+(termFormat EnglishWrittenLanguage DCToDCConverter "buck converter")
+(termFormat EnglishWrittenLanguage DCToDCConverter "boost converter")
+
+(=>
+  (instance ?C DCToDCConverter)
+  (hasPurpose ?C
+    (exists (?DC ?IN ?OUT ?V1 ?V2)
+      (and
+        (instance ?DC DCPowerSource)
+        (instance ?IN ElectricTransmission)
+        (origin ?IN ?DC)
+        (destination ?IN ?C)
+        (measure ?IN
+          (MeasureFn ?V1 Volt))
+        (instance ?OUT ElectricTransmission)
+        (origin ?OUT ?C)
+        (measure ?OUT
+          (MeasureFn ?V2 Volt))
+        (not
+          (equal ?V1 ?V2))
+        (causes ?IN ?OUT)))))
+
+(subclass SwitchedModePowerSupply ElectricalCircuit)
+(subclass SwitchedModePowerSupply DCPowerSource)
+(documentation SwitchedModePowerSupply EnglishWrittenLanguage "An
+&%ElectricalCircuit and &%DCPowerSource with a &%Transistor and an &%Inductor
+or &%Capacitor as parts, whose purpose is that current through the transistor
+alternates with intervals in which no current passes through it.  Abbreviated
+SMPS.")
+(termFormat EnglishWrittenLanguage SwitchedModePowerSupply "switched-mode power supply")
+(termFormat EnglishWrittenLanguage SwitchedModePowerSupply "switching power supply")
+(termFormat EnglishWrittenLanguage SwitchedModePowerSupply "SMPS")
+
+(=>
+  (instance ?S SwitchedModePowerSupply)
+  (exists (?TR ?L)
+    (and
+      (instance ?TR Transistor)
+      (part ?TR ?S)
+      (or
+        (instance ?L Inductor)
+        (instance ?L Capacitor))
+      (part ?L ?S)
+      (hasPurpose ?S
+        (exists (?ON ?OFF ?ON2)
+          (and
+            (instance ?ON ElectricTransmission)
+            (instance ?ON2 ElectricTransmission)
+            (path ?ON ?TR)
+            (path ?ON2 ?TR)
+            (instance ?OFF TimeInterval)
+            (meetsTemporally
+              (WhenFn ?ON) ?OFF)
+            (meetsTemporally ?OFF
+              (WhenFn ?ON2))
+            (holdsDuring ?OFF
+              (not
+                (exists (?T)
+                  (and
+                    (instance ?T ElectricTransmission)
+                    (path ?T ?TR)))))))))))
+
+(subclass VoltageRegulator ElectricalCircuit)
+(documentation VoltageRegulator EnglishWrittenLanguage "An &%ElectricalCircuit
+whose purpose is that all the current that it delivers is at approximately the
+same voltage.")
+(termFormat EnglishWrittenLanguage VoltageRegulator "voltage regulator")
+
+(=>
+  (instance ?R VoltageRegulator)
+  (hasPurpose ?R
+    (forall (?T1 ?T2 ?V1 ?V2)
+      (=>
+        (and
+          (instance ?T1 ElectricTransmission)
+          (instance ?T2 ElectricTransmission)
+          (origin ?T1 ?R)
+          (origin ?T2 ?R)
+          (measure ?T1
+            (MeasureFn ?V1 Volt))
+          (measure ?T2
+            (MeasureFn ?V2 Volt)))
+        (approximateValue ?V1 ?V2)))))
+
+(subclass ElectronicOscillator ElectricalCircuit)
+(documentation ElectronicOscillator EnglishWrittenLanguage "An
+&%ElectricalCircuit whose purpose is that direct current received from a
+&%DCPowerSource causes it to deliver current with a frequency greater than
+zero.")
+(termFormat EnglishWrittenLanguage ElectronicOscillator "electronic oscillator")
+(termFormat EnglishWrittenLanguage ElectronicOscillator "oscillator")
+
+(=>
+  (instance ?O ElectronicOscillator)
+  (hasPurpose ?O
+    (exists (?DC ?IN ?OUT ?F)
+      (and
+        (instance ?DC DCPowerSource)
+        (instance ?IN ElectricTransmission)
+        (origin ?IN ?DC)
+        (destination ?IN ?O)
+        (instance ?OUT ElectricTransmission)
+        (origin ?OUT ?O)
+        (measure ?OUT
+          (MeasureFn ?F Hertz))
+        (greaterThan ?F 0)
+        (causes ?IN ?OUT)))))
+
+(subclass CrystalOscillator ElectronicOscillator)
+(documentation CrystalOscillator EnglishWrittenLanguage "An
+&%ElectronicOscillator with a part made of &%Crystal, whose purpose is that
+the vibration of that part at some frequency causes the oscillator to deliver
+current at the same frequency.")
+(termFormat EnglishWrittenLanguage CrystalOscillator "crystal oscillator")
+
+(=>
+  (instance ?O CrystalOscillator)
+  (exists (?X ?S)
+    (and
+      (part ?X ?O)
+      (subclass ?S Crystal)
+      (material ?S ?X)
+      (hasPurpose ?O
+        (exists (?V ?OUT ?F)
+          (and
+            (instance ?V Motion)
+            (patient ?V ?X)
+            (measure ?V
+              (MeasureFn ?F Hertz))
+            (instance ?OUT ElectricTransmission)
+            (origin ?OUT ?O)
+            (measure ?OUT
+              (MeasureFn ?F Hertz))
+            (causes ?V ?OUT)))))))
+
+;; ---------------------------------------------------------------------------
+;; Transformers
+;; ---------------------------------------------------------------------------
+
+(subclass TeslaCoil ElectricalTransformer)
+(documentation TeslaCoil EnglishWrittenLanguage "An &%ElectricalTransformer
+whose purpose is to deliver current at more than a hundred times the voltage
+of its input, causing a &%Spark.")
+(termFormat EnglishWrittenLanguage TeslaCoil "Tesla coil")
+
+(=>
+  (instance ?TC TeslaCoil)
+  (hasPurpose ?TC
+    (exists (?IN ?OUT ?V1 ?V2 ?S)
+      (and
+        (instance ?IN ElectricTransmission)
+        (destination ?IN ?TC)
+        (measure ?IN
+          (MeasureFn ?V1 Volt))
+        (instance ?OUT ElectricTransmission)
+        (origin ?OUT ?TC)
+        (measure ?OUT
+          (MeasureFn ?V2 Volt))
+        (greaterThan ?V2
+          (MultiplicationFn 100 ?V1))
+        (instance ?S Spark)
+        (causes ?OUT ?S)))))
+
+(subclass Autotransformer ElectricalTransformer)
+(documentation Autotransformer EnglishWrittenLanguage "An
+&%ElectricalTransformer with exactly one &%WireCoil, through which both its
+input and its output currents pass.  It is never an &%IsolationTransformer. 
+An adjustable one is called a variac.")
+(termFormat EnglishWrittenLanguage Autotransformer "autotransformer")
+(termFormat EnglishWrittenLanguage Autotransformer "variac")
+(disjoint Autotransformer IsolationTransformer)
+
+(=>
+  (instance ?A Autotransformer)
+  (exists (?W)
+    (and
+      (instance ?W WireCoil)
+      (part ?W ?A)
+      (not
+        (exists (?W2)
+          (and
+            (instance ?W2 WireCoil)
+            (part ?W2 ?A)
+            (not
+              (equal ?W ?W2)))))
+      (hasPurpose ?A
+        (exists (?IN ?OUT)
+          (and
+            (instance ?IN ElectricTransmission)
+            (destination ?IN ?A)
+            (path ?IN ?W)
+            (instance ?OUT ElectricTransmission)
+            (origin ?OUT ?A)
+            (path ?OUT ?W)))))))
+
+(subclass IsolationTransformer ElectricalTransformer)
+(documentation IsolationTransformer EnglishWrittenLanguage "An
+&%ElectricalTransformer with two &%WireCoils that are not connected to each
+other, whose purpose is that current at some voltage in one coil causes
+current at the same voltage in the other.")
+(termFormat EnglishWrittenLanguage IsolationTransformer "isolation transformer")
+
+(=>
+  (instance ?I IsolationTransformer)
+  (exists (?P ?S)
+    (and
+      (instance ?P WireCoil)
+      (instance ?S WireCoil)
+      (part ?P ?I)
+      (part ?S ?I)
+      (not
+        (equal ?P ?S))
+      (not
+        (connected ?P ?S))
+      (hasPurpose ?I
+        (exists (?IN ?OUT ?V)
+          (and
+            (instance ?IN ElectricTransmission)
+            (path ?IN ?P)
+            (measure ?IN
+              (MeasureFn ?V Volt))
+            (instance ?OUT ElectricTransmission)
+            (path ?OUT ?S)
+            (measure ?OUT
+              (MeasureFn ?V Volt))
+            (causes ?IN ?OUT)))))))
+
+(subclass CurrentTransformer ElectricalTransformer)
+(documentation CurrentTransformer EnglishWrittenLanguage "An
+&%ElectricalTransformer whose output current is always a fixed fraction less
+than one of its input current, and whose purpose is to deliver that output to
+an &%Ammeter or &%Relay connected to it.  Abbreviated CT.")
+(termFormat EnglishWrittenLanguage CurrentTransformer "current transformer")
+
+(=>
+  (instance ?CT CurrentTransformer)
+  (exists (?K)
+    (and
+      (instance ?K PositiveRealNumber)
+      (lessThan ?K 1)
+      (forall (?IN ?OUT ?I)
+        (=>
+          (and
+            (instance ?IN ElectricTransmission)
+            (destination ?IN ?CT)
+            (instance ?OUT ElectricTransmission)
+            (origin ?OUT ?CT)
+            (causes ?IN ?OUT)
+            (measure ?IN
+              (MeasureFn ?I Ampere)))
+          (measure ?OUT
+            (MeasureFn
+              (MultiplicationFn ?K ?I) Ampere)))))))
+
+(=>
+  (instance ?CT CurrentTransformer)
+  (hasPurpose ?CT
+    (exists (?M ?OUT)
+      (and
+        (or
+          (instance ?M Ammeter)
+          (instance ?M Relay))
+        (connected ?M ?CT)
+        (instance ?OUT ElectricTransmission)
+        (origin ?OUT ?CT)
+        (path ?OUT ?M)))))
+
+(subclass DistributionTransformer ElectricalTransformer)
+(documentation DistributionTransformer EnglishWrittenLanguage "An
+&%ElectricalTransformer that is part of an &%ElectricalGrid and whose purpose
+is to deliver to a &%Building current at a lower voltage than it receives.")
+(termFormat EnglishWrittenLanguage DistributionTransformer "distribution transformer")
+(termFormat EnglishWrittenLanguage DistributionTransformer "pole-mounted transformer")
+(termFormat EnglishWrittenLanguage DistributionTransformer "padmount transformer")
+
+(=>
+  (instance ?DT DistributionTransformer)
+  (exists (?G)
+    (and
+      (instance ?G ElectricalGrid)
+      (systemPart ?DT ?G)
+      (hasPurpose ?DT
+        (exists (?IN ?OUT ?V1 ?V2 ?B)
+          (and
+            (instance ?IN ElectricTransmission)
+            (destination ?IN ?DT)
+            (measure ?IN
+              (MeasureFn ?V1 Volt))
+            (instance ?OUT ElectricTransmission)
+            (origin ?OUT ?DT)
+            (measure ?OUT
+              (MeasureFn ?V2 Volt))
+            (lessThan ?V2 ?V1)
+            (instance ?B Building)
+            (destination ?OUT ?B)))))))
+
+;; ---------------------------------------------------------------------------
+;; Cables and conductors
+;; ---------------------------------------------------------------------------
+
+(subclass CoaxialCable Cable)
+(documentation CoaxialCable EnglishWrittenLanguage "A &%Cable whose inner
+&%WireLine is covered by a part made of &%InsulatorSubstance, which is in turn
+covered by a conducting shield, and whose purpose is to carry
+&%ElectricalSignalling along the inner wire.  Also called coax.")
+(termFormat EnglishWrittenLanguage CoaxialCable "coaxial cable")
+(termFormat EnglishWrittenLanguage CoaxialCable "coax")
+
+(=>
+  (instance ?C CoaxialCable)
+  (exists (?IN ?INS ?SH ?S)
+    (and
+      (instance ?IN WireLine)
+      (part ?IN ?C)
+      (part ?INS ?C)
+      (subclass ?S InsulatorSubstance)
+      (material ?S ?INS)
+      (instance ?SH ElectricalConductor)
+      (part ?SH ?C)
+      (covers ?INS ?IN)
+      (covers ?SH ?INS)
+      (hasPurpose ?C
+        (exists (?SIG)
+          (and
+            (instance ?SIG ElectricalSignalling)
+            (path ?SIG ?IN)))))))
+
+(subclass TwistedPairCable Cable)
+(documentation TwistedPairCable EnglishWrittenLanguage "A &%Cable with two
+distinct &%WireLines, each covered with &%InsulatorSubstance, whose insulation
+touches, and whose purpose is to carry &%ElectricalSignalling along both.
+Also called an Ethernet cable.")
+(termFormat EnglishWrittenLanguage TwistedPairCable "twisted pair cable")
+(termFormat EnglishWrittenLanguage TwistedPairCable "twisted pair")
+(termFormat EnglishWrittenLanguage TwistedPairCable "Ethernet cable")
+
+(=>
+  (instance ?C TwistedPairCable)
+  (exists (?W1 ?W2 ?I1 ?I2 ?S)
+    (and
+      (instance ?W1 WireLine)
+      (instance ?W2 WireLine)
+      (part ?W1 ?C)
+      (part ?W2 ?C)
+      (not
+        (equal ?W1 ?W2))
+      (subclass ?S InsulatorSubstance)
+      (material ?S ?I1)
+      (material ?S ?I2)
+      (covers ?I1 ?W1)
+      (covers ?I2 ?W2)
+      (meetsSpatially ?I1 ?I2)
+      (hasPurpose ?C
+        (exists (?SIG)
+          (and
+            (instance ?SIG ElectricalSignalling)
+            (path ?SIG ?W1)
+            (path ?SIG ?W2)))))))
+
+(subclass FiberOpticCable Cable)
+(documentation FiberOpticCable EnglishWrittenLanguage "A &%Cable with an
+&%OpticalFiber covered by a sheath, whose purpose is &%Communication by light
+passing along the fiber.  Also called an optical cable.")
+(termFormat EnglishWrittenLanguage FiberOpticCable "fiber-optic cable")
+(termFormat EnglishWrittenLanguage FiberOpticCable "optical cable")
+
+(=>
+  (instance ?C FiberOpticCable)
+  (exists (?F ?SH)
+    (and
+      (instance ?F OpticalFiber)
+      (part ?F ?C)
+      (part ?SH ?C)
+      (covers ?SH ?F)
+      (hasPurpose ?C
+        (exists (?COM ?L)
+          (and
+            (instance ?COM Communication)
+            (instance ?L RadiatingLight)
+            (path ?L ?F)
+            (subProcess ?L ?COM)))))))
+
+(subclass PowerCable Cable)
+(documentation PowerCable EnglishWrittenLanguage "A &%Cable with a &%WireLine
+covered by &%InsulatorSubstance, whose purpose is to deliver to an
+&%ElectricDevice current that is not &%ElectricalSignalling.  Also called a
+power cord or electrical cable.")
+(termFormat EnglishWrittenLanguage PowerCable "power cable")
+(termFormat EnglishWrittenLanguage PowerCable "power cord")
+(termFormat EnglishWrittenLanguage PowerCable "electrical cable")
+
+(=>
+  (instance ?C PowerCable)
+  (exists (?W ?I ?S)
+    (and
+      (instance ?W WireLine)
+      (part ?W ?C)
+      (subclass ?S InsulatorSubstance)
+      (material ?S ?I)
+      (covers ?I ?W)
+      (hasPurpose ?C
+        (exists (?T ?D)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?W)
+            (instance ?D ElectricDevice)
+            (destination ?T ?D)
+            (not
+              (instance ?T ElectricalSignalling))))))))
+
+(subclass SubmarineCommunicationsCable Cable)
+(documentation SubmarineCommunicationsCable EnglishWrittenLanguage "A &%Cable
+located in a &%Sea or &%Ocean, with an &%OpticalFiber or a &%WireLine as a
+part, whose purpose is &%Communication between two different &%LandAreas
+along it.  Also called an undersea cable.")
+(termFormat EnglishWrittenLanguage SubmarineCommunicationsCable "submarine communications cable")
+(termFormat EnglishWrittenLanguage SubmarineCommunicationsCable "undersea cable")
+
+(=>
+  (instance ?C SubmarineCommunicationsCable)
+  (exists (?W ?X)
+    (and
+      (or
+        (instance ?W Ocean)
+        (instance ?W Sea))
+      (located ?C ?W)
+      (or
+        (instance ?X OpticalFiber)
+        (instance ?X WireLine))
+      (part ?X ?C)
+      (hasPurpose ?C
+        (exists (?COM ?L1 ?L2)
+          (and
+            (instance ?COM Communication)
+            (path ?COM ?X)
+            (instance ?L1 LandArea)
+            (instance ?L2 LandArea)
+            (not
+              (equal ?L1 ?L2))
+            (origin ?COM ?L1)
+            (destination ?COM ?L2)))))))
+
+;; ---------------------------------------------------------------------------
+;; The electrical grid
+;; ---------------------------------------------------------------------------
+
+(subclass ElectricalGrid PhysicalSystem)
+(documentation ElectricalGrid EnglishWrittenLanguage "A &%PhysicalSystem whose
+system parts include a &%PowerStation, an &%ElectricalSubstation and an
+&%OverheadPowerLine or &%PowerCable, and whose purpose is that current from
+the power station passes through the line and the substation to a &%Building. 
+Also called a power grid or mains.")
+(termFormat EnglishWrittenLanguage ElectricalGrid "electrical grid")
+(termFormat EnglishWrittenLanguage ElectricalGrid "power grid")
+(termFormat EnglishWrittenLanguage ElectricalGrid "mains")
+
+(=>
+  (instance ?G ElectricalGrid)
+  (exists (?PS ?SUB ?L)
+    (and
+      (instance ?PS PowerStation)
+      (systemPart ?PS ?G)
+      (instance ?SUB ElectricalSubstation)
+      (systemPart ?SUB ?G)
+      (or
+        (instance ?L OverheadPowerLine)
+        (instance ?L PowerCable))
+      (systemPart ?L ?G)
+      (hasPurpose ?G
+        (exists (?T ?B)
+          (and
+            (instance ?T ElectricTransmission)
+            (origin ?T ?PS)
+            (path ?T ?L)
+            (path ?T ?SUB)
+            (instance ?B Building)
+            (destination ?T ?B)))))))
+
+(subclass PowerStation IndustrialPlant)
+(documentation PowerStation EnglishWrittenLanguage "An &%IndustrialPlant that
+is a system part of an &%ElectricalGrid and has a &%Generator located in it,
+whose purpose is &%ElectricalPowerGeneration located there by that generator. 
+Also called a power plant or generating station.")
+(termFormat EnglishWrittenLanguage PowerStation "power station")
+(termFormat EnglishWrittenLanguage PowerStation "power plant")
+(termFormat EnglishWrittenLanguage PowerStation "generating station")
+
+(=>
+  (instance ?PS PowerStation)
+  (exists (?GEN ?G)
+    (and
+      (instance ?GEN Generator)
+      (located ?GEN ?PS)
+      (instance ?G ElectricalGrid)
+      (systemPart ?PS ?G)
+      (hasPurpose ?PS
+        (exists (?P)
+          (and
+            (instance ?P ElectricalPowerGeneration)
+            (instrument ?P ?GEN)
+            (eventLocated ?P ?PS)))))))
+
+(subclass ElectricalSubstation StationaryArtifact)
+(documentation ElectricalSubstation EnglishWrittenLanguage "A
+&%StationaryArtifact that is a system part of an &%ElectricalGrid, in which an
+&%ElectricalTransformer and &%Switchgear are located, and whose purpose is
+that current it receives at one voltage causes it to deliver current at a
+different voltage.  Also called a substation.")
+(termFormat EnglishWrittenLanguage ElectricalSubstation "electrical substation")
+(termFormat EnglishWrittenLanguage ElectricalSubstation "substation")
+
+(=>
+  (instance ?S ElectricalSubstation)
+  (exists (?TR ?SG ?G)
+    (and
+      (instance ?TR ElectricalTransformer)
+      (located ?TR ?S)
+      (instance ?SG Switchgear)
+      (located ?SG ?S)
+      (instance ?G ElectricalGrid)
+      (systemPart ?S ?G)
+      (hasPurpose ?S
+        (exists (?IN ?OUT ?V1 ?V2)
+          (and
+            (instance ?IN ElectricTransmission)
+            (destination ?IN ?S)
+            (measure ?IN
+              (MeasureFn ?V1 Volt))
+            (instance ?OUT ElectricTransmission)
+            (origin ?OUT ?S)
+            (measure ?OUT
+              (MeasureFn ?V2 Volt))
+            (not
+              (equal ?V1 ?V2))
+            (causes ?IN ?OUT)))))))
+
+(subclass OverheadPowerLine Cable)
+(documentation OverheadPowerLine EnglishWrittenLanguage "A &%Cable of bare
+&%WireLines (not covered with &%InsulatorSubstance), supported by a
+&%TransmissionTower or a &%UtilityPole, that is a system part of an
+&%ElectricalGrid and whose purpose is to carry current.  It is never a
+&%PowerCable.  Also called a power line or transmission line.")
+(termFormat EnglishWrittenLanguage OverheadPowerLine "overhead power line")
+(termFormat EnglishWrittenLanguage OverheadPowerLine "power line")
+(termFormat EnglishWrittenLanguage OverheadPowerLine "transmission line")
+(disjoint OverheadPowerLine PowerCable)
+
+(=>
+  (instance ?L OverheadPowerLine)
+  (exists (?W ?SUP ?G)
+    (and
+      (instance ?W WireLine)
+      (part ?W ?L)
+      (not
+        (exists (?I ?S)
+          (and
+            (subclass ?S InsulatorSubstance)
+            (material ?S ?I)
+            (covers ?I ?W))))
+      (or
+        (instance ?SUP TransmissionTower)
+        (instance ?SUP UtilityPole))
+      (supports ?SUP ?L)
+      (instance ?G ElectricalGrid)
+      (systemPart ?L ?G)
+      (hasPurpose ?L
+        (exists (?T)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?W)))))))
+
+(subclass TransmissionTower StationaryArtifact)
+(documentation TransmissionTower EnglishWrittenLanguage "A
+&%StationaryArtifact whose purpose is to support an &%OverheadPowerLine above
+the ground, the line being connected to the tower through an
+&%ElectricalInsulator.  It is never a &%UtilityPole.  Also called an
+electricity pylon.")
+(termFormat EnglishWrittenLanguage TransmissionTower "transmission tower")
+(termFormat EnglishWrittenLanguage TransmissionTower "electricity pylon")
+(termFormat EnglishWrittenLanguage TransmissionTower "pylon")
+(disjoint TransmissionTower UtilityPole)
+
+(=>
+  (instance ?T TransmissionTower)
+  (hasPurpose ?T
+    (exists (?L ?I ?G)
+      (and
+        (instance ?L OverheadPowerLine)
+        (instance ?I ElectricalInsulator)
+        (connected ?I ?T)
+        (connected ?L ?I)
+        (supports ?T ?L)
+        (instance ?G LandArea)
+        (orientation ?L ?G Above)))))
+
+(subclass UtilityPole StationaryArtifact)
+(documentation UtilityPole EnglishWrittenLanguage "A &%StationaryArtifact (a
+single upright pole) whose purpose is to support a &%WireLine above the
+ground.  Also called a telephone pole or telegraph pole.")
+(termFormat EnglishWrittenLanguage UtilityPole "utility pole")
+(termFormat EnglishWrittenLanguage UtilityPole "telephone pole")
+(termFormat EnglishWrittenLanguage UtilityPole "telegraph pole")
+
+(=>
+  (instance ?P UtilityPole)
+  (hasPurpose ?P
+    (exists (?W ?G)
+      (and
+        (instance ?W WireLine)
+        (supports ?P ?W)
+        (instance ?G LandArea)
+        (orientation ?W ?G Above)))))
+
+(subclass ElectricalInsulator EngineeringComponent)
+(documentation ElectricalInsulator EnglishWrittenLanguage "An
+&%EngineeringComponent made of an &%InsulatorSubstance and connected to an
+&%ElectricalConductor, whose purpose is that no current passes through it.  It
+differs from &%InsulatorSubstance, which is the material, not the object.")
+(termFormat EnglishWrittenLanguage ElectricalInsulator "electrical insulator")
+(termFormat EnglishWrittenLanguage ElectricalInsulator "insulator")
+
+(=>
+  (instance ?I ElectricalInsulator)
+  (exists (?S ?C)
+    (and
+      (subclass ?S InsulatorSubstance)
+      (material ?S ?I)
+      (instance ?C ElectricalConductor)
+      (connected ?I ?C)
+      (hasPurpose ?I
+        (not
+          (exists (?T)
+            (and
+              (instance ?T ElectricTransmission)
+              (path ?T ?I))))))))
+
+(subclass ThirdRail ElectricalConductor)
+(documentation ThirdRail EnglishWrittenLanguage "An &%ElectricalConductor that
+is part of an &%ElectrifiedRailway and whose purpose is to deliver current to
+an &%ElectrifiedRailwayCar through a contact shoe of the car that touches it. 
+Also called a conductor rail.")
+(termFormat EnglishWrittenLanguage ThirdRail "third rail")
+(termFormat EnglishWrittenLanguage ThirdRail "conductor rail")
+
+(=>
+  (instance ?R ThirdRail)
+  (exists (?RW)
+    (and
+      (instance ?RW ElectrifiedRailway)
+      (part ?R ?RW)
+      (hasPurpose ?R
+        (exists (?T ?CAR ?SHOE)
+          (and
+            (instance ?CAR ElectrifiedRailwayCar)
+            (part ?SHOE ?CAR)
+            (meetsSpatially ?SHOE ?R)
+            (instance ?T ElectricTransmission)
+            (path ?T ?R)
+            (path ?T ?SHOE)
+            (destination ?T ?CAR)))))))
+
+(subclass Pantograph ElectricalConductor)
+(documentation Pantograph EnglishWrittenLanguage "An &%ElectricalConductor on
+top of a &%Vehicle, with a &%Spring as a part, whose purpose is to touch a
+&%WireLine above it so that current passes from the wire through it to the
+vehicle.  It differs from the shoe that touches a &%ThirdRail.")
+(termFormat EnglishWrittenLanguage Pantograph "pantograph")
+
+(=>
+  (instance ?P Pantograph)
+  (exists (?V ?SP)
+    (and
+      (instance ?V Vehicle)
+      (part ?P ?V)
+      (orientation ?P ?V On)
+      (instance ?SP Spring)
+      (part ?SP ?P)
+      (hasPurpose ?P
+        (exists (?W ?T)
+          (and
+            (instance ?W WireLine)
+            (orientation ?W ?P Above)
+            (meetsSpatially ?P ?W)
+            (instance ?T ElectricTransmission)
+            (origin ?T ?W)
+            (path ?T ?P)
+            (destination ?T ?V)))))))
+
+;; ---------------------------------------------------------------------------
+;; Arcs, lamps and electric heating
+;; ---------------------------------------------------------------------------
+
+(subclass ElectricArc Spark)
+(documentation ElectricArc EnglishWrittenLanguage "A &%Spark between two
+distinct &%ElectricalConductors, caused by a &%PowerSource that keeps
+supplying current throughout it, which causes light and heating.  Sustained
+supply distinguishes it from a momentary &%Spark.  Also called an arc.")
+(termFormat EnglishWrittenLanguage ElectricArc "electric arc")
+(termFormat EnglishWrittenLanguage ElectricArc "arc")
+
+(=>
+  (instance ?A ElectricArc)
+  (exists (?E1 ?E2 ?PS ?L ?H)
+    (and
+      (instance ?E1 ElectricalConductor)
+      (instance ?E2 ElectricalConductor)
+      (not
+        (equal ?E1 ?E2))
+      (origin ?A ?E1)
+      (destination ?A ?E2)
+      (instance ?PS PowerSource)
+      (instrument ?A ?PS)
+      (instance ?L RadiatingLight)
+      (instance ?H Heating)
+      (causes ?A ?L)
+      (causes ?A ?H)
+      (forall (?T)
+        (=>
+          (and
+            (during ?T
+              (WhenFn ?A))
+            (instance ?T TimeInterval))
+          (holdsDuring ?T
+            (exists (?TR)
+              (and
+                (instance ?TR ElectricTransmission)
+                (origin ?TR ?PS)
+                (destination ?TR ?E1)))))))))
+
+(subclass ArcLamp LightFixture)
+(subclass ArcLamp ElectricDevice)
+(documentation ArcLamp EnglishWrittenLanguage "A &%LightFixture and
+&%ElectricDevice with two distinct &%ElectricalConductors as parts, whose
+purpose is that an &%ElectricArc between them causes visible light.")
+(termFormat EnglishWrittenLanguage ArcLamp "arc lamp")
+(termFormat EnglishWrittenLanguage ArcLamp "arc light")
+
+(=>
+  (instance ?L ArcLamp)
+  (exists (?E1 ?E2)
+    (and
+      (instance ?E1 ElectricalConductor)
+      (instance ?E2 ElectricalConductor)
+      (part ?E1 ?L)
+      (part ?E2 ?L)
+      (not
+        (equal ?E1 ?E2))
+      (hasPurpose ?L
+        (exists (?A ?R)
+          (and
+            (instance ?A ElectricArc)
+            (origin ?A ?E1)
+            (destination ?A ?E2)
+            (instance ?R RadiatingVisibleLight)
+            (causes ?A ?R)))))))
+
+(subclass MercuryVaporLamp ArcLamp)
+(documentation MercuryVaporLamp EnglishWrittenLanguage "An &%ArcLamp with a
+part that contains &%Mercury gas, whose purpose is that an &%ElectricArc in
+the mercury causes ultraviolet radiation (and light).")
+(termFormat EnglishWrittenLanguage MercuryVaporLamp "mercury-vapor lamp")
+
+(=>
+  (instance ?L MercuryVaporLamp)
+  (exists (?T ?HG)
+    (and
+      (part ?T ?L)
+      (instance ?HG Mercury)
+      (attribute ?HG Gas)
+      (contains ?T ?HG)
+      (hasPurpose ?L
+        (exists (?A ?UV)
+          (and
+            (instance ?A ElectricArc)
+            (eventLocated ?A ?HG)
+            (instance ?UV RadiatingUltraviolet)
+            (causes ?A ?UV)))))))
+
+(subclass NeonLamp LightFixture)
+(subclass NeonLamp ElectricDevice)
+(documentation NeonLamp EnglishWrittenLanguage "A &%LightFixture and
+&%ElectricDevice with a &%Glass tube containing &%Neon gas and two distinct
+&%ElectricalConductors as parts, whose purpose is that a current through the
+gas between them, which is not an &%ElectricArc, makes the gas emit visible
+light.  It is never an &%ArcLamp.  Also called a neon tube or neon sign.")
+(termFormat EnglishWrittenLanguage NeonLamp "neon lamp")
+(termFormat EnglishWrittenLanguage NeonLamp "neon tube")
+(termFormat EnglishWrittenLanguage NeonLamp "neon sign")
+(disjoint NeonLamp ArcLamp)
+
+(=>
+  (instance ?L NeonLamp)
+  (exists (?T ?G ?E1 ?E2)
+    (and
+      (part ?T ?L)
+      (material Glass ?T)
+      (instance ?G Neon)
+      (attribute ?G Gas)
+      (contains ?T ?G)
+      (instance ?E1 ElectricalConductor)
+      (instance ?E2 ElectricalConductor)
+      (part ?E1 ?L)
+      (part ?E2 ?L)
+      (not
+        (equal ?E1 ?E2))
+      (hasPurpose ?L
+        (exists (?D ?R)
+          (and
+            (instance ?D ElectricTransmission)
+            (origin ?D ?E1)
+            (destination ?D ?E2)
+            (path ?D ?G)
+            (not
+              (instance ?D ElectricArc))
+            (instance ?R RadiatingVisibleLight)
+            (origin ?R ?G)
+            (causes ?D ?R)))))))
+
+(subclass CompactFluorescentLamp FluorescentLightBulb)
+(documentation CompactFluorescentLamp EnglishWrittenLanguage "A
+&%FluorescentLightBulb with an &%ElectricalCircuit (its ballast) as a part,
+which can be connected to any &%ElectricLightFixture to which an
+&%IncandescentLightBulb is connected.  Abbreviated CFL.")
+(termFormat EnglishWrittenLanguage CompactFluorescentLamp "compact fluorescent lamp")
+(termFormat EnglishWrittenLanguage CompactFluorescentLamp "CFL")
+
+(=>
+  (instance ?C CompactFluorescentLamp)
+  (exists (?B)
+    (and
+      (instance ?B ElectricalCircuit)
+      (part ?B ?C)
+      (forall (?F ?I)
+        (=>
+          (and
+            (instance ?F ElectricLightFixture)
+            (instance ?I IncandescentLightBulb)
+            (connected ?I ?F))
+          (modalAttribute
+            (connected ?C ?F)
+            Possibility))))))
+
+(subclass ArcFurnace HeatingDevice)
+(subclass ArcFurnace ElectricDevice)
+(documentation ArcFurnace EnglishWrittenLanguage "A &%HeatingDevice and
+&%ElectricDevice with an electrode made of &%Carbon, whose purpose is that an
+&%ElectricArc from the electrode to an object made of &%Metal causes the metal
+to melt.  Also called an electric arc furnace.")
+(termFormat EnglishWrittenLanguage ArcFurnace "arc furnace")
+(termFormat EnglishWrittenLanguage ArcFurnace "electric arc furnace")
+
+(=>
+  (instance ?F ArcFurnace)
+  (exists (?E)
+    (and
+      (part ?E ?F)
+      (material Carbon ?E)
+      (hasPurpose ?F
+        (exists (?A ?M ?MELT)
+          (and
+            (instance ?A ElectricArc)
+            (origin ?A ?E)
+            (instance ?M Object)
+            (material Metal ?M)
+            (destination ?A ?M)
+            (instance ?MELT Melting)
+            (patient ?MELT ?M)
+            (causes ?A ?MELT)))))))
+
+(subclass ArcWelder ElectricDevice)
+(documentation ArcWelder EnglishWrittenLanguage "An &%ElectricDevice with an
+electrode (&%ElectricalConductor) as a part, whose purpose is that an
+&%ElectricArc from the electrode causes two distinct pieces of &%Metal to
+melt, which causes them to be attached to each other.  Also called a welding
+machine.")
+(termFormat EnglishWrittenLanguage ArcWelder "arc welder")
+(termFormat EnglishWrittenLanguage ArcWelder "welding machine")
+
+(=>
+  (instance ?W ArcWelder)
+  (exists (?E)
+    (and
+      (instance ?E ElectricalConductor)
+      (part ?E ?W)
+      (hasPurpose ?W
+        (exists (?A ?P1 ?P2 ?MELT ?J)
+          (and
+            (material Metal ?P1)
+            (material Metal ?P2)
+            (not
+              (equal ?P1 ?P2))
+            (instance ?A ElectricArc)
+            (origin ?A ?E)
+            (destination ?A ?P1)
+            (instance ?MELT Melting)
+            (patient ?MELT ?P1)
+            (patient ?MELT ?P2)
+            (causes ?A ?MELT)
+            (instance ?J Attaching)
+            (patient ?J ?P1)
+            (patient ?J ?P2)
+            (causes ?MELT ?J)))))))
+
+(subclass InductionCooker Stove)
+(subclass InductionCooker ElectricDevice)
+(documentation InductionCooker EnglishWrittenLanguage "A &%Stove and
+&%ElectricDevice with a &%WireCoil as a part, whose purpose is that current in
+the coil causes &%Magnetism, which causes current in a &%Container of &%Iron
+or &%Steel on the cooker, which causes the container to be heated.  Also
+called an induction hob or cooktop.")
+(termFormat EnglishWrittenLanguage InductionCooker "induction cooker")
+(termFormat EnglishWrittenLanguage InductionCooker "induction hob")
+(termFormat EnglishWrittenLanguage InductionCooker "induction cooktop")
+
+(=>
+  (instance ?IC InductionCooker)
+  (exists (?C)
+    (and
+      (instance ?C WireCoil)
+      (part ?C ?IC)
+      (hasPurpose ?IC
+        (exists (?T ?MAG ?V ?I ?H)
+          (and
+            (instance ?T ElectricTransmission)
+            (path ?T ?C)
+            (instance ?MAG Magnetism)
+            (causes ?T ?MAG)
+            (instance ?V Container)
+            (or
+              (material Iron ?V)
+              (material Steel ?V))
+            (orientation ?V ?IC On)
+            (instance ?I ElectricTransmission)
+            (path ?I ?V)
+            (causes ?MAG ?I)
+            (instance ?H Heating)
+            (patient ?H ?V)
+            (causes ?I ?H)))))))
+
+;; ---------------------------------------------------------------------------
+;; Radio
+;; ---------------------------------------------------------------------------
+
+(subclass DipoleAntenna Antenna)
+(documentation DipoleAntenna EnglishWrittenLanguage "An &%Antenna with two
+distinct &%ElectricalConductors (rods or wires) that are not connected to each
+other but are both connected to a &%Cable.  Also called a dipole.")
+(termFormat EnglishWrittenLanguage DipoleAntenna "dipole antenna")
+(termFormat EnglishWrittenLanguage DipoleAntenna "dipole")
+
+(=>
+  (instance ?D DipoleAntenna)
+  (exists (?R1 ?R2 ?F)
+    (and
+      (instance ?R1 ElectricalConductor)
+      (instance ?R2 ElectricalConductor)
+      (part ?R1 ?D)
+      (part ?R2 ?D)
+      (not
+        (equal ?R1 ?R2))
+      (not
+        (connected ?R1 ?R2))
+      (instance ?F Cable)
+      (connected ?F ?R1)
+      (connected ?F ?R2))))
+
+(subclass YagiAntenna Antenna)
+(documentation YagiAntenna EnglishWrittenLanguage "An &%Antenna with a
+&%DipoleAntenna and two other &%ElectricalConductors (rods) as parts, which
+are not part of or connected to the dipole, and whose purpose is to emit
+&%RadioEmission in a particular direction.  Also called a Yagi-Uda antenna.")
+(termFormat EnglishWrittenLanguage YagiAntenna "Yagi antenna")
+(termFormat EnglishWrittenLanguage YagiAntenna "Yagi-Uda antenna")
+
+(=>
+  (instance ?Y YagiAntenna)
+  (exists (?D ?R1 ?R2)
+    (and
+      (instance ?D DipoleAntenna)
+      (part ?D ?Y)
+      (instance ?R1 ElectricalConductor)
+      (instance ?R2 ElectricalConductor)
+      (part ?R1 ?Y)
+      (part ?R2 ?Y)
+      (not
+        (equal ?R1 ?R2))
+      (not
+        (part ?R1 ?D))
+      (not
+        (part ?R2 ?D))
+      (not
+        (connected ?R1 ?D))
+      (not
+        (connected ?R2 ?D))
+      (hasPurpose ?Y
+        (exists (?E ?DIR)
+          (and
+            (instance ?E RadioEmission)
+            (origin ?E ?Y)
+            (instance ?DIR DirectionalAttribute)
+            (direction ?E ?DIR)))))))
+
+(subclass RadioTransmitter CommunicationDevice)
+(subclass RadioTransmitter ElectricDevice)
+(documentation RadioTransmitter EnglishWrittenLanguage "A
+&%CommunicationDevice and &%ElectricDevice with an &%ElectronicOscillator as a
+part, whose purpose is to deliver current to an &%Antenna connected to it,
+causing the antenna to emit a &%RadioEmission that contains information.  It
+is the counterpart of a &%RadioReceiver.")
+(termFormat EnglishWrittenLanguage RadioTransmitter "radio transmitter")
+(termFormat EnglishWrittenLanguage RadioTransmitter "transmitter")
+
+(=>
+  (instance ?T RadioTransmitter)
+  (hasPurpose ?T
+    (exists (?O ?A ?C ?R ?INFO)
+      (and
+        (instance ?O ElectronicOscillator)
+        (part ?O ?T)
+        (instance ?A Antenna)
+        (connected ?A ?T)
+        (instance ?C ElectricTransmission)
+        (origin ?C ?T)
+        (destination ?C ?A)
+        (instance ?R RadioEmission)
+        (origin ?R ?A)
+        (causes ?C ?R)
+        (instance ?INFO Proposition)
+        (containsInformation ?R ?INFO)))))
+
+;; ---------------------------------------------------------------------------
+;; Other electrical artifacts
+;; ---------------------------------------------------------------------------
+
+(subclass PermanentMagnet Magnet)
+(documentation PermanentMagnet EnglishWrittenLanguage "A &%Magnet whose
+&%Magnetism is never caused by a current through it.  It is never an
+&%Electromagnet.")
+(termFormat EnglishWrittenLanguage PermanentMagnet "permanent magnet")
+(disjoint PermanentMagnet Electromagnet)
+
+(=>
+  (and
+    (instance ?M PermanentMagnet)
+    (instance ?MAG Magnetism)
+    (instrument ?MAG ?M))
+  (not
+    (exists (?T)
+      (and
+        (instance ?T ElectricTransmission)
+        (path ?T ?M)
+        (causes ?T ?MAG)))))
+
+(subclass HeatSink Device)
+(documentation HeatSink EnglishWrittenLanguage "A &%Device made of &%Metal,
+connected to an &%ElectricalComponent, whose purpose is to be the &%instrument
+of &%Cooling that component.")
+(termFormat EnglishWrittenLanguage HeatSink "heat sink")
+(termFormat EnglishWrittenLanguage HeatSink "heatsink")
+
+(=>
+  (instance ?H HeatSink)
+  (exists (?C)
+    (and
+      (material Metal ?H)
+      (instance ?C ElectricalComponent)
+      (connected ?H ?C)
+      (hasPurpose ?H
+        (exists (?COOL)
+          (and
+            (instance ?COOL Cooling)
+            (patient ?COOL ?C)
+            (instrument ?COOL ?H)))))))
+
+(subclass ElectronMicroscope Microscope)
+(subclass ElectronMicroscope ElectricDevice)
+(documentation ElectronMicroscope EnglishWrittenLanguage "A &%Microscope and
+&%ElectricDevice whose purpose is to direct a beam of &%Electrons at an
+object, resulting in an &%Image that represents the object.  It is never an
+&%OpticalDevice, and so never an &%OpticalMicroscope.")
+(termFormat EnglishWrittenLanguage ElectronMicroscope "electron microscope")
+(disjoint ElectronMicroscope OpticalDevice)
+
+(=>
+  (instance ?M ElectronMicroscope)
+  (hasPurpose ?M
+    (exists (?B ?E ?S ?IM)
+      (and
+        (instance ?B Radiating)
+        (origin ?B ?M)
+        (instance ?E Electron)
+        (patient ?B ?E)
+        (instance ?S Object)
+        (destination ?B ?S)
+        (instance ?IM Image)
+        (result ?B ?IM)
+        (represents ?IM ?S)))))
+
+(subclass Electrocardiograph MedicalDevice)
+(subclass Electrocardiograph ElectricalMeter)
+(documentation Electrocardiograph EnglishWrittenLanguage "A &%MedicalDevice
+and &%ElectricalMeter whose purpose is to be the &%instrument of
+&%Electrocardiography, which measures current coming from a &%Heart and
+results in an &%Electrocardiogram.  Abbreviated ECG or EKG.")
+(termFormat EnglishWrittenLanguage Electrocardiograph "electrocardiograph")
+(termFormat EnglishWrittenLanguage Electrocardiograph "ECG machine")
+
+(=>
+  (instance ?E Electrocardiograph)
+  (hasPurpose ?E
+    (exists (?P ?H ?T ?R)
+      (and
+        (instance ?P Electrocardiography)
+        (instrument ?P ?E)
+        (instance ?H Heart)
+        (instance ?T ElectricTransmission)
+        (origin ?T ?H)
+        (patient ?P ?T)
+        (instance ?R Electrocardiogram)
+        (result ?P ?R)))))
+
+(subclass Trolleybus Bus)
+(subclass Trolleybus ElectricDevice)
+(documentation Trolleybus EnglishWrittenLanguage "A &%Bus with a
+&%TractionMotor and two distinct poles as parts, whose purpose is that current
+from two distinct &%WireLines above it passes through the poles, which touch
+them, to the motor.  Also called a trolley coach.")
+(termFormat EnglishWrittenLanguage Trolleybus "trolleybus")
+(termFormat EnglishWrittenLanguage Trolleybus "trolley coach")
+
+(=>
+  (instance ?B Trolleybus)
+  (exists (?M ?P1 ?P2)
+    (and
+      (instance ?M TractionMotor)
+      (part ?M ?B)
+      (part ?P1 ?B)
+      (part ?P2 ?B)
+      (not
+        (equal ?P1 ?P2))
+      (hasPurpose ?B
+        (exists (?W1 ?W2 ?T)
+          (and
+            (instance ?W1 WireLine)
+            (instance ?W2 WireLine)
+            (not
+              (equal ?W1 ?W2))
+            (orientation ?W1 ?B Above)
+            (meetsSpatially ?P1 ?W1)
+            (meetsSpatially ?P2 ?W2)
+            (instance ?T ElectricTransmission)
+            (path ?T ?P1)
+            (path ?T ?P2)
+            (destination ?T ?M)))))))
+
+(subclass TractionBattery RechargeableBattery)
+(documentation TractionBattery EnglishWrittenLanguage "A &%RechargeableBattery
+that is part of a &%Vehicle that also has a &%TractionMotor as a part, and
+whose purpose is to deliver current to that motor.")
+(termFormat EnglishWrittenLanguage TractionBattery "traction battery")
+(termFormat EnglishWrittenLanguage TractionBattery "electric vehicle battery")
+
+(=>
+  (instance ?B TractionBattery)
+  (exists (?V ?M)
+    (and
+      (instance ?V Vehicle)
+      (part ?B ?V)
+      (instance ?M TractionMotor)
+      (part ?M ?V)
+      (hasPurpose ?B
+        (exists (?T)
+          (and
+            (instance ?T ElectricTransmission)
+            (origin ?T ?B)
+            (destination ?T ?M)))))))
+
