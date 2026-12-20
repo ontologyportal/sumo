@@ -406,11 +406,97 @@ Abbreviated DAC.")
 ;; Semiconductor devices
 ;; ---------------------------------------------------------------------------
 
+(instance forwardVoltageDrop BinaryPredicate)
+(instance forwardVoltageDrop SingleValuedRelation)
+(domain forwardVoltageDrop 1 Diode)
+(domain forwardVoltageDrop 2 PhysicalQuantity)
+(documentation forwardVoltageDrop EnglishWrittenLanguage "(&%forwardVoltageDrop
+?DIODE ?QUANT) means that ?QUANT, a quantity in &%Volts, is approximately the
+voltage across the &%Diode ?DIODE whenever it conducts current in its
+forward direction, i.e. into the diode through its &%Anode.")
+(format EnglishWrittenLanguage forwardVoltageDrop "%2 is %n the forward voltage drop of %1")
+(termFormat EnglishWrittenLanguage forwardVoltageDrop "forward voltage drop")
+
+(=>
+  (forwardVoltageDrop ?D ?Q)
+  (exists (?N)
+    (equal ?Q
+      (MeasureFn ?N Volt))))
+
+(=>
+  (and
+    (forwardVoltageDrop ?D
+      (MeasureFn ?V Volt))
+    (instance ?T ElectricTransmission)
+    (path ?T ?D)
+    (instance ?A Anode)
+    (part ?A ?D)
+    (path ?T ?A))
+  (exists (?V2)
+    (and
+      (holdsDuring
+        (WhenFn ?T)
+        (measure ?D
+          (MeasureFn ?V2 Volt)))
+      (approximateValue ?V2 ?V))))
+
+(instance reverseRecoveryTime BinaryPredicate)
+(instance reverseRecoveryTime SingleValuedRelation)
+(domain reverseRecoveryTime 1 Diode)
+(domain reverseRecoveryTime 2 PhysicalQuantity)
+(documentation reverseRecoveryTime EnglishWrittenLanguage "(&%reverseRecoveryTime
+?DIODE ?TIME) means that, whenever a current through the &%Diode ?DIODE in
+its forward direction stops, any current through it in the reverse direction
+(out of the diode through its &%Anode) that immediately follows lasts no
+longer than ?TIME.  The shorter this time, the faster the diode can be
+switched.")
+(format EnglishWrittenLanguage reverseRecoveryTime "%2 is %n the reverse recovery time of %1")
+(termFormat EnglishWrittenLanguage reverseRecoveryTime "reverse recovery time")
+
+(=>
+  (reverseRecoveryTime ?D ?Q)
+  (instance ?Q TimeDuration))
+
+(=>
+  (and
+    (reverseRecoveryTime ?D ?MAX)
+    (instance ?A Anode)
+    (part ?A ?D)
+    (instance ?F ElectricTransmission)
+    (path ?F ?D)
+    (path ?F ?A)
+    (destination ?F ?D)
+    (instance ?R ElectricTransmission)
+    (path ?R ?A)
+    (origin ?R ?D)
+    (meetsTemporally
+      (WhenFn ?F)
+      (WhenFn ?R))
+    (duration
+      (WhenFn ?R) ?DUR))
+  (greaterThanOrEqualTo ?MAX ?DUR))
+
 (subclass SchottkyDiode Diode)
 (documentation SchottkyDiode EnglishWrittenLanguage "A &%Diode whose junction
 is formed where a part made of &%Metal meets a part made of
-&%SemiconductorSubstance, rather than between two kinds of semiconductor.")
+&%SemiconductorSubstance, rather than between two kinds of semiconductor.
+This gives it a low &%forwardVoltageDrop, less than 0.5 &%Volt, and fast
+switching, a &%reverseRecoveryTime of less than 10 nanoseconds
+(0.00000001 seconds).  It is
+therefore typically a part of a &%SwitchedModePowerSupply.")
 (termFormat EnglishWrittenLanguage SchottkyDiode "Schottky diode")
+(typicalPart SchottkyDiode SwitchedModePowerSupply)
+
+(=>
+  (instance ?D SchottkyDiode)
+  (exists (?V ?N)
+    (and
+      (forwardVoltageDrop ?D
+        (MeasureFn ?V Volt))
+      (lessThan ?V 0.5)
+      (reverseRecoveryTime ?D
+        (MeasureFn ?N SecondDuration))
+      (lessThan ?N 0.00000001))))
 
 (=>
   (instance ?D SchottkyDiode)
