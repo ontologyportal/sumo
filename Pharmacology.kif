@@ -1,0 +1,3490 @@
+;; ===========================================================================
+;; Pharmacology.kif
+;;
+;; An ontology of medicines, their biochemistry and their interactions that
+;; extends SUMO.  It covers the organic chemistry needed to describe drug
+;; molecules in general terms (functional groups and the compound classes
+;; they define, and the reactions that make and break them), the common
+;; biochemical pathways of the human body (glycolysis, the citric acid or
+;; Krebs cycle, oxidative phosphorylation, fermentation, gluconeogenesis,
+;; glycogen metabolism, beta oxidation, the urea cycle, the pentose phosphate
+;; pathway, cholesterol and prostaglandin synthesis, ethanol oxidation and the
+;; vitamin K cycle), the enzymes that catalyze them, pharmacokinetics (drug
+;; absorption, distribution, metabolism and excretion), drug label content,
+;; and drug-drug interactions.
+;;
+;; Sources:
+;;   openFDA drug label API, https://open.fda.gov/apis/drug/label/ : label
+;;     sections (boxed_warning, indications_and_usage, contraindications,
+;;     drug_interactions, mechanism_of_action, adverse_reactions, route) and
+;;     the label text of warfarin and simvastatin (CYP2C9 and CYP3A4
+;;     interactions, the bleeding boxed warning, myopathy and
+;;     rhabdomyolysis).
+;;   DDInter, https://ddinter.scbdd.com/explanation/ : interaction severity
+;;     levels (Major, Moderate, Minor, Unknown) and mechanism categories
+;;     (absorption, distribution, metabolism, excretion, synergy,
+;;     antagonism).
+;;
+;; Terms that SUMO already defines (Medicine, Enzyme, Protein, Metabolism,
+;; CatabolicProcess, AnabolicProcess, Oxidation, ChemicalReduction,
+;; AtomicGroup, OrganicCompound, Alcohol, Hydrocarbon, ChemicalAcid,
+;; ChemicalBase, Sugar, Steroid, Cholesterol, AdenosineTriphosphate, Urea,
+;; Mitochondrion, Cytoplasm, Liver, Kidney, Muscle, NSAID, Aspirin, Ibuprofen,
+;; Warfarin, Anticoagulant, Morphine, Fentanyl, Clarithromycin, SSRIDrug,
+;; Benzodiazepine, Ethanol, Insulin, VitaminK, ProtonPumpInhibitor, Clotting,
+;; Bleeding, Diuretic, catalyst, reactant, medicine, inhibits ...) are reused,
+;; not redefined.
+;;
+;; DISCLAIMER: This information is provided for general educational and
+;; informational purposes only and does not constitute medical advice,
+;; diagnosis, or treatment. It is not a substitute for professional clinical
+;; judgment or an evaluation by a qualified healthcare provider who knows
+;; your medical history. Always seek the advice of a physician or other
+;; qualified health professional with any questions about a medical
+;; condition, and never disregard or delay seeking professional care because
+;; of something you have read here.
+;;
+;; Access to and use of these products is governed by the GNU General Public
+;; License <http://www.gnu.org/copyleft/gpl.html>.  By using these products,
+;; you agree to be bound by the terms of the GPL.
+;;
+;; Author: Adam Pease
+;;
+;; We ask that people using or referencing this work cite our primary paper
+;; and book:
+;;
+;; Niles, I., and Pease, A.  2001.  Towards a Standard Upper Ontology.  In
+;; Proceedings of the 2nd International Conference on Formal Ontology in
+;; Information Systems (FOIS-2001), Chris Welty and Barry Smith, eds,
+;; Ogunquit, Maine, October 17-19, 2001.  See also http://www.ontologyportal.org
+;;
+;; Pease, A., (2011). Ontology: A Practical Guide. Articulate Software Press,
+;; Angwin, CA. ISBN 978-1-889455-10-5.
+;;
+;; Conventions used in this file:
+;;   Chemical and drug terms are classes of Substance.  Relations between
+;;   them (metabolizedBy, enzymeInhibitor, adverseEffect, interactionType,
+;;   ...) relate classes, and each has an axiom saying what it implies for
+;;   instances.  A class-level relation states what can happen (that some
+;;   instance of it has occurred), not that it happens on every occasion:
+;;   dose, genetics and the patient's condition decide that.
+;;   Several general rules are also stated in a composed "snapshot" form so
+;;   that a first-order prover can reach the conclusion in one step.
+;;
+;; Written with the help of a Frontier model LLM.
+;; ===========================================================================
+
+;; ---------------------------------------------------------------------------
+;; 1. Organic chemistry: functional groups
+;; ---------------------------------------------------------------------------
+
+(subclass FunctionalGroup AtomicGroup)
+(documentation FunctionalGroup EnglishWrittenLanguage "An &%AtomicGroup within a
+&%Molecule of an &%OrganicCompound that gives the compound its characteristic
+chemical reactions.  Compounds that share a &%FunctionalGroup react in similar
+ways, which is why organic and drug chemistry is organized by functional
+group.  Every &%FunctionalGroup is part of some &%OrganicCompound, and
+(&%partTypeOf ?GROUP ?COMPOUND) states that every instance of a compound
+class has a group of class ?GROUP.")
+(termFormat EnglishWrittenLanguage FunctionalGroup "functional group")
+
+;; Every functional group is part of an organic compound (partTypes), and
+;; each class of compound defined by a functional group has one in every
+;; instance (partTypeOf, Mid-level-ontology.kif).
+(partTypes FunctionalGroup OrganicCompound)
+
+(subclass HydroxylGroup FunctionalGroup)
+(documentation HydroxylGroup EnglishWrittenLanguage "A &%FunctionalGroup made of
+one &%Oxygen atom bonded to one &%Hydrogen atom (-OH).  It is the group that
+defines an &%Alcohol, and it makes molecules more soluble in water.")
+(termFormat EnglishWrittenLanguage HydroxylGroup "hydroxyl group")
+(termFormat EnglishWrittenLanguage HydroxylGroup "hydroxy group")
+
+(=>
+  (instance ?G HydroxylGroup)
+  (exists (?O ?H)
+    (and
+      (instance ?O Oxygen)
+      (instance ?H Hydrogen)
+      (part ?O ?G)
+      (part ?H ?G))))
+
+(subclass CarbonylGroup FunctionalGroup)
+(documentation CarbonylGroup EnglishWrittenLanguage "A &%FunctionalGroup made of a
+&%Carbon atom double-bonded to an &%Oxygen atom (C=O).  It is the group that
+defines an &%Aldehyde and a &%Ketone, and it is part of a &%CarboxylGroup, an
+&%EsterGroup and an &%AmideGroup.")
+(termFormat EnglishWrittenLanguage CarbonylGroup "carbonyl group")
+
+(=>
+  (instance ?G CarbonylGroup)
+  (exists (?C ?O)
+    (and
+      (instance ?C Carbon)
+      (instance ?O Oxygen)
+      (part ?C ?G)
+      (part ?O ?G))))
+
+(subclass CarboxylGroup FunctionalGroup)
+(documentation CarboxylGroup EnglishWrittenLanguage "A &%FunctionalGroup (-COOH)
+made of a &%CarbonylGroup and a &%HydroxylGroup on the same &%Carbon atom.  It
+gives up a &%Proton in water, so it is the group that defines a
+&%CarboxylicAcid.")
+(termFormat EnglishWrittenLanguage CarboxylGroup "carboxyl group")
+
+(=>
+  (instance ?G CarboxylGroup)
+  (exists (?C ?H)
+    (and
+      (instance ?C CarbonylGroup)
+      (instance ?H HydroxylGroup)
+      (part ?C ?G)
+      (part ?H ?G))))
+
+(subclass AminoGroup FunctionalGroup)
+(documentation AminoGroup EnglishWrittenLanguage "A &%FunctionalGroup made of a
+&%Nitrogen atom bonded to hydrogen or carbon atoms (-NH2, -NHR, -NR2).  It
+accepts a &%Proton in water, so it is the group that defines an &%Amine, and
+it is part of every &%AminoAcid.")
+(termFormat EnglishWrittenLanguage AminoGroup "amino group")
+
+(=>
+  (instance ?G AminoGroup)
+  (exists (?N)
+    (and
+      (instance ?N Nitrogen)
+      (part ?N ?G))))
+
+(subclass PhosphateGroup FunctionalGroup)
+(documentation PhosphateGroup EnglishWrittenLanguage "A &%FunctionalGroup made of
+a &%Phosphorus atom bonded to four &%Oxygen atoms (-OPO3).  Adding or removing
+it (&%Phosphorylation and &%Dephosphorylation) is how cells store energy in
+&%AdenosineTriphosphate and switch &%Enzymes on and off.")
+(termFormat EnglishWrittenLanguage PhosphateGroup "phosphate group")
+(termFormat EnglishWrittenLanguage PhosphateGroup "phosphoryl group")
+
+(=>
+  (instance ?G PhosphateGroup)
+  (exists (?P ?O)
+    (and
+      (instance ?P Phosphorus)
+      (instance ?O Oxygen)
+      (part ?P ?G)
+      (part ?O ?G))))
+
+(subclass SulfhydrylGroup FunctionalGroup)
+(documentation SulfhydrylGroup EnglishWrittenLanguage "A &%FunctionalGroup made of
+a sulfur atom bonded to a &%Hydrogen atom (-SH), also called a thiol group.
+It is the reactive part of &%CoenzymeA.")
+(termFormat EnglishWrittenLanguage SulfhydrylGroup "sulfhydryl group")
+(termFormat EnglishWrittenLanguage SulfhydrylGroup "thiol group")
+
+(=>
+  (instance ?G SulfhydrylGroup)
+  (exists (?H)
+    (and
+      (instance ?H Hydrogen)
+      (part ?H ?G))))
+
+(subclass EsterGroup FunctionalGroup)
+(documentation EsterGroup EnglishWrittenLanguage "A &%FunctionalGroup (-COO-) in
+which the &%HydroxylGroup of a &%CarboxylGroup has been replaced by an oxygen
+bonded to another carbon chain.  It is formed by &%Esterification and broken
+by &%Hydrolysis, and it is the group that defines an &%Ester.")
+(termFormat EnglishWrittenLanguage EsterGroup "ester group")
+
+(=>
+  (instance ?G EsterGroup)
+  (exists (?C)
+    (and
+      (instance ?C CarbonylGroup)
+      (part ?C ?G))))
+
+(subclass AmideGroup FunctionalGroup)
+(documentation AmideGroup EnglishWrittenLanguage "A &%FunctionalGroup (-CONH-) in
+which a &%CarbonylGroup is bonded to a &%Nitrogen atom.  The peptide bonds
+that join the &%AminoAcids of a &%Protein are amide groups.")
+(termFormat EnglishWrittenLanguage AmideGroup "amide group")
+(termFormat EnglishWrittenLanguage AmideGroup "peptide bond")
+
+(=>
+  (instance ?G AmideGroup)
+  (exists (?C ?N)
+    (and
+      (instance ?C CarbonylGroup)
+      (instance ?N Nitrogen)
+      (part ?C ?G)
+      (part ?N ?G))))
+
+(subclass AromaticRing FunctionalGroup)
+(documentation AromaticRing EnglishWrittenLanguage "A flat ring of &%Carbon atoms
+(sometimes with nitrogen, oxygen or sulfur) whose electrons are shared around
+the whole ring, as in &%Benzene.  The ring is very stable, and most drug
+molecules contain at least one.")
+(termFormat EnglishWrittenLanguage AromaticRing "aromatic ring")
+(termFormat EnglishWrittenLanguage AromaticRing "benzene ring")
+
+(=>
+  (instance ?G AromaticRing)
+  (exists (?C)
+    (and
+      (instance ?C Carbon)
+      (part ?C ?G))))
+
+;; ---------------------------------------------------------------------------
+;; 2. Organic chemistry: compound classes defined by functional group
+;; ---------------------------------------------------------------------------
+
+(partTypeOf HydroxylGroup Alcohol)
+
+(subclass CarboxylicAcid OrganicCompound)
+(subclass CarboxylicAcid ChemicalAcid)
+(documentation CarboxylicAcid EnglishWrittenLanguage "An &%OrganicCompound that has
+a &%CarboxylGroup.  Carboxylic acids are weak acids.  &%FattyAcids, &%LacticAcid,
+&%PyruvicAcid and the &%CitricAcidCycleIntermediates are carboxylic acids, and
+in the body they are mostly present as their ionized forms (lactate,
+pyruvate, citrate).")
+(termFormat EnglishWrittenLanguage CarboxylicAcid "carboxylic acid")
+(partTypeOf CarboxylGroup CarboxylicAcid)
+
+(subclass Aldehyde OrganicCompound)
+(documentation Aldehyde EnglishWrittenLanguage "An &%OrganicCompound that has a
+&%CarbonylGroup at the end of a carbon chain (-CHO).  &%Oxidation of an
+aldehyde gives a &%CarboxylicAcid, and &%Oxidation of a primary &%Alcohol
+gives an aldehyde, as when the body turns &%Ethanol into &%Acetaldehyde.")
+(termFormat EnglishWrittenLanguage Aldehyde "aldehyde")
+(partTypeOf CarbonylGroup Aldehyde)
+
+(subclass Ketone OrganicCompound)
+(documentation Ketone EnglishWrittenLanguage "An &%OrganicCompound that has a
+&%CarbonylGroup bonded to two other carbon atoms, inside a carbon chain.")
+(termFormat EnglishWrittenLanguage Ketone "ketone")
+(partTypeOf CarbonylGroup Ketone)
+(disjoint Ketone Aldehyde)
+
+(subclass Amine OrganicCompound)
+(subclass Amine ChemicalBase)
+(documentation Amine EnglishWrittenLanguage "An &%OrganicCompound that has an
+&%AminoGroup.  Amines are weak bases.  Many &%Neurotransmitters (&%Dopamine,
+&%Serotonin) and many drugs are amines.")
+(termFormat EnglishWrittenLanguage Amine "amine")
+(partTypeOf AminoGroup Amine)
+
+(subclass Ester OrganicCompound)
+(documentation Ester EnglishWrittenLanguage "An &%OrganicCompound that has an
+&%EsterGroup.  It is made by &%Esterification of a &%CarboxylicAcid with an
+&%Alcohol and broken back into them by &%Hydrolysis.  &%Triglycerides and
+&%Aspirin are esters.")
+(termFormat EnglishWrittenLanguage Ester "ester")
+(partTypeOf EsterGroup Ester)
+
+(subclass Amide OrganicCompound)
+(documentation Amide EnglishWrittenLanguage "An &%OrganicCompound that has an
+&%AmideGroup.  &%Acetaminophen is an amide.")
+(termFormat EnglishWrittenLanguage Amide "amide")
+(partTypeOf AmideGroup Amide)
+
+(subclass AromaticCompound OrganicCompound)
+(documentation AromaticCompound EnglishWrittenLanguage "An &%OrganicCompound that
+has an &%AromaticRing.")
+(termFormat EnglishWrittenLanguage AromaticCompound "aromatic compound")
+(partTypeOf AromaticRing AromaticCompound)
+
+(subclass Benzene AromaticCompound)
+(subclass Benzene Hydrocarbon)
+(documentation Benzene EnglishWrittenLanguage "The simplest &%AromaticCompound, a
+&%Hydrocarbon with a ring of six &%Carbon atoms, each bonded to one
+&%Hydrogen atom (C6H6).")
+(termFormat EnglishWrittenLanguage Benzene "benzene")
+
+(subclass Lipid OrganicCompound)
+(subclass Lipid Nutrient)
+(documentation Lipid EnglishWrittenLanguage "An &%OrganicCompound that does not
+dissolve in water but dissolves in nonpolar solvents: fats, oils,
+&%FattyAcids, &%Triglycerides, waxes and &%Steroids.  &%Organisms store energy
+in lipids and build cell membranes from them.")
+(termFormat EnglishWrittenLanguage Lipid "lipid")
+
+(subclass FattyAcid CarboxylicAcid)
+(subclass FattyAcid Lipid)
+(documentation FattyAcid EnglishWrittenLanguage "A &%CarboxylicAcid with a long
+&%Hydrocarbon chain.  &%FattyAcids are the building blocks of &%Triglycerides
+and are broken down to &%AcetylCoenzymeA by &%BetaOxidation.")
+(termFormat EnglishWrittenLanguage FattyAcid "fatty acid")
+
+(subclass Triglyceride Ester)
+(subclass Triglyceride Lipid)
+(documentation Triglyceride EnglishWrittenLanguage "An &%Ester of glycerol with
+three &%FattyAcids: the main form in which the body stores fat in
+&%FatTissue.")
+(termFormat EnglishWrittenLanguage Triglyceride "triglyceride")
+(termFormat EnglishWrittenLanguage Triglyceride "triacylglycerol")
+
+(=>
+  (instance ?T Triglyceride)
+  (exists (?F)
+    (and
+      (instance ?F FattyAcid)
+      (part ?F ?T))))
+
+;; ---------------------------------------------------------------------------
+;; 3. Organic reactions
+;; ---------------------------------------------------------------------------
+
+(subclass Hydrolysis ChemicalDecomposition)
+(documentation Hydrolysis EnglishWrittenLanguage "A &%ChemicalDecomposition in
+which a chemical bond is broken by reaction with water, as when an &%Ester
+splits into a &%CarboxylicAcid and an &%Alcohol, or a &%Protein into its
+&%AminoAcids.  In the body it takes place in a &%WaterSolution.")
+(termFormat EnglishWrittenLanguage Hydrolysis "hydrolysis")
+
+(=>
+  (instance ?H Hydrolysis)
+  (exists (?W)
+    (and
+      (instance ?W WaterSolution)
+      (reactant ?H ?W))))
+
+(subclass CondensationReaction ChemicalSynthesis)
+(documentation CondensationReaction EnglishWrittenLanguage "A &%ChemicalSynthesis
+that joins two molecules and releases a small molecule, usually water.  It
+is the reverse of &%Hydrolysis.")
+(termFormat EnglishWrittenLanguage CondensationReaction "condensation reaction")
+(termFormat EnglishWrittenLanguage CondensationReaction "dehydration synthesis")
+(disjoint CondensationReaction Hydrolysis)
+
+(=>
+  (instance ?C CondensationReaction)
+  (exists (?A ?B)
+    (and
+      (reactant ?C ?A)
+      (reactant ?C ?B)
+      (not
+        (equal ?A ?B)))))
+
+(subclass Esterification CondensationReaction)
+(documentation Esterification EnglishWrittenLanguage "A &%CondensationReaction of
+a &%CarboxylicAcid with an &%Alcohol that results in an &%Ester.")
+(termFormat EnglishWrittenLanguage Esterification "esterification")
+
+(=>
+  (instance ?E Esterification)
+  (exists (?A ?L ?S)
+    (and
+      (instance ?A CarboxylicAcid)
+      (instance ?L Alcohol)
+      (instance ?S Ester)
+      (reactant ?E ?A)
+      (reactant ?E ?L)
+      (result ?E ?S))))
+
+(subclass Phosphorylation ChemicalSynthesis)
+(documentation Phosphorylation EnglishWrittenLanguage "A &%ChemicalSynthesis that
+adds a &%PhosphateGroup to a molecule.  In cells the phosphate usually comes
+from &%AdenosineTriphosphate, and a &%Kinase is the &%catalyst.")
+(termFormat EnglishWrittenLanguage Phosphorylation "phosphorylation")
+
+(=>
+  (instance ?P Phosphorylation)
+  (exists (?G)
+    (and
+      (instance ?G PhosphateGroup)
+      (resource ?P ?G))))
+
+(subclass Dephosphorylation ChemicalDecomposition)
+(documentation Dephosphorylation EnglishWrittenLanguage "A &%ChemicalDecomposition
+that removes a &%PhosphateGroup from a molecule; the reverse of
+&%Phosphorylation.")
+(termFormat EnglishWrittenLanguage Dephosphorylation "dephosphorylation")
+(disjoint Dephosphorylation Phosphorylation)
+
+(=>
+  (instance ?D Dephosphorylation)
+  (exists (?G)
+    (and
+      (instance ?G PhosphateGroup)
+      (result ?D ?G))))
+
+(subclass Decarboxylation ChemicalDecomposition)
+(documentation Decarboxylation EnglishWrittenLanguage "A &%ChemicalDecomposition
+that removes a &%CarboxylGroup from a molecule and releases &%CarbonDioxide.
+The &%CarbonDioxide that people breathe out comes from the decarboxylations
+of &%PyruvateOxidation and the &%CitricAcidCycle.")
+(termFormat EnglishWrittenLanguage Decarboxylation "decarboxylation")
+
+(=>
+  (instance ?D Decarboxylation)
+  (exists (?C)
+    (and
+      (instance ?C CarbonDioxide)
+      (result ?D ?C))))
+
+(subclass Carboxylation ChemicalSynthesis)
+(documentation Carboxylation EnglishWrittenLanguage "A &%ChemicalSynthesis that adds
+a &%CarboxylGroup to a molecule, using &%CarbonDioxide or bicarbonate as a
+&%reactant.  The vitamin K dependent carboxylation of clotting factors is an
+example (see &%ClottingFactorCarboxylation).")
+(termFormat EnglishWrittenLanguage Carboxylation "carboxylation")
+(disjoint Carboxylation Decarboxylation)
+
+(=>
+  (instance ?C Carboxylation)
+  (exists (?G)
+    (and
+      (instance ?G CarboxylGroup)
+      (result ?C ?G))))
+
+(subclass Hydroxylation Oxidation)
+(documentation Hydroxylation EnglishWrittenLanguage "An &%Oxidation that adds a
+&%HydroxylGroup to a molecule.  It is the most common reaction of
+&%PhaseIDrugMetabolism, catalyzed by &%CytochromeP450 enzymes, and it makes
+a drug more soluble in water and easier to excrete.")
+(termFormat EnglishWrittenLanguage Hydroxylation "hydroxylation")
+
+(=>
+  (instance ?H Hydroxylation)
+  (exists (?G)
+    (and
+      (instance ?G HydroxylGroup)
+      (result ?H ?G))))
+
+(subclass Glucuronidation ChemicalSynthesis)
+(documentation Glucuronidation EnglishWrittenLanguage "A &%ChemicalSynthesis that
+joins glucuronic acid to a drug or other molecule.  It is the main reaction
+of &%PhaseIIDrugMetabolism, catalyzed by &%UDPGlucuronosyltransferase, and its
+products are water-soluble and excreted in urine or &%Bile.")
+(termFormat EnglishWrittenLanguage Glucuronidation "glucuronidation")
+
+(=>
+  (instance ?G Glucuronidation)
+  (exists (?E)
+    (and
+      (instance ?E UDPGlucuronosyltransferase)
+      (catalyst ?G ?E))))
+
+;; ---------------------------------------------------------------------------
+;; 4. Molecules of metabolism
+;; ---------------------------------------------------------------------------
+
+(subclass Glucose Sugar)
+(documentation Glucose EnglishWrittenLanguage "The six-carbon &%Sugar (C6H12O6)
+that is the main fuel of human cells.  It has five &%HydroxylGroups and one
+&%CarbonylGroup.  It is broken down by &%Glycolysis, made by
+&%Gluconeogenesis, stored as &%Glycogen, and its level in the &%Blood is
+controlled by &%Insulin.")
+(termFormat EnglishWrittenLanguage Glucose "glucose")
+(termFormat EnglishWrittenLanguage Glucose "dextrose")
+(termFormat EnglishWrittenLanguage Glucose "blood sugar")
+(partTypeOf HydroxylGroup Glucose)
+(partTypeOf CarbonylGroup Glucose)
+
+(subclass Glycogen Carbohydrate)
+(documentation Glycogen EnglishWrittenLanguage "A branched &%Carbohydrate made of
+many &%Glucose units, the form in which &%Animals store glucose, mainly in the
+&%Liver and in &%Muscle.")
+(termFormat EnglishWrittenLanguage Glycogen "glycogen")
+(termFormat EnglishWrittenLanguage Glycogen "animal starch")
+
+(=>
+  (instance ?G Glycogen)
+  (exists (?U)
+    (and
+      (instance ?U Glucose)
+      (part ?U ?G))))
+
+(subclass PyruvicAcid CarboxylicAcid)
+(subclass PyruvicAcid Ketone)
+(documentation PyruvicAcid EnglishWrittenLanguage "A three-carbon &%CarboxylicAcid
+that is also a &%Ketone, present in cells as its ion, pyruvate.  It is the
+product of &%Glycolysis and the branch point of energy metabolism: it is
+turned into &%AcetylCoenzymeA when oxygen is available and into &%LacticAcid
+when it is not.")
+(termFormat EnglishWrittenLanguage PyruvicAcid "pyruvic acid")
+(termFormat EnglishWrittenLanguage PyruvicAcid "pyruvate")
+
+(subclass LacticAcid CarboxylicAcid)
+(documentation LacticAcid EnglishWrittenLanguage "A three-carbon &%CarboxylicAcid
+with a &%HydroxylGroup, present in the body as its ion, lactate.  It is made
+from &%PyruvicAcid by &%LacticAcidFermentation, especially in &%Muscle during
+hard exercise, and the &%Liver turns it back into &%Glucose.")
+(termFormat EnglishWrittenLanguage LacticAcid "lactic acid")
+(termFormat EnglishWrittenLanguage LacticAcid "lactate")
+(partTypeOf HydroxylGroup LacticAcid)
+
+(subclass AceticAcid CarboxylicAcid)
+(documentation AceticAcid EnglishWrittenLanguage "The two-carbon &%CarboxylicAcid
+(CH3COOH) of vinegar, present in the body as its ion, acetate.  It is the
+product of &%AcetaldehydeOxidation in the metabolism of &%Ethanol.")
+(termFormat EnglishWrittenLanguage AceticAcid "acetic acid")
+(termFormat EnglishWrittenLanguage AceticAcid "acetate")
+
+(subclass Acetaldehyde Aldehyde)
+(subclass Acetaldehyde Poison)
+(documentation Acetaldehyde EnglishWrittenLanguage "The two-carbon &%Aldehyde
+(CH3CHO) made from &%Ethanol by &%AlcoholDehydrogenase.  It is toxic: it
+causes flushing, nausea and a fast heartbeat, and it is quickly oxidized to
+&%AceticAcid by &%AldehydeDehydrogenase.")
+(termFormat EnglishWrittenLanguage Acetaldehyde "acetaldehyde")
+(termFormat EnglishWrittenLanguage Acetaldehyde "ethanal")
+
+(subclass Mevalonate CarboxylicAcid)
+(documentation Mevalonate EnglishWrittenLanguage "A six-carbon &%CarboxylicAcid
+made from HMG-CoA by &%HMGCoAReductase.  It is the first committed product of
+&%CholesterolBiosynthesis.")
+(termFormat EnglishWrittenLanguage Mevalonate "mevalonate")
+(termFormat EnglishWrittenLanguage Mevalonate "mevalonic acid")
+
+(subclass ArachidonicAcid FattyAcid)
+(documentation ArachidonicAcid EnglishWrittenLanguage "A twenty-carbon unsaturated
+&%FattyAcid released from cell membranes, which &%Cyclooxygenase turns into
+&%Prostaglandins.")
+(termFormat EnglishWrittenLanguage ArachidonicAcid "arachidonic acid")
+
+(subclass Prostaglandin Lipid)
+(subclass Prostaglandin BiologicallyActiveSubstance)
+(documentation Prostaglandin EnglishWrittenLanguage "A &%Lipid signaling molecule
+made from &%ArachidonicAcid by &%ProstaglandinSynthesis.  Prostaglandins
+promote &%Inflammation, &%Pain and &%Fever, protect the lining of the
+&%Stomach, and (as thromboxane) make &%Platelets stick together.  Blocking
+their synthesis is how an &%NSAID works.")
+(termFormat EnglishWrittenLanguage Prostaglandin "prostaglandin")
+
+(subclass Ammonia CompoundSubstance)
+(subclass Ammonia ChemicalBase)
+(subclass Ammonia Poison)
+(documentation Ammonia EnglishWrittenLanguage "A compound of one &%Nitrogen and
+three &%Hydrogen atoms (NH3), a weak base.  The breakdown of &%AminoAcids
+releases it, it is toxic to the &%Brain, and the &%Liver removes it by turning
+it into &%Urea in the &%UreaCycle.")
+(termFormat EnglishWrittenLanguage Ammonia "ammonia")
+
+(subclass Furanocoumarin AromaticCompound)
+(subclass Furanocoumarin BiologicallyActiveSubstance)
+(documentation Furanocoumarin EnglishWrittenLanguage "An &%AromaticCompound made by
+some plants, notably in &%Grapefruit, that irreversibly inhibits &%CYP3A4 in
+the wall of the &%SmallIntestine.  It is why &%GrapefruitJuice raises the
+blood levels of drugs such as &%Simvastatin.")
+(termFormat EnglishWrittenLanguage Furanocoumarin "furanocoumarin")
+(termFormat EnglishWrittenLanguage Furanocoumarin "bergamottin")
+
+(subclass GrapefruitJuice Juice)
+(subclass GrapefruitJuice BiologicallyActiveSubstance)
+(documentation GrapefruitJuice EnglishWrittenLanguage "&%Juice pressed from
+&%Grapefruit.  It contains &%Furanocoumarins, which inhibit &%CYP3A4, so a
+glass of it can increase the blood level of drugs that &%CYP3A4 metabolizes.")
+(termFormat EnglishWrittenLanguage GrapefruitJuice "grapefruit juice")
+
+(=>
+  (instance ?J GrapefruitJuice)
+  (exists (?F)
+    (and
+      (instance ?F Furanocoumarin)
+      (part ?F ?J))))
+
+(=>
+  (instance ?J GrapefruitJuice)
+  (exists (?F)
+    (and
+      (instance ?F Grapefruit)
+      (origin ?J ?F))))
+
+(subclass Serotonin Neurotransmitter)
+(subclass Serotonin Amine)
+(subclass Serotonin BiologicallyActiveSubstance)
+(documentation Serotonin EnglishWrittenLanguage "An &%Amine &%Neurotransmitter
+(5-hydroxytryptamine) that regulates mood, sleep, appetite and gut motility.
+&%MonoamineOxidase breaks it down, an &%SSRIDrug keeps more of it in the
+synapse, and too much of it causes &%SerotoninSyndrome.")
+(termFormat EnglishWrittenLanguage Serotonin "serotonin")
+(termFormat EnglishWrittenLanguage Serotonin "5-hydroxytryptamine")
+
+(subclass Tyramine Amine)
+(subclass Tyramine BiologicallyActiveSubstance)
+(documentation Tyramine EnglishWrittenLanguage "An &%Amine found in aged cheese,
+cured meat and other fermented foods.  It releases noradrenaline and raises
+blood pressure.  &%MonoamineOxidase normally breaks it down in the gut and
+&%Liver, so a person taking a &%MonoamineOxidaseInhibitor who eats much of it
+can have a &%HypertensiveCrisis.")
+(termFormat EnglishWrittenLanguage Tyramine "tyramine")
+
+;; Coenzymes and energy carriers
+
+(subclass Coenzyme OrganicCompound)
+(subclass Coenzyme BiologicallyActiveSubstance)
+(documentation Coenzyme EnglishWrittenLanguage "A small &%OrganicCompound that an
+&%Enzyme needs to catalyze its reaction, and that carries electrons, atoms or
+chemical groups from one reaction to another.  Many are made from vitamins:
+&%NicotinamideAdenineDinucleotide from niacin, &%FlavinAdenineDinucleotide
+from riboflavin, &%CoenzymeA from pantothenic acid.")
+(termFormat EnglishWrittenLanguage Coenzyme "coenzyme")
+
+(=>
+  (instance ?C Coenzyme)
+  (exists (?P ?E)
+    (and
+      (instance ?P ChemicalProcess)
+      (instance ?E Enzyme)
+      (catalyst ?P ?E)
+      (resource ?P ?C))))
+
+(subclass NicotinamideAdenineDinucleotide Coenzyme)
+(documentation NicotinamideAdenineDinucleotide EnglishWrittenLanguage "A &%Coenzyme
+that carries electrons between reactions.  It exists in an oxidized form,
+&%NADPlus, which accepts two electrons and a &%Proton, and a reduced form,
+&%NADH, which gives them to the &%OxidativePhosphorylation chain.")
+(termFormat EnglishWrittenLanguage NicotinamideAdenineDinucleotide "nicotinamide adenine dinucleotide")
+(termFormat EnglishWrittenLanguage NicotinamideAdenineDinucleotide "NAD")
+
+(subclass NADPlus NicotinamideAdenineDinucleotide)
+(documentation NADPlus EnglishWrittenLanguage "The oxidized form of
+&%NicotinamideAdenineDinucleotide, which accepts electrons in &%Glycolysis,
+&%PyruvateOxidation, the &%CitricAcidCycle and &%BetaOxidation, becoming
+&%NADH.")
+(termFormat EnglishWrittenLanguage NADPlus "NAD+")
+(termFormat EnglishWrittenLanguage NADPlus "oxidized NAD")
+
+(subclass NADH NicotinamideAdenineDinucleotide)
+(documentation NADH EnglishWrittenLanguage "The reduced form of
+&%NicotinamideAdenineDinucleotide, which carries electrons from fuel
+breakdown to the electron transport chain of &%OxidativePhosphorylation,
+where it becomes &%NADPlus again.")
+(termFormat EnglishWrittenLanguage NADH "NADH")
+(termFormat EnglishWrittenLanguage NADH "reduced NAD")
+(disjoint NADH NADPlus)
+
+(subclass NADPH Coenzyme)
+(documentation NADPH EnglishWrittenLanguage "The reduced form of nicotinamide
+adenine dinucleotide phosphate, a &%Coenzyme that supplies electrons for
+synthesis (of &%FattyAcids and &%Cholesterol) and for the antioxidant
+defenses of cells.  The &%PentosePhosphatePathway makes most of it.")
+(termFormat EnglishWrittenLanguage NADPH "NADPH")
+
+(subclass FlavinAdenineDinucleotide Coenzyme)
+(documentation FlavinAdenineDinucleotide EnglishWrittenLanguage "A &%Coenzyme made
+from riboflavin (vitamin B2) that carries electrons.  Its oxidized form, FAD,
+accepts two electrons and two &%Protons in the &%CitricAcidCycle and
+&%BetaOxidation, becoming &%FADH2.")
+(termFormat EnglishWrittenLanguage FlavinAdenineDinucleotide "flavin adenine dinucleotide")
+(termFormat EnglishWrittenLanguage FlavinAdenineDinucleotide "FAD")
+
+(subclass FADH2 FlavinAdenineDinucleotide)
+(documentation FADH2 EnglishWrittenLanguage "The reduced form of
+&%FlavinAdenineDinucleotide, which gives its electrons to the electron
+transport chain of &%OxidativePhosphorylation.")
+(termFormat EnglishWrittenLanguage FADH2 "FADH2")
+
+(subclass CoenzymeA Coenzyme)
+(documentation CoenzymeA EnglishWrittenLanguage "A &%Coenzyme with a
+&%SulfhydrylGroup that carries acyl groups such as the acetyl group of
+&%AcetylCoenzymeA.")
+(termFormat EnglishWrittenLanguage CoenzymeA "coenzyme A")
+(termFormat EnglishWrittenLanguage CoenzymeA "CoA")
+(partTypeOf SulfhydrylGroup CoenzymeA)
+
+(subclass AcetylCoenzymeA OrganicCompound)
+(subclass AcetylCoenzymeA BiologicallyActiveSubstance)
+(documentation AcetylCoenzymeA EnglishWrittenLanguage "An acetyl group joined to
+&%CoenzymeA.  It is the hub of metabolism: &%PyruvateOxidation and
+&%BetaOxidation make it, the &%CitricAcidCycle burns it, and
+&%CholesterolBiosynthesis and fatty acid synthesis build on it.")
+(termFormat EnglishWrittenLanguage AcetylCoenzymeA "acetyl coenzyme A")
+(termFormat EnglishWrittenLanguage AcetylCoenzymeA "acetyl-CoA")
+
+(=>
+  (instance ?A AcetylCoenzymeA)
+  (exists (?C)
+    (and
+      (instance ?C CoenzymeA)
+      (part ?C ?A))))
+
+(subclass AdenosineDiphosphate OrganicCompound)
+(subclass AdenosineDiphosphate BiologicallyActiveSubstance)
+(documentation AdenosineDiphosphate EnglishWrittenLanguage "A nucleotide (the substance whose
+molecules are &%Nucleotides) with two &%PhosphateGroups.  &%ATPSynthase adds a third to make
+&%AdenosineTriphosphate, and cells release energy by splitting it off
+again.")
+(termFormat EnglishWrittenLanguage AdenosineDiphosphate "adenosine diphosphate")
+(termFormat EnglishWrittenLanguage AdenosineDiphosphate "ADP")
+(partTypeOf PhosphateGroup AdenosineDiphosphate)
+(subclass AdenosineTriphosphate OrganicCompound)
+(partTypeOf PhosphateGroup AdenosineTriphosphate)
+(disjoint AdenosineDiphosphate AdenosineTriphosphate)
+
+(subclass GuanosineTriphosphate OrganicCompound)
+(subclass GuanosineTriphosphate BiologicallyActiveSubstance)
+(documentation GuanosineTriphosphate EnglishWrittenLanguage "A nucleotide (the substance whose
+molecules are &%Nucleotides) with three &%PhosphateGroups, an energy carrier like &%AdenosineTriphosphate.  One
+step of the &%CitricAcidCycle (succinyl-CoA synthetase) makes it.")
+(termFormat EnglishWrittenLanguage GuanosineTriphosphate "guanosine triphosphate")
+(termFormat EnglishWrittenLanguage GuanosineTriphosphate "GTP")
+(partTypeOf PhosphateGroup GuanosineTriphosphate)
+
+;; Citric acid cycle intermediates
+
+(subclass CitricAcidCycleIntermediate CarboxylicAcid)
+(documentation CitricAcidCycleIntermediate EnglishWrittenLanguage "A
+&%CarboxylicAcid that is made and used up in each turn of the
+&%CitricAcidCycle: &%Citrate, &%Isocitrate, &%AlphaKetoglutarate,
+&%SuccinylCoenzymeA, &%Succinate, &%Fumarate, &%Malate and &%Oxaloacetate.")
+(termFormat EnglishWrittenLanguage CitricAcidCycleIntermediate "citric acid cycle intermediate")
+(termFormat EnglishWrittenLanguage CitricAcidCycleIntermediate "Krebs cycle intermediate")
+
+(=>
+  (instance ?X CitricAcidCycleIntermediate)
+  (exists (?C)
+    (and
+      (instance ?C CitricAcidCycle)
+      (patient ?C ?X))))
+
+(subclass Citrate CitricAcidCycleIntermediate)
+(documentation Citrate EnglishWrittenLanguage "The six-carbon ion of citric acid,
+made when &%CitrateSynthase joins &%AcetylCoenzymeA to &%Oxaloacetate in the
+first step of the &%CitricAcidCycle.")
+(termFormat EnglishWrittenLanguage Citrate "citrate")
+(termFormat EnglishWrittenLanguage Citrate "citric acid")
+(partTypeOf HydroxylGroup Citrate)
+
+(subclass Isocitrate CitricAcidCycleIntermediate)
+(documentation Isocitrate EnglishWrittenLanguage "An isomer of &%Citrate, made from
+it by aconitase in the &%CitricAcidCycle; its &%Decarboxylation gives
+&%AlphaKetoglutarate and &%NADH.")
+(termFormat EnglishWrittenLanguage Isocitrate "isocitrate")
+
+(subclass AlphaKetoglutarate CitricAcidCycleIntermediate)
+(subclass AlphaKetoglutarate Ketone)
+(documentation AlphaKetoglutarate EnglishWrittenLanguage "A five-carbon
+&%CitricAcidCycleIntermediate that is also a &%Ketone; its
+&%Decarboxylation gives &%SuccinylCoenzymeA and &%NADH.")
+(termFormat EnglishWrittenLanguage AlphaKetoglutarate "alpha-ketoglutarate")
+(termFormat EnglishWrittenLanguage AlphaKetoglutarate "2-oxoglutarate")
+
+(subclass SuccinylCoenzymeA CitricAcidCycleIntermediate)
+(documentation SuccinylCoenzymeA EnglishWrittenLanguage "A four-carbon
+&%CitricAcidCycleIntermediate joined to &%CoenzymeA.  Its conversion to
+&%Succinate makes one &%GuanosineTriphosphate.")
+(termFormat EnglishWrittenLanguage SuccinylCoenzymeA "succinyl-CoA")
+
+(subclass Succinate CitricAcidCycleIntermediate)
+(documentation Succinate EnglishWrittenLanguage "A four-carbon
+&%CitricAcidCycleIntermediate that succinate dehydrogenase oxidizes to
+&%Fumarate, making &%FADH2.")
+(termFormat EnglishWrittenLanguage Succinate "succinate")
+
+(subclass Fumarate CitricAcidCycleIntermediate)
+(documentation Fumarate EnglishWrittenLanguage "A four-carbon
+&%CitricAcidCycleIntermediate that fumarase hydrates to &%Malate.")
+(termFormat EnglishWrittenLanguage Fumarate "fumarate")
+
+(subclass Malate CitricAcidCycleIntermediate)
+(documentation Malate EnglishWrittenLanguage "A four-carbon
+&%CitricAcidCycleIntermediate with a &%HydroxylGroup that malate
+dehydrogenase oxidizes to &%Oxaloacetate, making &%NADH.")
+(termFormat EnglishWrittenLanguage Malate "malate")
+(partTypeOf HydroxylGroup Malate)
+
+(subclass Oxaloacetate CitricAcidCycleIntermediate)
+(subclass Oxaloacetate Ketone)
+(documentation Oxaloacetate EnglishWrittenLanguage "The four-carbon
+&%CitricAcidCycleIntermediate that accepts &%AcetylCoenzymeA at the start of
+each turn and is regenerated at the end, so the cycle consumes none of it.
+It is also the starting point of &%Gluconeogenesis.")
+(termFormat EnglishWrittenLanguage Oxaloacetate "oxaloacetate")
+
+;; ---------------------------------------------------------------------------
+;; 5. Enzymes
+;; ---------------------------------------------------------------------------
+
+(instance catalyzesReaction BinaryPredicate)
+(domainSubclass catalyzesReaction 1 Enzyme)
+(domainSubclass catalyzesReaction 2 ChemicalProcess)
+(documentation catalyzesReaction EnglishWrittenLanguage "(&%catalyzesReaction ?ENZYME
+?REACTION) means that instances of the &%Enzyme class ?ENZYME are the
+&%catalyst of instances of the &%ChemicalProcess class ?REACTION.")
+(format EnglishWrittenLanguage catalyzesReaction "%1 catalyzes %2")
+(termFormat EnglishWrittenLanguage catalyzesReaction "catalyzes reaction")
+
+(=>
+  (and
+    (catalyzesReaction ?ENZYME ?REACTION)
+    (instance ?R ?REACTION))
+  (exists (?E)
+    (and
+      (instance ?E ?ENZYME)
+      (catalyst ?R ?E))))
+
+(subclass Oxidoreductase Enzyme)
+(documentation Oxidoreductase EnglishWrittenLanguage "An &%Enzyme that catalyzes
+the transfer of electrons from one molecule to another, so that one is
+oxidized and the other reduced (enzyme class EC 1).")
+(termFormat EnglishWrittenLanguage Oxidoreductase "oxidoreductase")
+
+(=>
+  (and
+    (instance ?E Oxidoreductase)
+    (catalyst ?P ?E))
+  (or
+    (instance ?P Oxidation)
+    (instance ?P ChemicalReduction)))
+
+(subclass Transferase Enzyme)
+(documentation Transferase EnglishWrittenLanguage "An &%Enzyme that moves a
+chemical group from one molecule to another (enzyme class EC 2).")
+(termFormat EnglishWrittenLanguage Transferase "transferase")
+
+(subclass Hydrolase Enzyme)
+(documentation Hydrolase EnglishWrittenLanguage "An &%Enzyme that catalyzes
+&%Hydrolysis (enzyme class EC 3).")
+(termFormat EnglishWrittenLanguage Hydrolase "hydrolase")
+
+(=>
+  (and
+    (instance ?E Hydrolase)
+    (catalyst ?P ?E))
+  (instance ?P Hydrolysis))
+
+(subclass Kinase Transferase)
+(documentation Kinase EnglishWrittenLanguage "A &%Transferase that moves a
+&%PhosphateGroup, usually from &%AdenosineTriphosphate, onto another molecule:
+it catalyzes &%Phosphorylation.")
+(termFormat EnglishWrittenLanguage Kinase "kinase")
+
+(=>
+  (and
+    (instance ?E Kinase)
+    (catalyst ?P ?E))
+  (instance ?P Phosphorylation))
+
+(subclass Dehydrogenase Oxidoreductase)
+(documentation Dehydrogenase EnglishWrittenLanguage "An &%Oxidoreductase that
+removes hydrogen (electrons and &%Protons) from a molecule and passes it to a
+&%Coenzyme such as &%NADPlus.")
+(termFormat EnglishWrittenLanguage Dehydrogenase "dehydrogenase")
+
+(subclass Hexokinase Kinase)
+(documentation Hexokinase EnglishWrittenLanguage "The &%Kinase that phosphorylates
+&%Glucose to glucose 6-phosphate in the first step of &%Glycolysis, which traps
+glucose inside the cell.")
+(termFormat EnglishWrittenLanguage Hexokinase "hexokinase")
+(termFormat EnglishWrittenLanguage Hexokinase "glucokinase")
+
+(=>
+  (instance ?E Hexokinase)
+  (exists (?P ?G)
+    (and
+      (instance ?P Phosphorylation)
+      (catalyst ?P ?E)
+      (instance ?G Glucose)
+      (patient ?P ?G))))
+
+(subclass PyruvateDehydrogenaseComplex Dehydrogenase)
+(documentation PyruvateDehydrogenaseComplex EnglishWrittenLanguage "The group of
+&%Enzymes in the &%Mitochondrion that catalyzes &%PyruvateOxidation.")
+(termFormat EnglishWrittenLanguage PyruvateDehydrogenaseComplex "pyruvate dehydrogenase")
+(catalyzesReaction PyruvateDehydrogenaseComplex PyruvateOxidation)
+
+(subclass CitrateSynthase Transferase)
+(documentation CitrateSynthase EnglishWrittenLanguage "The &%Enzyme that catalyzes
+&%CitrateFormation, the first step of the &%CitricAcidCycle.")
+(termFormat EnglishWrittenLanguage CitrateSynthase "citrate synthase")
+(catalyzesReaction CitrateSynthase CitrateFormation)
+
+(subclass ATPSynthase Enzyme)
+(documentation ATPSynthase EnglishWrittenLanguage "The &%Enzyme in the inner
+membrane of the &%Mitochondrion that uses the flow of &%Protons across the
+membrane to join a &%PhosphateGroup to &%AdenosineDiphosphate, making
+&%AdenosineTriphosphate.  It makes most of the ATP of a human cell.")
+(termFormat EnglishWrittenLanguage ATPSynthase "ATP synthase")
+
+(=>
+  (instance ?E ATPSynthase)
+  (exists (?M)
+    (and
+      (instance ?M Mitochondrion)
+      (part ?E ?M))))
+
+(subclass LactateDehydrogenase Dehydrogenase)
+(documentation LactateDehydrogenase EnglishWrittenLanguage "The &%Dehydrogenase
+that converts &%PyruvicAcid and &%LacticAcid into each other, in
+&%LacticAcidFermentation and in the &%Liver's use of lactate for
+&%Gluconeogenesis.")
+(termFormat EnglishWrittenLanguage LactateDehydrogenase "lactate dehydrogenase")
+(termFormat EnglishWrittenLanguage LactateDehydrogenase "LDH")
+(catalyzesReaction LactateDehydrogenase PyruvateReduction)
+
+(subclass HMGCoAReductase Oxidoreductase)
+(documentation HMGCoAReductase EnglishWrittenLanguage "The &%Oxidoreductase that
+converts HMG-CoA to &%Mevalonate (&%MevalonateFormation), the rate-limiting
+step of &%CholesterolBiosynthesis.  It is the target of every &%Statin.")
+(termFormat EnglishWrittenLanguage HMGCoAReductase "HMG-CoA reductase")
+(termFormat EnglishWrittenLanguage HMGCoAReductase "hydroxymethylglutaryl-CoA reductase")
+(catalyzesReaction HMGCoAReductase MevalonateFormation)
+
+(subclass Cyclooxygenase Oxidoreductase)
+(documentation Cyclooxygenase EnglishWrittenLanguage "The &%Oxidoreductase that
+turns &%ArachidonicAcid into &%Prostaglandins (&%ProstaglandinSynthesis).  It
+has two forms, COX-1 (always present, protecting the &%Stomach and helping
+&%Platelets clot) and COX-2 (induced by &%Inflammation).  Every &%NSAID
+inhibits it.")
+(termFormat EnglishWrittenLanguage Cyclooxygenase "cyclooxygenase")
+(termFormat EnglishWrittenLanguage Cyclooxygenase "COX")
+(termFormat EnglishWrittenLanguage Cyclooxygenase "prostaglandin H synthase")
+(catalyzesReaction Cyclooxygenase ProstaglandinSynthesis)
+
+(subclass VitaminKEpoxideReductase Oxidoreductase)
+(documentation VitaminKEpoxideReductase EnglishWrittenLanguage "The &%Oxidoreductase
+(VKORC1) that returns used &%VitaminK to its active form in the
+&%VitaminKCycle, so that clotting factors can keep being carboxylated.
+&%Warfarin inhibits it.")
+(termFormat EnglishWrittenLanguage VitaminKEpoxideReductase "vitamin K epoxide reductase")
+(termFormat EnglishWrittenLanguage VitaminKEpoxideReductase "VKORC1")
+(catalyzesReaction VitaminKEpoxideReductase VitaminKReduction)
+
+(subclass CytochromeP450 Oxidoreductase)
+(documentation CytochromeP450 EnglishWrittenLanguage "A family of heme-containing
+&%Oxidoreductases, found mostly in the &%Liver and the wall of the
+&%SmallIntestine, that oxidize drugs and other foreign molecules, usually by
+&%Hydroxylation, in &%PhaseIDrugMetabolism.  A few forms (&%CYP3A4, &%CYP2D6,
+&%CYP2C9, &%CYP2C19, &%CYP1A2) metabolize most drugs, and drugs that inhibit
+or induce them cause many &%DrugInteractions.")
+(termFormat EnglishWrittenLanguage CytochromeP450 "cytochrome P450")
+(termFormat EnglishWrittenLanguage CytochromeP450 "CYP450")
+(typicalPart CytochromeP450 Liver)
+(capability PhaseIDrugMetabolism catalyst CytochromeP450)
+
+(subclass CYP3A4 CytochromeP450)
+(documentation CYP3A4 EnglishWrittenLanguage "The &%CytochromeP450 form that
+metabolizes the largest number of drugs, including &%Simvastatin,
+&%Atorvastatin, many &%Opioids and &%Benzodiazepines.  &%Clarithromycin,
+&%Ketoconazole, &%Itraconazole and &%GrapefruitJuice inhibit it; &%Rifampin
+and &%Carbamazepine induce it.")
+(termFormat EnglishWrittenLanguage CYP3A4 "CYP3A4")
+(termFormat EnglishWrittenLanguage CYP3A4 "cytochrome P450 3A4")
+
+(subclass CYP2C9 CytochromeP450)
+(documentation CYP2C9 EnglishWrittenLanguage "The &%CytochromeP450 form that
+metabolizes the more potent (S) form of &%Warfarin and many &%NSAIDs.
+&%Fluconazole and &%Amiodarone inhibit it; &%Rifampin and &%Carbamazepine
+induce it.")
+(termFormat EnglishWrittenLanguage CYP2C9 "CYP2C9")
+
+(subclass CYP2C19 CytochromeP450)
+(documentation CYP2C19 EnglishWrittenLanguage "The &%CytochromeP450 form that turns
+the &%Prodrug &%Clopidogrel into its active form.  &%Omeprazole and
+&%Fluconazole inhibit it.")
+(termFormat EnglishWrittenLanguage CYP2C19 "CYP2C19")
+
+(subclass CYP2D6 CytochromeP450)
+(documentation CYP2D6 EnglishWrittenLanguage "The &%CytochromeP450 form that turns
+the &%Prodrug &%Codeine into &%Morphine and metabolizes many antidepressants.
+&%Fluoxetine inhibits it.  People differ greatly in how much of it they
+make.")
+(termFormat EnglishWrittenLanguage CYP2D6 "CYP2D6")
+
+(subclass CYP1A2 CytochromeP450)
+(documentation CYP1A2 EnglishWrittenLanguage "The &%CytochromeP450 form that
+metabolizes &%Caffeine.")
+(termFormat EnglishWrittenLanguage CYP1A2 "CYP1A2")
+
+(subclass AlcoholDehydrogenase Dehydrogenase)
+(documentation AlcoholDehydrogenase EnglishWrittenLanguage "The &%Dehydrogenase,
+mainly in the &%Liver, that oxidizes &%Ethanol to &%Acetaldehyde
+(&%EthanolOxidation).")
+(termFormat EnglishWrittenLanguage AlcoholDehydrogenase "alcohol dehydrogenase")
+(termFormat EnglishWrittenLanguage AlcoholDehydrogenase "ADH")
+(typicalPart AlcoholDehydrogenase Liver)
+(catalyzesReaction AlcoholDehydrogenase EthanolOxidation)
+
+(subclass AldehydeDehydrogenase Dehydrogenase)
+(documentation AldehydeDehydrogenase EnglishWrittenLanguage "The &%Dehydrogenase
+that oxidizes &%Acetaldehyde to &%AceticAcid (&%AcetaldehydeOxidation).
+&%Disulfiram inhibits it, and many people of East Asian descent carry a less
+active form.")
+(termFormat EnglishWrittenLanguage AldehydeDehydrogenase "aldehyde dehydrogenase")
+(termFormat EnglishWrittenLanguage AldehydeDehydrogenase "ALDH")
+(catalyzesReaction AldehydeDehydrogenase AcetaldehydeOxidation)
+
+(subclass MonoamineOxidase Oxidoreductase)
+(documentation MonoamineOxidase EnglishWrittenLanguage "The &%Oxidoreductase that
+breaks down &%Amine &%Neurotransmitters (&%Serotonin, &%Dopamine,
+noradrenaline) and dietary &%Tyramine.  A &%MonoamineOxidaseInhibitor blocks
+it.")
+(termFormat EnglishWrittenLanguage MonoamineOxidase "monoamine oxidase")
+(termFormat EnglishWrittenLanguage MonoamineOxidase "MAO")
+
+(subclass AngiotensinConvertingEnzyme Hydrolase)
+(documentation AngiotensinConvertingEnzyme EnglishWrittenLanguage "The &%Hydrolase,
+mainly in the &%BloodVessels of the lungs, that turns angiotensin I into
+angiotensin II (&%AngiotensinIIFormation), a hormone that narrows
+&%BloodVessels and makes the &%Kidneys keep sodium.  An &%ACEInhibitor blocks
+it.")
+(termFormat EnglishWrittenLanguage AngiotensinConvertingEnzyme "angiotensin-converting enzyme")
+(termFormat EnglishWrittenLanguage AngiotensinConvertingEnzyme "ACE")
+(catalyzesReaction AngiotensinConvertingEnzyme AngiotensinIIFormation)
+
+(subclass UDPGlucuronosyltransferase Transferase)
+(documentation UDPGlucuronosyltransferase EnglishWrittenLanguage "The &%Transferase
+that catalyzes &%Glucuronidation in &%PhaseIIDrugMetabolism, mainly in the
+&%Liver.")
+(termFormat EnglishWrittenLanguage UDPGlucuronosyltransferase "UDP-glucuronosyltransferase")
+(termFormat EnglishWrittenLanguage UDPGlucuronosyltransferase "UGT")
+(typicalPart UDPGlucuronosyltransferase Liver)
+(catalyzesReaction UDPGlucuronosyltransferase Glucuronidation)
+
+;; ---------------------------------------------------------------------------
+;; 6. Biochemical pathways of the human body
+;; ---------------------------------------------------------------------------
+
+(subclass MetabolicPathway Metabolism)
+(documentation MetabolicPathway EnglishWrittenLanguage "A &%Metabolism made of a
+series of linked &%ChemicalProcesses (at least two), each catalyzed by an
+&%Enzyme, in which the product of one step is a &%reactant of the next.")
+(termFormat EnglishWrittenLanguage MetabolicPathway "metabolic pathway")
+(termFormat EnglishWrittenLanguage MetabolicPathway "biochemical pathway")
+
+(=>
+  (instance ?P MetabolicPathway)
+  (exists (?S1 ?S2)
+    (and
+      (instance ?S1 ChemicalProcess)
+      (instance ?S2 ChemicalProcess)
+      (subProcess ?S1 ?P)
+      (subProcess ?S2 ?P)
+      (not
+        (equal ?S1 ?S2)))))
+
+(subclass Glycolysis MetabolicPathway)
+(subclass Glycolysis CatabolicProcess)
+(documentation Glycolysis EnglishWrittenLanguage "The &%MetabolicPathway in the
+&%Cytoplasm of a cell that splits one molecule of &%Glucose into two of
+&%PyruvicAcid, giving a net gain of two &%AdenosineTriphosphate and two
+&%NADH.  It needs no oxygen, and its first step is the &%Phosphorylation of
+glucose by &%Hexokinase.")
+(termFormat EnglishWrittenLanguage Glycolysis "glycolysis")
+(termFormat EnglishWrittenLanguage Glycolysis "Embden-Meyerhof pathway")
+
+(=>
+  (instance ?G Glycolysis)
+  (exists (?C ?GL ?P ?A ?N ?K ?H)
+    (and
+      (instance ?C Cytoplasm)
+      (located ?G ?C)
+      (instance ?GL Glucose)
+      (resource ?G ?GL)
+      (instance ?P PyruvicAcid)
+      (result ?G ?P)
+      (instance ?A AdenosineTriphosphate)
+      (result ?G ?A)
+      (instance ?N NADH)
+      (result ?G ?N)
+      (instance ?K Phosphorylation)
+      (subProcess ?K ?G)
+      (instance ?H Hexokinase)
+      (catalyst ?K ?H))))
+
+(subclass PyruvateOxidation Oxidation)
+(subclass PyruvateOxidation Metabolism)
+(documentation PyruvateOxidation EnglishWrittenLanguage "The link between
+&%Glycolysis and the &%CitricAcidCycle: in the &%Mitochondrion, the
+&%PyruvateDehydrogenaseComplex removes &%CarbonDioxide from &%PyruvicAcid
+(a &%Decarboxylation) and joins the rest to &%CoenzymeA, making
+&%AcetylCoenzymeA and &%NADH.")
+(termFormat EnglishWrittenLanguage PyruvateOxidation "pyruvate oxidation")
+(termFormat EnglishWrittenLanguage PyruvateOxidation "pyruvate decarboxylation")
+(termFormat EnglishWrittenLanguage PyruvateOxidation "link reaction")
+
+(=>
+  (instance ?O PyruvateOxidation)
+  (exists (?M ?P ?A ?C ?N ?D)
+    (and
+      (instance ?M Mitochondrion)
+      (located ?O ?M)
+      (instance ?P PyruvicAcid)
+      (resource ?O ?P)
+      (instance ?A AcetylCoenzymeA)
+      (result ?O ?A)
+      (instance ?C CarbonDioxide)
+      (result ?O ?C)
+      (instance ?N NADH)
+      (result ?O ?N)
+      (instance ?D Decarboxylation)
+      (subProcess ?D ?O))))
+
+(subclass CitricAcidCycle MetabolicPathway)
+(subclass CitricAcidCycle CatabolicProcess)
+(documentation CitricAcidCycle EnglishWrittenLanguage "The cyclic &%MetabolicPathway
+in the matrix of the &%Mitochondrion that oxidizes the acetyl group of
+&%AcetylCoenzymeA to two &%CarbonDioxide.  Each turn starts with
+&%CitrateFormation, in which &%Oxaloacetate accepts the acetyl group, passes
+through the other &%CitricAcidCycleIntermediates, and ends by regenerating
+&%Oxaloacetate.  One turn makes three &%NADH, one &%FADH2 and one
+&%GuanosineTriphosphate, whose electrons and energy &%OxidativePhosphorylation
+then turns into &%AdenosineTriphosphate.  It is also called the Krebs cycle,
+after Hans Krebs, and the tricarboxylic acid (TCA) cycle.")
+(termFormat EnglishWrittenLanguage CitricAcidCycle "citric acid cycle")
+(termFormat EnglishWrittenLanguage CitricAcidCycle "Krebs cycle")
+(termFormat EnglishWrittenLanguage CitricAcidCycle "tricarboxylic acid cycle")
+(termFormat EnglishWrittenLanguage CitricAcidCycle "TCA cycle")
+
+(=>
+  (instance ?K CitricAcidCycle)
+  (exists (?M ?A ?O1 ?O2 ?C ?N ?F ?G ?CF)
+    (and
+      (instance ?M Mitochondrion)
+      (located ?K ?M)
+      (instance ?A AcetylCoenzymeA)
+      (resource ?K ?A)
+      (instance ?O1 Oxaloacetate)
+      (resource ?K ?O1)
+      (instance ?O2 Oxaloacetate)
+      (result ?K ?O2)
+      (instance ?C CarbonDioxide)
+      (result ?K ?C)
+      (instance ?N NADH)
+      (result ?K ?N)
+      (instance ?F FADH2)
+      (result ?K ?F)
+      (instance ?G GuanosineTriphosphate)
+      (result ?K ?G)
+      (instance ?CF CitrateFormation)
+      (subProcess ?CF ?K))))
+
+(subclass CitrateFormation CondensationReaction)
+(documentation CitrateFormation EnglishWrittenLanguage "The first step of the
+&%CitricAcidCycle, in which &%CitrateSynthase joins &%AcetylCoenzymeA and
+&%Oxaloacetate, giving &%Citrate and freeing &%CoenzymeA.")
+(termFormat EnglishWrittenLanguage CitrateFormation "citrate formation")
+
+(=>
+  (instance ?F CitrateFormation)
+  (exists (?A ?O ?C)
+    (and
+      (instance ?A AcetylCoenzymeA)
+      (instance ?O Oxaloacetate)
+      (instance ?C Citrate)
+      (reactant ?F ?A)
+      (reactant ?F ?O)
+      (result ?F ?C))))
+
+(subclass OxidativePhosphorylation Phosphorylation)
+(subclass OxidativePhosphorylation Metabolism)
+(documentation OxidativePhosphorylation EnglishWrittenLanguage "The last stage of
+&%AerobicRespiration, in the inner membrane of the &%Mitochondrion.  The
+electron transport chain passes electrons from &%NADH and &%FADH2 to
+&%Oxygen, which becomes water, and uses the energy to pump &%Protons across
+the membrane; &%ATPSynthase then uses the flow of protons back to make
+&%AdenosineTriphosphate from &%AdenosineDiphosphate.  It is why people need
+to breathe oxygen.")
+(termFormat EnglishWrittenLanguage OxidativePhosphorylation "oxidative phosphorylation")
+(termFormat EnglishWrittenLanguage OxidativePhosphorylation "electron transport chain")
+(termFormat EnglishWrittenLanguage OxidativePhosphorylation "respiratory chain")
+
+(=>
+  (instance ?X OxidativePhosphorylation)
+  (exists (?M ?N ?O ?D ?A ?S)
+    (and
+      (instance ?M Mitochondrion)
+      (located ?X ?M)
+      (instance ?N NADH)
+      (resource ?X ?N)
+      (instance ?O Oxygen)
+      (resource ?X ?O)
+      (instance ?D AdenosineDiphosphate)
+      (resource ?X ?D)
+      (instance ?A AdenosineTriphosphate)
+      (result ?X ?A)
+      (instance ?S ATPSynthase)
+      (catalyst ?X ?S))))
+
+(subclass AerobicRespiration MetabolicPathway)
+(subclass AerobicRespiration CatabolicProcess)
+(documentation AerobicRespiration EnglishWrittenLanguage "The complete breakdown
+of &%Glucose to &%CarbonDioxide and water using &%Oxygen, which gives a cell
+most of its &%AdenosineTriphosphate (about 30 per glucose).  Its stages are
+&%Glycolysis, &%PyruvateOxidation, the &%CitricAcidCycle and
+&%OxidativePhosphorylation.")
+(termFormat EnglishWrittenLanguage AerobicRespiration "aerobic respiration")
+(termFormat EnglishWrittenLanguage AerobicRespiration "cellular respiration")
+
+(=>
+  (instance ?R AerobicRespiration)
+  (exists (?G ?P ?K ?X ?GL ?C ?A)
+    (and
+      (instance ?G Glycolysis)
+      (subProcess ?G ?R)
+      (instance ?P PyruvateOxidation)
+      (subProcess ?P ?R)
+      (instance ?K CitricAcidCycle)
+      (subProcess ?K ?R)
+      (instance ?X OxidativePhosphorylation)
+      (subProcess ?X ?R)
+      (instance ?GL Glucose)
+      (resource ?R ?GL)
+      (instance ?C CarbonDioxide)
+      (result ?R ?C)
+      (instance ?A AdenosineTriphosphate)
+      (result ?R ?A))))
+
+(subclass PyruvateReduction ChemicalReduction)
+(documentation PyruvateReduction EnglishWrittenLanguage "The reduction of
+&%PyruvicAcid to &%LacticAcid by &%LactateDehydrogenase, using the electrons
+of &%NADH, which becomes &%NADPlus again.")
+(termFormat EnglishWrittenLanguage PyruvateReduction "pyruvate reduction")
+
+(=>
+  (instance ?R PyruvateReduction)
+  (exists (?P ?N ?L ?NP)
+    (and
+      (instance ?P PyruvicAcid)
+      (resource ?R ?P)
+      (instance ?N NADH)
+      (resource ?R ?N)
+      (instance ?L LacticAcid)
+      (result ?R ?L)
+      (instance ?NP NADPlus)
+      (result ?R ?NP))))
+
+(subclass LacticAcidFermentation MetabolicPathway)
+(subclass LacticAcidFermentation CatabolicProcess)
+(disjoint LacticAcidFermentation AerobicRespiration)
+(documentation LacticAcidFermentation EnglishWrittenLanguage "The breakdown of
+&%Glucose without &%Oxygen: &%Glycolysis followed by &%PyruvateReduction, which
+gives &%LacticAcid and regenerates the &%NADPlus that glycolysis needs.  It
+yields only two &%AdenosineTriphosphate per glucose.  Human &%Muscle uses it
+during hard exercise and red blood cells use it always.")
+(termFormat EnglishWrittenLanguage LacticAcidFermentation "lactic acid fermentation")
+(termFormat EnglishWrittenLanguage LacticAcidFermentation "anaerobic glycolysis")
+
+(=>
+  (instance ?F LacticAcidFermentation)
+  (exists (?G ?R ?GL ?L)
+    (and
+      (instance ?G Glycolysis)
+      (subProcess ?G ?F)
+      (instance ?R PyruvateReduction)
+      (subProcess ?R ?F)
+      (instance ?GL Glucose)
+      (resource ?F ?GL)
+      (instance ?L LacticAcid)
+      (result ?F ?L))))
+
+(=>
+  (instance ?F LacticAcidFermentation)
+  (not
+    (exists (?O)
+      (and
+        (instance ?O Oxygen)
+        (resource ?F ?O)))))
+
+(subclass Gluconeogenesis MetabolicPathway)
+(subclass Gluconeogenesis AnabolicProcess)
+(documentation Gluconeogenesis EnglishWrittenLanguage "The &%MetabolicPathway,
+mainly in the &%Liver and also in the &%Kidney, that makes new &%Glucose from
+&%PyruvicAcid, &%LacticAcid or &%AminoAcids.  It keeps blood glucose up during
+fasting.  &%Metformin lowers blood glucose partly by hindering it.")
+(termFormat EnglishWrittenLanguage Gluconeogenesis "gluconeogenesis")
+
+(=>
+  (instance ?G Gluconeogenesis)
+  (exists (?S ?GL ?O)
+    (and
+      (resource ?G ?S)
+      (or
+        (instance ?S PyruvicAcid)
+        (instance ?S LacticAcid)
+        (instance ?S AminoAcid))
+      (instance ?GL Glucose)
+      (result ?G ?GL)
+      (located ?G ?O)
+      (or
+        (instance ?O Liver)
+        (instance ?O Kidney)))))
+
+(subclass Glycogenesis AnabolicProcess)
+(documentation Glycogenesis EnglishWrittenLanguage "The &%AnabolicProcess that
+links &%Glucose units into &%Glycogen for storage in the &%Liver and
+&%Muscle.  &%Insulin promotes it after a meal.")
+(termFormat EnglishWrittenLanguage Glycogenesis "glycogenesis")
+(termFormat EnglishWrittenLanguage Glycogenesis "glycogen synthesis")
+
+(=>
+  (instance ?G Glycogenesis)
+  (exists (?GL ?GY ?O)
+    (and
+      (instance ?GL Glucose)
+      (resource ?G ?GL)
+      (instance ?GY Glycogen)
+      (result ?G ?GY)
+      (located ?G ?O)
+      (or
+        (instance ?O Liver)
+        (instance ?O Muscle)))))
+
+(subclass Glycogenolysis CatabolicProcess)
+(documentation Glycogenolysis EnglishWrittenLanguage "The &%CatabolicProcess that
+breaks &%Glycogen down into &%Glucose units, raising blood glucose between
+meals (in the &%Liver) and fueling exercise (in &%Muscle).")
+(termFormat EnglishWrittenLanguage Glycogenolysis "glycogenolysis")
+(termFormat EnglishWrittenLanguage Glycogenolysis "glycogen breakdown")
+
+(=>
+  (instance ?G Glycogenolysis)
+  (exists (?GY ?GL ?O)
+    (and
+      (instance ?GY Glycogen)
+      (resource ?G ?GY)
+      (instance ?GL Glucose)
+      (result ?G ?GL)
+      (located ?G ?O)
+      (or
+        (instance ?O Liver)
+        (instance ?O Muscle)))))
+
+(subclass BetaOxidation MetabolicPathway)
+(subclass BetaOxidation CatabolicProcess)
+(documentation BetaOxidation EnglishWrittenLanguage "The &%MetabolicPathway in the
+&%Mitochondrion that breaks a &%FattyAcid down two carbons at a time into
+&%AcetylCoenzymeA, making &%NADH and &%FADH2.  It is the main source of energy
+from stored fat.")
+(termFormat EnglishWrittenLanguage BetaOxidation "beta oxidation")
+(termFormat EnglishWrittenLanguage BetaOxidation "fatty acid oxidation")
+
+(=>
+  (instance ?B BetaOxidation)
+  (exists (?M ?F ?A ?N ?FD)
+    (and
+      (instance ?M Mitochondrion)
+      (located ?B ?M)
+      (instance ?F FattyAcid)
+      (resource ?B ?F)
+      (instance ?A AcetylCoenzymeA)
+      (result ?B ?A)
+      (instance ?N NADH)
+      (result ?B ?N)
+      (instance ?FD FADH2)
+      (result ?B ?FD))))
+
+(subclass UreaCycle MetabolicPathway)
+(subclass UreaCycle ChemicalSynthesis)
+(documentation UreaCycle EnglishWrittenLanguage "The cyclic &%MetabolicPathway in
+the &%Liver that turns toxic &%Ammonia from &%AminoAcid breakdown into &%Urea,
+which the &%Kidneys excrete.  It is also called the ornithine cycle.")
+(termFormat EnglishWrittenLanguage UreaCycle "urea cycle")
+(termFormat EnglishWrittenLanguage UreaCycle "ornithine cycle")
+
+(=>
+  (instance ?U UreaCycle)
+  (exists (?L ?A ?R)
+    (and
+      (instance ?L Liver)
+      (located ?U ?L)
+      (instance ?A Ammonia)
+      (resource ?U ?A)
+      (instance ?R Urea)
+      (result ?U ?R))))
+
+(subclass PentosePhosphatePathway MetabolicPathway)
+(documentation PentosePhosphatePathway EnglishWrittenLanguage "A &%MetabolicPathway
+in the &%Cytoplasm that branches off &%Glycolysis.  It oxidizes &%Glucose
+(as glucose 6-phosphate) to make &%NADPH and five-carbon &%Sugars (pentoses)
+for building &%Nucleotides.")
+(termFormat EnglishWrittenLanguage PentosePhosphatePathway "pentose phosphate pathway")
+(termFormat EnglishWrittenLanguage PentosePhosphatePathway "hexose monophosphate shunt")
+
+(=>
+  (instance ?P PentosePhosphatePathway)
+  (exists (?C ?G ?N ?S)
+    (and
+      (instance ?C Cytoplasm)
+      (located ?P ?C)
+      (instance ?G Glucose)
+      (resource ?P ?G)
+      (instance ?N NADPH)
+      (result ?P ?N)
+      (instance ?S Sugar)
+      (result ?P ?S)
+      (not
+        (instance ?S Glucose)))))
+
+(subclass MevalonateFormation ChemicalReduction)
+(documentation MevalonateFormation EnglishWrittenLanguage "The rate-limiting step
+of &%CholesterolBiosynthesis, in which &%HMGCoAReductase reduces HMG-CoA to
+&%Mevalonate using &%NADPH.")
+(termFormat EnglishWrittenLanguage MevalonateFormation "mevalonate formation")
+
+(=>
+  (instance ?F MevalonateFormation)
+  (exists (?M ?N)
+    (and
+      (instance ?M Mevalonate)
+      (result ?F ?M)
+      (instance ?N NADPH)
+      (resource ?F ?N))))
+
+(subclass CholesterolBiosynthesis MetabolicPathway)
+(subclass CholesterolBiosynthesis AnabolicProcess)
+(documentation CholesterolBiosynthesis EnglishWrittenLanguage "The
+&%MetabolicPathway, mostly in the &%Liver, that builds &%Cholesterol from
+&%AcetylCoenzymeA by way of &%Mevalonate (the mevalonate pathway).  Its
+rate-limiting step is &%MevalonateFormation, which a &%Statin blocks.")
+(termFormat EnglishWrittenLanguage CholesterolBiosynthesis "cholesterol biosynthesis")
+(termFormat EnglishWrittenLanguage CholesterolBiosynthesis "mevalonate pathway")
+
+(=>
+  (instance ?C CholesterolBiosynthesis)
+  (exists (?A ?F ?CH)
+    (and
+      (instance ?A AcetylCoenzymeA)
+      (resource ?C ?A)
+      (instance ?F MevalonateFormation)
+      (subProcess ?F ?C)
+      (instance ?CH Cholesterol)
+      (result ?C ?CH))))
+
+(exists (?C ?L)
+  (and
+    (instance ?C CholesterolBiosynthesis)
+    (instance ?L Liver)
+    (located ?C ?L)))
+
+(subclass ProstaglandinSynthesis Oxidation)
+(subclass ProstaglandinSynthesis Metabolism)
+(documentation ProstaglandinSynthesis EnglishWrittenLanguage "The &%Oxidation of
+&%ArachidonicAcid by &%Cyclooxygenase that gives &%Prostaglandins.  An
+&%NSAID relieves &%Pain and &%Inflammation by hindering it.")
+(termFormat EnglishWrittenLanguage ProstaglandinSynthesis "prostaglandin synthesis")
+
+(=>
+  (instance ?S ProstaglandinSynthesis)
+  (exists (?A ?P)
+    (and
+      (instance ?A ArachidonicAcid)
+      (resource ?S ?A)
+      (instance ?P Prostaglandin)
+      (result ?S ?P))))
+
+(subclass EthanolOxidation Oxidation)
+(subclass EthanolOxidation Metabolism)
+(documentation EthanolOxidation EnglishWrittenLanguage "The first step of the
+body's &%EthanolMetabolism, in which &%AlcoholDehydrogenase oxidizes
+&%Ethanol to &%Acetaldehyde, making &%NADH.")
+(termFormat EnglishWrittenLanguage EthanolOxidation "ethanol oxidation")
+
+(=>
+  (instance ?O EthanolOxidation)
+  (exists (?E ?A ?N)
+    (and
+      (instance ?E Ethanol)
+      (resource ?O ?E)
+      (instance ?A Acetaldehyde)
+      (result ?O ?A)
+      (instance ?N NADH)
+      (result ?O ?N))))
+
+(subclass AcetaldehydeOxidation Oxidation)
+(subclass AcetaldehydeOxidation Metabolism)
+(documentation AcetaldehydeOxidation EnglishWrittenLanguage "The second step of
+&%EthanolMetabolism, in which &%AldehydeDehydrogenase oxidizes toxic
+&%Acetaldehyde to &%AceticAcid.")
+(termFormat EnglishWrittenLanguage AcetaldehydeOxidation "acetaldehyde oxidation")
+
+(=>
+  (instance ?O AcetaldehydeOxidation)
+  (exists (?A ?C)
+    (and
+      (instance ?A Acetaldehyde)
+      (resource ?O ?A)
+      (instance ?C AceticAcid)
+      (result ?O ?C))))
+
+(subclass EthanolMetabolism MetabolicPathway)
+(documentation EthanolMetabolism EnglishWrittenLanguage "The &%MetabolicPathway,
+mostly in the &%Liver, by which the body removes &%Ethanol:
+&%EthanolOxidation followed by &%AcetaldehydeOxidation.")
+(termFormat EnglishWrittenLanguage EthanolMetabolism "ethanol metabolism")
+(termFormat EnglishWrittenLanguage EthanolMetabolism "alcohol metabolism")
+
+(=>
+  (instance ?M EthanolMetabolism)
+  (exists (?O ?A)
+    (and
+      (instance ?O EthanolOxidation)
+      (subProcess ?O ?M)
+      (instance ?A AcetaldehydeOxidation)
+      (subProcess ?A ?M))))
+
+(exists (?M ?L)
+  (and
+    (instance ?M EthanolMetabolism)
+    (instance ?L Liver)
+    (located ?M ?L)))
+
+(subclass ClottingFactor Protein)
+(documentation ClottingFactor EnglishWrittenLanguage "A &%Protein of &%BloodPlasma
+that takes part in &%Clotting.  Factors II (prothrombin), VII, IX and X work
+only after &%ClottingFactorCarboxylation, which needs &%VitaminK.")
+(termFormat EnglishWrittenLanguage ClottingFactor "clotting factor")
+(termFormat EnglishWrittenLanguage ClottingFactor "coagulation factor")
+
+(=>
+  (instance ?F ClottingFactor)
+  (exists (?C)
+    (and
+      (instance ?C Clotting)
+      (patient ?C ?F))))
+
+(subclass ClottingFactorCarboxylation Carboxylation)
+(documentation ClottingFactorCarboxylation EnglishWrittenLanguage "The
+&%Carboxylation of glutamate residues of a &%ClottingFactor, in the &%Liver,
+which lets the factor bind calcium and work in &%Clotting.  It uses up the
+active form of &%VitaminK, which &%VitaminKReduction restores.")
+(termFormat EnglishWrittenLanguage ClottingFactorCarboxylation "gamma-carboxylation")
+(termFormat EnglishWrittenLanguage ClottingFactorCarboxylation "clotting factor carboxylation")
+
+(=>
+  (instance ?C ClottingFactorCarboxylation)
+  (exists (?F ?K)
+    (and
+      (instance ?F ClottingFactor)
+      (patient ?C ?F)
+      (instance ?K VitaminK)
+      (resource ?C ?K))))
+
+(subclass VitaminKReduction ChemicalReduction)
+(documentation VitaminKReduction EnglishWrittenLanguage "The step of the
+&%VitaminKCycle in which &%VitaminKEpoxideReductase reduces used (epoxide)
+&%VitaminK back to its active form.")
+(termFormat EnglishWrittenLanguage VitaminKReduction "vitamin K reduction")
+
+(=>
+  (instance ?R VitaminKReduction)
+  (exists (?K)
+    (and
+      (instance ?K VitaminK)
+      (patient ?R ?K))))
+
+(subclass VitaminKCycle MetabolicPathway)
+(documentation VitaminKCycle EnglishWrittenLanguage "The cycle in the &%Liver in
+which &%VitaminK is used in &%ClottingFactorCarboxylation and restored by
+&%VitaminKReduction, so that a little vitamin K can activate many
+&%ClottingFactors.  &%Warfarin works by blocking the reduction.")
+(termFormat EnglishWrittenLanguage VitaminKCycle "vitamin K cycle")
+
+(=>
+  (instance ?V VitaminKCycle)
+  (exists (?C ?R ?L)
+    (and
+      (instance ?C ClottingFactorCarboxylation)
+      (subProcess ?C ?V)
+      (instance ?R VitaminKReduction)
+      (subProcess ?R ?V)
+      (instance ?L Liver)
+      (located ?V ?L))))
+
+(subclass AngiotensinIIFormation Hydrolysis)
+(documentation AngiotensinIIFormation EnglishWrittenLanguage "The &%Hydrolysis of
+angiotensin I by &%AngiotensinConvertingEnzyme that gives angiotensin II, a
+&%Hormone that raises blood pressure.")
+(termFormat EnglishWrittenLanguage AngiotensinIIFormation "angiotensin II formation")
+
+(=>
+  (instance ?F AngiotensinIIFormation)
+  (exists (?H)
+    (and
+      (instance ?H Hormone)
+      (result ?F ?H))))
+
+;; ---------------------------------------------------------------------------
+;; 7. Pharmacokinetics: what the body does to a drug
+;; ---------------------------------------------------------------------------
+
+(subclass DrugAdministration TherapeuticProcess)
+(documentation DrugAdministration EnglishWrittenLanguage "A &%TherapeuticProcess in
+which a dose of a &%Medicine is put into or onto the body of an &%Organism,
+for example by &%Ingesting a &%Pill, by &%Injecting, by &%Inhaling or by
+&%TopicalApplication.  The &%Organism may give it to itself or be given it by
+a nurse, a &%Pharmacist, a caregiver or a &%MedicalDoctor.")
+(termFormat EnglishWrittenLanguage DrugAdministration "drug administration")
+(termFormat EnglishWrittenLanguage DrugAdministration "taking medicine")
+(termFormat EnglishWrittenLanguage DrugAdministration "dosing")
+
+(=>
+  (instance ?A DrugAdministration)
+  (exists (?M ?O)
+    (and
+      (instance ?M Medicine)
+      (patient ?A ?M)
+      (instance ?O Organism)
+      (destination ?A ?O))))
+
+(instance administrationRoute BinaryPredicate)
+(domainSubclass administrationRoute 1 Medicine)
+(domainSubclass administrationRoute 2 Process)
+(documentation administrationRoute EnglishWrittenLanguage "(&%administrationRoute
+?MEDICINE ?ROUTE) means that instances of ?MEDICINE are given by processes of
+class ?ROUTE, such as &%Ingesting (oral), &%Injecting, &%Inhaling or
+&%TopicalApplication.  It corresponds to the route field of an openFDA drug
+label.")
+(format EnglishWrittenLanguage administrationRoute "%1 is given by %2")
+(termFormat EnglishWrittenLanguage administrationRoute "administration route")
+(termFormat EnglishWrittenLanguage administrationRoute "route of administration")
+
+(=>
+  (administrationRoute ?MEDICINE ?ROUTE)
+  (exists (?A ?M)
+    (and
+      (instance ?A DrugAdministration)
+      (instance ?A ?ROUTE)
+      (instance ?M ?MEDICINE)
+      (patient ?A ?M))))
+
+(subclass PharmacokineticProcess BiologicalProcess)
+(documentation PharmacokineticProcess EnglishWrittenLanguage "A &%BiologicalProcess
+in an &%Organism that acts on a &%BiologicallyActiveSubstance in its body:
+&%DrugAbsorption, &%DrugDistribution, &%DrugMetabolism or &%DrugExcretion
+(ADME).  Together they decide how much of a drug reaches its target and for
+how long.")
+(termFormat EnglishWrittenLanguage PharmacokineticProcess "pharmacokinetic process")
+(termFormat EnglishWrittenLanguage PharmacokineticProcess "pharmacokinetics")
+(termFormat EnglishWrittenLanguage PharmacokineticProcess "ADME")
+
+(=>
+  (instance ?P PharmacokineticProcess)
+  (exists (?D ?O)
+    (and
+      (instance ?D BiologicallyActiveSubstance)
+      (patient ?P ?D)
+      (instance ?O Organism)
+      (located ?P ?O))))
+
+(subclass DrugAbsorption PharmacokineticProcess)
+(documentation DrugAbsorption EnglishWrittenLanguage "The &%PharmacokineticProcess
+by which a drug moves from where it was given (the gut, the skin, a muscle,
+the lungs) into the &%Blood.")
+(termFormat EnglishWrittenLanguage DrugAbsorption "drug absorption")
+
+(=>
+  (instance ?A DrugAbsorption)
+  (exists (?B)
+    (and
+      (instance ?B Blood)
+      (destination ?A ?B))))
+
+(subclass DrugDistribution PharmacokineticProcess)
+(documentation DrugDistribution EnglishWrittenLanguage "The
+&%PharmacokineticProcess by which a drug moves from the &%Blood into the
+tissues of the body.")
+(termFormat EnglishWrittenLanguage DrugDistribution "drug distribution")
+
+(=>
+  (instance ?D DrugDistribution)
+  (exists (?B ?T)
+    (and
+      (instance ?B Blood)
+      (origin ?D ?B)
+      (instance ?T Tissue)
+      (destination ?D ?T))))
+
+(subclass DrugMetabolism PharmacokineticProcess)
+(subclass DrugMetabolism Metabolism)
+(documentation DrugMetabolism EnglishWrittenLanguage "The &%PharmacokineticProcess
+by which an &%Organism chemically changes a drug into one or more other
+substances (its metabolites), usually in the &%Liver.  It usually ends a
+drug's action, but it turns a &%Prodrug into its active form.")
+(termFormat EnglishWrittenLanguage DrugMetabolism "drug metabolism")
+(termFormat EnglishWrittenLanguage DrugMetabolism "biotransformation")
+
+(=>
+  (and
+    (instance ?M DrugMetabolism)
+    (patient ?M ?D)
+    (instance ?D BiologicallyActiveSubstance))
+  (exists (?R)
+    (and
+      (result ?M ?R)
+      (not
+        (equal ?R ?D)))))
+
+(exists (?M ?L)
+  (and
+    (instance ?M DrugMetabolism)
+    (instance ?L Liver)
+    (located ?M ?L)))
+
+(subclass PhaseIDrugMetabolism DrugMetabolism)
+(documentation PhaseIDrugMetabolism EnglishWrittenLanguage "&%DrugMetabolism that
+adds or exposes a reactive group on the drug by &%Oxidation (often
+&%Hydroxylation), &%ChemicalReduction or &%Hydrolysis.  &%CytochromeP450
+enzymes catalyze most of it.")
+(termFormat EnglishWrittenLanguage PhaseIDrugMetabolism "phase I metabolism")
+(termFormat EnglishWrittenLanguage PhaseIDrugMetabolism "functionalization")
+
+(=>
+  (instance ?M PhaseIDrugMetabolism)
+  (exists (?S)
+    (and
+      (subProcess ?S ?M)
+      (or
+        (instance ?S Oxidation)
+        (instance ?S ChemicalReduction)
+        (instance ?S Hydrolysis)))))
+
+(subclass PhaseIIDrugMetabolism DrugMetabolism)
+(documentation PhaseIIDrugMetabolism EnglishWrittenLanguage "&%DrugMetabolism that
+joins a drug or its phase I metabolite to a small polar molecule, most often
+by &%Glucuronidation, giving a water-soluble product that the &%Kidneys or
+the &%Liver can excrete.")
+(termFormat EnglishWrittenLanguage PhaseIIDrugMetabolism "phase II metabolism")
+(termFormat EnglishWrittenLanguage PhaseIIDrugMetabolism "conjugation")
+
+(=>
+  (instance ?M PhaseIIDrugMetabolism)
+  (exists (?S)
+    (and
+      (instance ?S ChemicalSynthesis)
+      (subProcess ?S ?M))))
+
+(subclass DrugExcretion PharmacokineticProcess)
+(subclass DrugExcretion Excreting)
+(documentation DrugExcretion EnglishWrittenLanguage "The &%PharmacokineticProcess
+that removes a drug or its metabolites from the body, mainly through the
+&%Kidneys in urine or through the &%Liver in &%Bile.")
+(termFormat EnglishWrittenLanguage DrugExcretion "drug excretion")
+(termFormat EnglishWrittenLanguage DrugExcretion "drug elimination")
+
+(=>
+  (instance ?E DrugExcretion)
+  (exists (?O)
+    (and
+      (origin ?E ?O)
+      (or
+        (instance ?O Kidney)
+        (instance ?O Liver)))))
+
+(instance metabolizedBy BinaryPredicate)
+(domainSubclass metabolizedBy 1 BiologicallyActiveSubstance)
+(domainSubclass metabolizedBy 2 Enzyme)
+(documentation metabolizedBy EnglishWrittenLanguage "(&%metabolizedBy ?SUBSTANCE
+?ENZYME) means that instances of the &%Enzyme class ?ENZYME catalyze the
+&%DrugMetabolism of instances of ?SUBSTANCE, as stated in the
+mechanism_of_action, pharmacokinetics and drug_interactions sections of an
+openFDA label (for example, simvastatin is a substrate of CYP3A4).")
+(format EnglishWrittenLanguage metabolizedBy "%1 is metabolized by %2")
+(termFormat EnglishWrittenLanguage metabolizedBy "metabolized by")
+(termFormat EnglishWrittenLanguage metabolizedBy "is a substrate of")
+
+(=>
+  (metabolizedBy ?SUBSTANCE ?ENZYME)
+  (exists (?M ?D ?E)
+    (and
+      (instance ?M DrugMetabolism)
+      (instance ?D ?SUBSTANCE)
+      (patient ?M ?D)
+      (instance ?E ?ENZYME)
+      (catalyst ?M ?E))))
+
+(instance metabolite BinaryPredicate)
+(domainSubclass metabolite 1 BiologicallyActiveSubstance)
+(domainSubclass metabolite 2 Substance)
+(documentation metabolite EnglishWrittenLanguage "(&%metabolite ?SUBSTANCE
+?PRODUCT) means that the &%DrugMetabolism of instances of ?SUBSTANCE results
+in instances of ?PRODUCT, as &%Acetaldehyde is a metabolite of &%Ethanol.")
+(format EnglishWrittenLanguage metabolite "%2 is a metabolite of %1")
+(termFormat EnglishWrittenLanguage metabolite "metabolite")
+
+(=>
+  (metabolite ?SUBSTANCE ?PRODUCT)
+  (exists (?M ?D ?P)
+    (and
+      (instance ?M DrugMetabolism)
+      (instance ?D ?SUBSTANCE)
+      (patient ?M ?D)
+      (instance ?P ?PRODUCT)
+      (result ?M ?P))))
+
+(instance activeMetabolite BinaryPredicate)
+(subrelation activeMetabolite metabolite)
+(domainSubclass activeMetabolite 1 BiologicallyActiveSubstance)
+(domainSubclass activeMetabolite 2 BiologicallyActiveSubstance)
+(documentation activeMetabolite EnglishWrittenLanguage "(&%activeMetabolite
+?SUBSTANCE ?PRODUCT) means that ?PRODUCT is a &%metabolite of ?SUBSTANCE that
+is itself a &%BiologicallyActiveSubstance, as &%Morphine is of &%Codeine.")
+(format EnglishWrittenLanguage activeMetabolite "%2 is an active metabolite of %1")
+(termFormat EnglishWrittenLanguage activeMetabolite "active metabolite")
+
+(subclass Prodrug Medicine)
+(documentation Prodrug EnglishWrittenLanguage "A &%Medicine that has little
+effect itself and is given so that the body's &%DrugMetabolism turns it into
+an active drug, as &%CYP2D6 turns &%Codeine into &%Morphine and &%CYP2C19
+activates &%Clopidogrel.  A drug that inhibits the activating enzyme makes a
+prodrug less effective.")
+(termFormat EnglishWrittenLanguage Prodrug "prodrug")
+
+(=>
+  (instance ?P Prodrug)
+  (hasPurpose ?P
+    (exists (?M ?A)
+      (and
+        (instance ?M DrugMetabolism)
+        (patient ?M ?P)
+        (result ?M ?A)
+        (instance ?A BiologicallyActiveSubstance)))))
+
+(instance activatedBy BinaryPredicate)
+(domainSubclass activatedBy 1 Prodrug)
+(domainSubclass activatedBy 2 Enzyme)
+(documentation activatedBy EnglishWrittenLanguage "(&%activatedBy ?PRODRUG
+?ENZYME) means that instances of the &%Enzyme class ?ENZYME turn instances of
+the &%Prodrug class ?PRODRUG into their active form.  Every
+&%activatedBy fact is also a &%metabolizedBy fact.")
+(format EnglishWrittenLanguage activatedBy "%1 is activated by %2")
+(termFormat EnglishWrittenLanguage activatedBy "activated by")
+
+(=>
+  (activatedBy ?PRODRUG ?ENZYME)
+  (metabolizedBy ?PRODRUG ?ENZYME))
+
+;; ---------------------------------------------------------------------------
+;; 8. Pharmacodynamics: what a drug does to the body
+;; ---------------------------------------------------------------------------
+
+(subclass EnzymeInhibition BiologicalProcess)
+(documentation EnzymeInhibition EnglishWrittenLanguage "A &%BiologicalProcess in
+which a &%Substance (the inhibitor, the &%instrument) binds an &%Enzyme (the
+&%patient) and so &%hinders the reactions that the enzyme catalyzes.  Most
+drugs work this way: a &%Statin inhibits &%HMGCoAReductase and an &%NSAID
+inhibits &%Cyclooxygenase.  When the inhibited enzyme is one that metabolizes
+another drug, the result is a &%MetabolicInhibitionInteraction.")
+(termFormat EnglishWrittenLanguage EnzymeInhibition "enzyme inhibition")
+
+(=>
+  (instance ?I EnzymeInhibition)
+  (exists (?S ?E)
+    (and
+      (instance ?S Substance)
+      (instrument ?I ?S)
+      (instance ?E Enzyme)
+      (patient ?I ?E)
+      (not
+        (equal ?S ?E)))))
+
+(=>
+  (and
+    (instance ?I EnzymeInhibition)
+    (patient ?I ?E)
+    (instance ?E ?ENZYME)
+    (catalyzesReaction ?ENZYME ?REACTION))
+  (hinders ?I ?REACTION))
+
+(subclass EnzymeInduction BiologicalProcess)
+(disjoint EnzymeInduction EnzymeInhibition)
+(documentation EnzymeInduction EnglishWrittenLanguage "A &%BiologicalProcess in
+which a &%Substance (the &%instrument) makes cells produce more of an
+&%Enzyme (the &%result), so that the drugs the enzyme metabolizes are cleared
+faster.  &%Rifampin and &%Carbamazepine induce &%CYP3A4 and &%CYP2C9.")
+(termFormat EnglishWrittenLanguage EnzymeInduction "enzyme induction")
+
+(=>
+  (instance ?I EnzymeInduction)
+  (exists (?S ?E)
+    (and
+      (instance ?S Substance)
+      (instrument ?I ?S)
+      (instance ?E Enzyme)
+      (result ?I ?E))))
+
+(instance enzymeInhibitor BinaryPredicate)
+(domainSubclass enzymeInhibitor 1 Substance)
+(domainSubclass enzymeInhibitor 2 Enzyme)
+(documentation enzymeInhibitor EnglishWrittenLanguage "(&%enzymeInhibitor ?SUBSTANCE
+?ENZYME) means that instances of ?SUBSTANCE are the &%instrument of
+&%EnzymeInhibitions of instances of the &%Enzyme class ?ENZYME.  It
+corresponds to an openFDA established pharmacologic class or mechanism of
+action such as 'HMG-CoA Reductase Inhibitor' or 'Cytochrome P450 3A4
+Inhibitors'.")
+(format EnglishWrittenLanguage enzymeInhibitor "%1 inhibits %2")
+(termFormat EnglishWrittenLanguage enzymeInhibitor "enzyme inhibitor")
+
+(=>
+  (enzymeInhibitor ?SUBSTANCE ?ENZYME)
+  (exists (?I ?S ?E)
+    (and
+      (instance ?I EnzymeInhibition)
+      (instance ?S ?SUBSTANCE)
+      (instrument ?I ?S)
+      (instance ?E ?ENZYME)
+      (patient ?I ?E))))
+
+(instance enzymeInducer BinaryPredicate)
+(domainSubclass enzymeInducer 1 Substance)
+(domainSubclass enzymeInducer 2 Enzyme)
+(documentation enzymeInducer EnglishWrittenLanguage "(&%enzymeInducer ?SUBSTANCE
+?ENZYME) means that instances of ?SUBSTANCE are the &%instrument of
+&%EnzymeInductions that result in instances of the &%Enzyme class ?ENZYME.")
+(format EnglishWrittenLanguage enzymeInducer "%1 induces %2")
+(termFormat EnglishWrittenLanguage enzymeInducer "enzyme inducer")
+
+(=>
+  (enzymeInducer ?SUBSTANCE ?ENZYME)
+  (exists (?I ?S ?E)
+    (and
+      (instance ?I EnzymeInduction)
+      (instance ?S ?SUBSTANCE)
+      (instrument ?I ?S)
+      (instance ?E ?ENZYME)
+      (result ?I ?E))))
+
+(instance pharmacologicallyHinders BinaryPredicate)
+(domainSubclass pharmacologicallyHinders 1 Substance)
+(domainSubclass pharmacologicallyHinders 2 Process)
+(documentation pharmacologicallyHinders EnglishWrittenLanguage
+"(&%pharmacologicallyHinders ?SUBSTANCE ?PROCESS) means that an instance of
+?SUBSTANCE in the body of an &%Organism is the &%instrument of a process that
+&%hinders processes of class ?PROCESS in that body, as a &%Statin hinders
+&%CholesterolBiosynthesis.  Any inhibitor of an &%Enzyme hinders the
+reactions the enzyme catalyzes.")
+(format EnglishWrittenLanguage pharmacologicallyHinders "%1 hinders %2")
+(termFormat EnglishWrittenLanguage pharmacologicallyHinders "pharmacologically hinders")
+
+(=>
+  (pharmacologicallyHinders ?SUBSTANCE ?PROCESS)
+  (exists (?S ?O ?H)
+    (and
+      (instance ?S ?SUBSTANCE)
+      (instance ?O Organism)
+      (located ?S ?O)
+      (instrument ?H ?S)
+      (hinders ?H ?PROCESS))))
+
+(=>
+  (and
+    (enzymeInhibitor ?SUBSTANCE ?ENZYME)
+    (catalyzesReaction ?ENZYME ?REACTION))
+  (pharmacologicallyHinders ?SUBSTANCE ?REACTION))
+
+(=>
+  (and
+    (pharmacologicallyHinders ?SUBSTANCE ?PROCESS)
+    (subProcessClass ?PROCESS ?WHOLE))
+  (pharmacologicallyHinders ?SUBSTANCE ?WHOLE))
+;; snapshot form of the two rules above
+(=>
+  (and
+    (enzymeInhibitor ?SUBSTANCE ?ENZYME)
+    (catalyzesReaction ?ENZYME ?REACTION)
+    (subProcessClass ?REACTION ?WHOLE))
+  (pharmacologicallyHinders ?SUBSTANCE ?WHOLE))
+
+(instance subProcessClass BinaryPredicate)
+(domainSubclass subProcessClass 1 Process)
+(domainSubclass subProcessClass 2 Process)
+(documentation subProcessClass EnglishWrittenLanguage "(&%subProcessClass ?STEP
+?PATHWAY) means that every instance of ?PATHWAY has an instance of ?STEP as a
+&%subProcess, and that ?STEP is a rate-limiting or required step of it, so
+that hindering ?STEP hinders ?PATHWAY.")
+(format EnglishWrittenLanguage subProcessClass "%1 is a required step of %2")
+(termFormat EnglishWrittenLanguage subProcessClass "required step")
+
+(=>
+  (and
+    (subProcessClass ?STEP ?PATHWAY)
+    (instance ?P ?PATHWAY))
+  (exists (?S)
+    (and
+      (instance ?S ?STEP)
+      (subProcess ?S ?P))))
+
+(subProcessClass MevalonateFormation CholesterolBiosynthesis)
+(subProcessClass VitaminKReduction VitaminKCycle)
+(subProcessClass CitrateFormation CitricAcidCycle)
+(subProcessClass Glycolysis AerobicRespiration)
+(subProcessClass CitricAcidCycle AerobicRespiration)
+(subProcessClass OxidativePhosphorylation AerobicRespiration)
+(subProcessClass PyruvateReduction LacticAcidFermentation)
+(subProcessClass EthanolOxidation EthanolMetabolism)
+(subProcessClass AcetaldehydeOxidation EthanolMetabolism)
+
+(subclass ReceptorActivation BiologicalProcess)
+(documentation ReceptorActivation EnglishWrittenLanguage "A &%BiologicalProcess in
+which a &%Substance (an agonist, the &%instrument) binds a &%ReceptorProtein
+(the &%patient) and switches on its signal, as &%Morphine does at the
+&%OpioidReceptor.")
+(termFormat EnglishWrittenLanguage ReceptorActivation "receptor activation")
+
+(=>
+  (instance ?A ReceptorActivation)
+  (exists (?S ?R)
+    (and
+      (instrument ?A ?S)
+      (instance ?S Substance)
+      (patient ?A ?R)
+      (instance ?R ReceptorProtein))))
+
+(subclass ReceptorBlocking BiologicalProcess)
+(disjoint ReceptorBlocking ReceptorActivation)
+(documentation ReceptorBlocking EnglishWrittenLanguage "A &%BiologicalProcess in
+which a &%Substance (an antagonist, the &%instrument) binds a
+&%ReceptorProtein (the &%patient) without switching it on, so that agonists
+cannot reach it, as &%Naloxone does at the &%OpioidReceptor.")
+(termFormat EnglishWrittenLanguage ReceptorBlocking "receptor blocking")
+(termFormat EnglishWrittenLanguage ReceptorBlocking "receptor antagonism")
+
+(=>
+  (instance ?A ReceptorBlocking)
+  (exists (?S ?R)
+    (and
+      (instrument ?A ?S)
+      (instance ?S Substance)
+      (patient ?A ?R)
+      (instance ?R ReceptorProtein))))
+
+(=>
+  (instance ?B ReceptorBlocking)
+  (hinders ?B ReceptorActivation))
+
+(instance receptorAgonist BinaryPredicate)
+(domainSubclass receptorAgonist 1 Substance)
+(domainSubclass receptorAgonist 2 ReceptorProtein)
+(documentation receptorAgonist EnglishWrittenLanguage "(&%receptorAgonist
+?SUBSTANCE ?RECEPTOR) means that instances of ?SUBSTANCE are the
+&%instrument of &%ReceptorActivations of instances of ?RECEPTOR.")
+(format EnglishWrittenLanguage receptorAgonist "%1 is an agonist of %2")
+(termFormat EnglishWrittenLanguage receptorAgonist "receptor agonist")
+
+(=>
+  (receptorAgonist ?SUBSTANCE ?RECEPTOR)
+  (exists (?A ?S ?R)
+    (and
+      (instance ?A ReceptorActivation)
+      (instance ?S ?SUBSTANCE)
+      (instrument ?A ?S)
+      (instance ?R ?RECEPTOR)
+      (patient ?A ?R))))
+
+(instance receptorAntagonist BinaryPredicate)
+(domainSubclass receptorAntagonist 1 Substance)
+(domainSubclass receptorAntagonist 2 ReceptorProtein)
+(documentation receptorAntagonist EnglishWrittenLanguage "(&%receptorAntagonist
+?SUBSTANCE ?RECEPTOR) means that instances of ?SUBSTANCE are the
+&%instrument of &%ReceptorBlockings of instances of ?RECEPTOR.")
+(format EnglishWrittenLanguage receptorAntagonist "%1 is an antagonist of %2")
+(termFormat EnglishWrittenLanguage receptorAntagonist "receptor antagonist")
+
+(=>
+  (receptorAntagonist ?SUBSTANCE ?RECEPTOR)
+  (exists (?A ?S ?R)
+    (and
+      (instance ?A ReceptorBlocking)
+      (instance ?S ?SUBSTANCE)
+      (instrument ?A ?S)
+      (instance ?R ?RECEPTOR)
+      (patient ?A ?R))))
+
+(subclass OpioidReceptor ReceptorProtein)
+(documentation OpioidReceptor EnglishWrittenLanguage "A &%ReceptorProtein on
+&%NerveCells of the &%Brain, spinal cord and gut that endorphins and
+&%Opioids activate.  Activating it relieves &%Pain but also slows
+&%Breathing (&%RespiratoryDepression) and the gut.")
+(termFormat EnglishWrittenLanguage OpioidReceptor "opioid receptor")
+(termFormat EnglishWrittenLanguage OpioidReceptor "mu opioid receptor")
+(typicalPart OpioidReceptor NerveCell)
+
+;; ---------------------------------------------------------------------------
+;; 9. Adverse effects and conditions
+;; ---------------------------------------------------------------------------
+
+(instance adverseEffect BinaryPredicate)
+(domainSubclass adverseEffect 1 BiologicallyActiveSubstance)
+(domainSubclass adverseEffect 2 Process)
+(documentation adverseEffect EnglishWrittenLanguage "(&%adverseEffect ?SUBSTANCE
+?EFFECT) means that a &%DrugAdministration of an instance of ?SUBSTANCE to a
+&%Human has caused an instance of ?EFFECT that the &%Human experienced, and
+that some &%DrugLabel for ?SUBSTANCE names ?EFFECT, as in the
+adverse_reactions, warnings_and_cautions or boxed_warning sections of an
+openFDA label.")
+(format EnglishWrittenLanguage adverseEffect "%2 is an adverse effect of %1")
+(termFormat EnglishWrittenLanguage adverseEffect "adverse effect")
+(termFormat EnglishWrittenLanguage adverseEffect "side effect")
+(termFormat EnglishWrittenLanguage adverseEffect "adverse drug reaction")
+
+(=>
+  (adverseEffect ?SUBSTANCE ?EFFECT)
+  (exists (?A ?S ?H ?E)
+    (and
+      (instance ?A DrugAdministration)
+      (instance ?S ?SUBSTANCE)
+      (patient ?A ?S)
+      (instance ?H Human)
+      (destination ?A ?H)
+      (instance ?E ?EFFECT)
+      (experiencer ?E ?H)
+      (causes ?A ?E))))
+
+(=>
+  (adverseEffect ?SUBSTANCE ?EFFECT)
+  (exists (?L)
+    (and
+      (instance ?L DrugLabel)
+      (refers ?L ?SUBSTANCE)
+      (refers ?L ?EFFECT))))
+
+(subclass Myopathy PathologicProcess)
+(documentation Myopathy EnglishWrittenLanguage "A &%PathologicProcess that damages
+&%Muscle, felt as muscle pain, tenderness or weakness.  It is the main
+adverse effect of a &%Statin.")
+(termFormat EnglishWrittenLanguage Myopathy "myopathy")
+(termFormat EnglishWrittenLanguage Myopathy "muscle damage")
+
+(=>
+  (instance ?M Myopathy)
+  (exists (?MU)
+    (and
+      (instance ?MU Muscle)
+      (patient ?M ?MU))))
+
+(subclass Rhabdomyolysis Myopathy)
+(documentation Rhabdomyolysis EnglishWrittenLanguage "A severe &%Myopathy in which
+&%Muscle breaks down and releases its contents into the &%Blood.  It can
+cause &%AcuteKidneyInjury.  The simvastatin label warns of it, especially at
+high doses or with strong &%CYP3A4 inhibitors.")
+(termFormat EnglishWrittenLanguage Rhabdomyolysis "rhabdomyolysis")
+
+(=>
+  (instance ?R Rhabdomyolysis)
+  (exists (?B)
+    (and
+      (instance ?B Blood)
+      (destination ?R ?B))))
+
+(exists (?R ?K)
+  (and
+    (instance ?R Rhabdomyolysis)
+    (instance ?K AcuteKidneyInjury)
+    (causes ?R ?K)))
+
+(subclass AcuteKidneyInjury PathologicProcess)
+(documentation AcuteKidneyInjury EnglishWrittenLanguage "A sudden loss of the
+&%Kidneys' ability to filter the &%Blood.")
+(termFormat EnglishWrittenLanguage AcuteKidneyInjury "acute kidney injury")
+(termFormat EnglishWrittenLanguage AcuteKidneyInjury "acute renal failure")
+
+(=>
+  (instance ?A AcuteKidneyInjury)
+  (exists (?K)
+    (and
+      (instance ?K Kidney)
+      (patient ?A ?K))))
+
+(subclass DrugInducedLiverInjury PathologicProcess)
+(documentation DrugInducedLiverInjury EnglishWrittenLanguage "Damage to the
+&%Liver caused by a drug or its metabolite.  Too much &%Acetaminophen is the
+most common cause, and drinking &%Ethanol adds to the risk.")
+(termFormat EnglishWrittenLanguage DrugInducedLiverInjury "drug-induced liver injury")
+(termFormat EnglishWrittenLanguage DrugInducedLiverInjury "hepatotoxicity")
+
+(=>
+  (instance ?D DrugInducedLiverInjury)
+  (exists (?L)
+    (and
+      (instance ?L Liver)
+      (patient ?D ?L))))
+
+(subclass Hyperkalemia PathologicProcess)
+(documentation Hyperkalemia EnglishWrittenLanguage "A &%PathologicProcess in which
+the amount of &%Potassium in the &%Blood rises above normal.  An
+&%ACEInhibitor and a &%PotassiumSparingDiuretic each can cause it, and more
+so together.")
+(termFormat EnglishWrittenLanguage Hyperkalemia "hyperkalemia")
+(termFormat EnglishWrittenLanguage Hyperkalemia "high blood potassium")
+
+(=>
+  (instance ?H Hyperkalemia)
+  (exists (?B ?K)
+    (and
+      (instance ?B Blood)
+      (instance ?K Potassium)
+      (part ?K ?B)
+      (located ?H ?B))))
+
+(subclass SerotoninSyndrome PathologicProcess)
+(documentation SerotoninSyndrome EnglishWrittenLanguage "A dangerous
+&%PathologicProcess caused by too much &%Serotonin activity in the nervous
+system, with agitation, fever, tremor and fast heartbeat.  It is the reason
+a &%MonoamineOxidaseInhibitor must not be combined with an &%SSRIDrug.")
+(termFormat EnglishWrittenLanguage SerotoninSyndrome "serotonin syndrome")
+(termFormat EnglishWrittenLanguage SerotoninSyndrome "serotonin toxicity")
+
+(=>
+  (instance ?S SerotoninSyndrome)
+  (exists (?SE ?H)
+    (and
+      (instance ?SE Serotonin)
+      (experiencer ?S ?H)
+      (located ?SE ?H))))
+
+(subclass RespiratoryDepression PathologicProcess)
+(documentation RespiratoryDepression EnglishWrittenLanguage "A &%PathologicProcess
+in which &%Breathing becomes too slow or shallow to move enough &%Oxygen
+into the &%Lungs.  It is the cause of death in &%Opioid overdose, and it is
+the subject of the boxed warning on opioid labels about combining them with
+&%Benzodiazepines or &%Ethanol.")
+(termFormat EnglishWrittenLanguage RespiratoryDepression "respiratory depression")
+(termFormat EnglishWrittenLanguage RespiratoryDepression "hypoventilation")
+(relatedInternalConcept RespiratoryDepression RespiratoryDistress)
+
+(=>
+  (instance ?R RespiratoryDepression)
+  (exists (?L)
+    (and
+      (instance ?L Lung)
+      (patient ?R ?L))))
+
+(subclass LacticAcidosis PathologicProcess)
+(documentation LacticAcidosis EnglishWrittenLanguage "A &%PathologicProcess in which
+&%LacticAcid builds up in the &%Blood faster than the &%Liver can use it.  It
+is the subject of the boxed warning on &%Metformin labels.")
+(termFormat EnglishWrittenLanguage LacticAcidosis "lactic acidosis")
+
+(=>
+  (instance ?A LacticAcidosis)
+  (exists (?L ?B)
+    (and
+      (instance ?L LacticAcid)
+      (instance ?B Blood)
+      (located ?L ?B)
+      (located ?A ?B))))
+
+(subclass HypertensiveCrisis PathologicProcess)
+(documentation HypertensiveCrisis EnglishWrittenLanguage "A sudden, severe rise in
+blood pressure that can damage the &%Brain, &%Heart and &%Kidneys.  A
+&%MonoamineOxidaseInhibitor combined with food rich in &%Tyramine can cause it.")
+(termFormat EnglishWrittenLanguage HypertensiveCrisis "hypertensive crisis")
+(relatedInternalConcept HypertensiveCrisis HighBloodPressure)
+
+(=>
+  (instance ?H HypertensiveCrisis)
+  (exists (?V)
+    (and
+      (instance ?V BloodVessel)
+      (located ?H ?V))))
+
+(subclass DisulfiramEthanolReaction PathologicProcess)
+(documentation DisulfiramEthanolReaction EnglishWrittenLanguage "The flushing,
+nausea, vomiting and fast heartbeat that follow drinking &%Ethanol while
+taking &%Disulfiram, because &%Acetaldehyde builds up when
+&%AldehydeDehydrogenase is inhibited.")
+(termFormat EnglishWrittenLanguage DisulfiramEthanolReaction "disulfiram-alcohol reaction")
+(termFormat EnglishWrittenLanguage DisulfiramEthanolReaction "antabuse reaction")
+
+(=>
+  (instance ?R DisulfiramEthanolReaction)
+  (exists (?A ?H)
+    (and
+      (instance ?A Acetaldehyde)
+      (experiencer ?R ?H)
+      (located ?A ?H))))
+
+(instance Hypercholesterolemia DiseaseOrSyndrome)
+(documentation Hypercholesterolemia EnglishWrittenLanguage "Having too much
+&%Cholesterol (especially LDL cholesterol) in the &%Blood, which raises the
+risk of &%HeartAttack and &%Stroke.  A &%Statin treats it.")
+(termFormat EnglishWrittenLanguage Hypercholesterolemia "hypercholesterolemia")
+(termFormat EnglishWrittenLanguage Hypercholesterolemia "high cholesterol")
+
+(=>
+  (attribute ?H Hypercholesterolemia)
+  (exists (?B ?C)
+    (and
+      (instance ?B Blood)
+      (part ?B ?H)
+      (instance ?C Cholesterol)
+      (part ?C ?B))))
+
+(instance OpioidOverdose DiseaseOrSyndrome)
+(documentation OpioidOverdose EnglishWrittenLanguage "The condition of having
+taken more of an &%Opioid than the body can tolerate, marked by
+&%RespiratoryDepression, pinpoint pupils and unconsciousness.  &%Naloxone
+reverses it.")
+(termFormat EnglishWrittenLanguage OpioidOverdose "opioid overdose")
+
+(=>
+  (attribute ?H OpioidOverdose)
+  (exists (?O)
+    (and
+      (instance ?O Opioid)
+      (located ?O ?H))))
+
+(instance AlcoholUseDisorder DiseaseOrSyndrome)
+(documentation AlcoholUseDisorder EnglishWrittenLanguage "The condition of being
+unable to stop or control drinking &%AlcoholicBeverages despite harm to one's
+health, work or relationships.  &%Disulfiram is one treatment.")
+(termFormat EnglishWrittenLanguage AlcoholUseDisorder "alcohol use disorder")
+(termFormat EnglishWrittenLanguage AlcoholUseDisorder "alcoholism")
+
+(=>
+  (attribute ?H AlcoholUseDisorder)
+  (exists (?D ?B)
+    (and
+      (instance ?D Drinking)
+      (agent ?D ?H)
+      (instance ?B AlcoholicBeverage)
+      (patient ?D ?B))))
+
+;; ---------------------------------------------------------------------------
+;; 10. Drug labels (openFDA)
+;; ---------------------------------------------------------------------------
+
+(subclass DrugLabel Label)
+(documentation DrugLabel EnglishWrittenLanguage "A &%Label approved by a drug
+regulator, such as the United States Food and Drug Administration, that
+gives the prescribing information for a &%Medicine: its indications and
+usage, dosage and administration, contraindications, warnings and
+precautions, adverse reactions, drug interactions, mechanism of action and
+pharmacokinetics.  The openFDA drug label API publishes these labels as
+structured fields.")
+(termFormat EnglishWrittenLanguage DrugLabel "drug label")
+(termFormat EnglishWrittenLanguage DrugLabel "prescribing information")
+(termFormat EnglishWrittenLanguage DrugLabel "package insert")
+
+(=>
+  (instance ?L DrugLabel)
+  (exists (?D)
+    (and
+      (subclass ?D BiologicallyActiveSubstance)
+      (refers ?L ?D))))
+
+(subclass BoxedWarning Text)
+(documentation BoxedWarning EnglishWrittenLanguage "The part of a &%DrugLabel,
+printed inside a black box, that warns of an adverse effect that can cause
+death or serious injury, such as the bleeding risk of &%Warfarin.  It is the
+strongest warning a United States label can carry.")
+(termFormat EnglishWrittenLanguage BoxedWarning "boxed warning")
+(termFormat EnglishWrittenLanguage BoxedWarning "black box warning")
+
+(=>
+  (instance ?W BoxedWarning)
+  (exists (?L)
+    (and
+      (instance ?L DrugLabel)
+      (part ?W ?L))))
+
+(instance boxedWarning BinaryPredicate)
+(domainSubclass boxedWarning 1 BiologicallyActiveSubstance)
+(domainSubclass boxedWarning 2 Process)
+(documentation boxedWarning EnglishWrittenLanguage "(&%boxedWarning ?MEDICINE
+?EFFECT) means that a &%BoxedWarning on the &%DrugLabel of ?MEDICINE warns of
+?EFFECT.  Every &%boxedWarning effect is also an &%adverseEffect.")
+(format EnglishWrittenLanguage boxedWarning "%1 has a boxed warning for %2")
+(termFormat EnglishWrittenLanguage boxedWarning "boxed warning for")
+
+(=>
+  (boxedWarning ?MEDICINE ?EFFECT)
+  (adverseEffect ?MEDICINE ?EFFECT))
+
+(=>
+  (boxedWarning ?MEDICINE ?EFFECT)
+  (exists (?W)
+    (and
+      (instance ?W BoxedWarning)
+      (refers ?W ?MEDICINE)
+      (refers ?W ?EFFECT))))
+
+(instance contraindicatedFor BinaryPredicate)
+(domainSubclass contraindicatedFor 1 Medicine)
+(domain contraindicatedFor 2 DiseaseOrSyndrome)
+(documentation contraindicatedFor EnglishWrittenLanguage "(&%contraindicatedFor
+?MEDICINE ?CONDITION) means that the &%DrugLabel of ?MEDICINE says it must not
+be given to a patient who has ?CONDITION.  A medicine is not a &%medicine for
+a condition it is contraindicated for.")
+(format EnglishWrittenLanguage contraindicatedFor "%1 is contraindicated for %2")
+(termFormat EnglishWrittenLanguage contraindicatedFor "contraindicated for")
+
+(=>
+  (contraindicatedFor ?MEDICINE ?CONDITION)
+  (not
+    (medicine ?MEDICINE ?CONDITION)))
+
+(=>
+  (contraindicatedFor ?MEDICINE ?CONDITION)
+  (exists (?L)
+    (and
+      (instance ?L DrugLabel)
+      (refers ?L ?MEDICINE)
+      (refers ?L ?CONDITION))))
+
+;; ---------------------------------------------------------------------------
+;; 11. Drug-drug interactions (DDInter)
+;; ---------------------------------------------------------------------------
+
+(subclass DrugInteraction BiologicalProcess)
+(documentation DrugInteraction EnglishWrittenLanguage "A &%BiologicalProcess in an
+&%Organism in which one &%BiologicallyActiveSubstance changes the effect of
+another that is in the body at the same time.  Both substances are
+&%instruments of the process.  DDInter groups interactions by mechanism: a
+&%PharmacokineticInteraction (absorption, distribution, metabolism,
+excretion) or a &%PharmacodynamicInteraction (synergy, antagonism).  Food
+and drink, such as &%GrapefruitJuice and &%Ethanol, can take part too.")
+(termFormat EnglishWrittenLanguage DrugInteraction "drug interaction")
+(termFormat EnglishWrittenLanguage DrugInteraction "drug-drug interaction")
+(termFormat EnglishWrittenLanguage DrugInteraction "DDI")
+
+(=>
+  (instance ?I DrugInteraction)
+  (exists (?A ?B ?O)
+    (and
+      (instance ?A BiologicallyActiveSubstance)
+      (instance ?B BiologicallyActiveSubstance)
+      (instrument ?I ?A)
+      (instrument ?I ?B)
+      (not
+        (equal ?A ?B))
+      (instance ?O Organism)
+      (experiencer ?I ?O)
+      (located ?A ?O)
+      (located ?B ?O))))
+
+(subclass PharmacokineticInteraction DrugInteraction)
+(documentation PharmacokineticInteraction EnglishWrittenLanguage "A
+&%DrugInteraction in which one substance changes the absorption,
+distribution, metabolism or excretion of another, and so changes how much of
+it reaches its target.")
+(termFormat EnglishWrittenLanguage PharmacokineticInteraction "pharmacokinetic interaction")
+
+(=>
+  (instance ?I PharmacokineticInteraction)
+  (exists (?P)
+    (and
+      (instance ?P PharmacokineticProcess)
+      (subProcess ?P ?I))))
+
+(subclass AbsorptionInteraction PharmacokineticInteraction)
+(documentation AbsorptionInteraction EnglishWrittenLanguage "A
+&%PharmacokineticInteraction that changes the &%DrugAbsorption of a drug, as
+when an &%Antacid binds a drug in the gut.")
+(termFormat EnglishWrittenLanguage AbsorptionInteraction "absorption interaction")
+
+(=>
+  (instance ?I AbsorptionInteraction)
+  (exists (?P)
+    (and
+      (instance ?P DrugAbsorption)
+      (subProcess ?P ?I))))
+
+(subclass DistributionInteraction PharmacokineticInteraction)
+(documentation DistributionInteraction EnglishWrittenLanguage "A
+&%PharmacokineticInteraction that changes the &%DrugDistribution of a drug,
+as when one drug displaces another from plasma proteins.")
+(termFormat EnglishWrittenLanguage DistributionInteraction "distribution interaction")
+
+(=>
+  (instance ?I DistributionInteraction)
+  (exists (?P)
+    (and
+      (instance ?P DrugDistribution)
+      (subProcess ?P ?I))))
+
+(subclass MetabolicInteraction PharmacokineticInteraction)
+(documentation MetabolicInteraction EnglishWrittenLanguage "A
+&%PharmacokineticInteraction that changes the &%DrugMetabolism of a drug.
+DDInter notes that these are mostly due to &%CytochromeP450 enzymes.")
+(termFormat EnglishWrittenLanguage MetabolicInteraction "metabolic interaction")
+
+(=>
+  (instance ?I MetabolicInteraction)
+  (exists (?P)
+    (and
+      (instance ?P DrugMetabolism)
+      (subProcess ?P ?I))))
+
+(subclass MetabolicInhibitionInteraction MetabolicInteraction)
+(documentation MetabolicInhibitionInteraction EnglishWrittenLanguage "A
+&%MetabolicInteraction in which one substance inhibits an &%Enzyme that
+metabolizes the other, so the other's level in the body rises and its effects,
+wanted and unwanted, grow; or, for a &%Prodrug, so less of the active form is
+made and its effect falls.")
+(termFormat EnglishWrittenLanguage MetabolicInhibitionInteraction "metabolic inhibition interaction")
+
+(=>
+  (instance ?I MetabolicInhibitionInteraction)
+  (exists (?P)
+    (and
+      (instance ?P EnzymeInhibition)
+      (subProcess ?P ?I))))
+
+(subclass MetabolicInductionInteraction MetabolicInteraction)
+(disjoint MetabolicInductionInteraction MetabolicInhibitionInteraction)
+(documentation MetabolicInductionInteraction EnglishWrittenLanguage "A
+&%MetabolicInteraction in which one substance induces an &%Enzyme that
+metabolizes the other, so the other is cleared faster and its effect falls.")
+(termFormat EnglishWrittenLanguage MetabolicInductionInteraction "metabolic induction interaction")
+
+(=>
+  (instance ?I MetabolicInductionInteraction)
+  (exists (?P)
+    (and
+      (instance ?P EnzymeInduction)
+      (subProcess ?P ?I))))
+
+(subclass ExcretionInteraction PharmacokineticInteraction)
+(documentation ExcretionInteraction EnglishWrittenLanguage "A
+&%PharmacokineticInteraction that changes the &%DrugExcretion of a drug, as
+when one drug slows the &%Kidneys' removal of another.")
+(termFormat EnglishWrittenLanguage ExcretionInteraction "excretion interaction")
+
+(=>
+  (instance ?I ExcretionInteraction)
+  (exists (?P)
+    (and
+      (instance ?P DrugExcretion)
+      (subProcess ?P ?I))))
+
+(subclass PharmacodynamicInteraction DrugInteraction)
+(documentation PharmacodynamicInteraction EnglishWrittenLanguage "A
+&%DrugInteraction in which two substances act on the same target or on the
+same physiological process, without changing each other's levels in the
+body.")
+(termFormat EnglishWrittenLanguage PharmacodynamicInteraction "pharmacodynamic interaction")
+
+(=>
+  (instance ?I PharmacodynamicInteraction)
+  (not
+    (exists (?P)
+      (and
+        (instance ?P PharmacokineticProcess)
+        (subProcess ?P ?I)))))
+
+(disjoint PharmacodynamicInteraction PharmacokineticInteraction)
+
+(subclass AdditiveInteraction PharmacodynamicInteraction)
+(documentation AdditiveInteraction EnglishWrittenLanguage "A
+&%PharmacodynamicInteraction in which two substances have the same effect and
+their combined effect is the sum of their separate effects, as when two drugs
+that each raise the risk of &%Bleeding are taken together.")
+(termFormat EnglishWrittenLanguage AdditiveInteraction "additive interaction")
+
+(subclass SynergisticInteraction PharmacodynamicInteraction)
+(disjoint SynergisticInteraction AdditiveInteraction)
+(documentation SynergisticInteraction EnglishWrittenLanguage "A
+&%PharmacodynamicInteraction whose combined effect is greater than the sum of
+the two substances' separate effects (DDInter: synergy).")
+(termFormat EnglishWrittenLanguage SynergisticInteraction "synergistic interaction")
+(termFormat EnglishWrittenLanguage SynergisticInteraction "synergy")
+
+(subclass AntagonisticInteraction PharmacodynamicInteraction)
+(disjoint AntagonisticInteraction SynergisticInteraction)
+(disjoint AntagonisticInteraction AdditiveInteraction)
+(documentation AntagonisticInteraction EnglishWrittenLanguage "A
+&%PharmacodynamicInteraction whose combined effect is less than the sum of
+the two substances' separate effects, because one opposes the other (DDInter:
+antagonism), as &%Naloxone opposes an &%Opioid and &%VitaminK opposes
+&%Warfarin.")
+(termFormat EnglishWrittenLanguage AntagonisticInteraction "antagonistic interaction")
+(termFormat EnglishWrittenLanguage AntagonisticInteraction "antagonism")
+
+(=>
+  (instance ?I AntagonisticInteraction)
+  (exists (?X ?H ?C)
+    (and
+      (instrument ?I ?X)
+      (subProcess ?H ?I)
+      (instrument ?H ?X)
+      (subclass ?C BiologicalProcess)
+      (hinders ?H ?C))))
+
+(instance interactionType TernaryPredicate)
+(domainSubclass interactionType 1 BiologicallyActiveSubstance)
+(domainSubclass interactionType 2 BiologicallyActiveSubstance)
+(domainSubclass interactionType 3 DrugInteraction)
+(documentation interactionType EnglishWrittenLanguage "(&%interactionType ?A ?B
+?TYPE) means that an instance of ?A and an instance of ?B have been the
+&%instruments of a &%DrugInteraction of class ?TYPE.  It is symmetric in ?A
+and ?B, and it implies &%interactsWith.")
+(format EnglishWrittenLanguage interactionType "%1 and %2 have a %3")
+(termFormat EnglishWrittenLanguage interactionType "interaction type")
+
+(=>
+  (interactionType ?A ?B ?TYPE)
+  (exists (?I ?X ?Y)
+    (and
+      (instance ?I ?TYPE)
+      (instance ?X ?A)
+      (instance ?Y ?B)
+      (instrument ?I ?X)
+      (instrument ?I ?Y))))
+
+(=>
+  (interactionType ?A ?B ?TYPE)
+  (interactionType ?B ?A ?TYPE))
+
+(=>
+  (interactionType ?A ?B ?TYPE)
+  (interactsWith ?A ?B))
+
+(instance interactsWith BinaryPredicate)
+(instance interactsWith SymmetricRelation)
+(domainSubclass interactsWith 1 BiologicallyActiveSubstance)
+(domainSubclass interactsWith 2 BiologicallyActiveSubstance)
+(documentation interactsWith EnglishWrittenLanguage "(&%interactsWith ?A ?B) means
+that instances of ?A and ?B have been the &%instruments of some
+&%DrugInteraction.  It corresponds to a pair in DDInter or to an entry in the
+drug_interactions section of an openFDA label.")
+(format EnglishWrittenLanguage interactsWith "%1 interacts with %2")
+(termFormat EnglishWrittenLanguage interactsWith "interacts with")
+
+(=>
+  (interactsWith ?A ?B)
+  (exists (?I ?X ?Y)
+    (and
+      (instance ?I DrugInteraction)
+      (instance ?X ?A)
+      (instance ?Y ?B)
+      (instrument ?I ?X)
+      (instrument ?I ?Y))))
+
+(=>
+  (interactsWith ?A ?B)
+  (interactsWith ?B ?A))
+
+(subclass DrugInteractionSeverity RelationalAttribute)
+(documentation DrugInteractionSeverity EnglishWrittenLanguage "The class of
+&%Attributes that grade how serious a &%DrugInteraction is.  DDInter, after
+DRUGDEX, uses &%MajorInteractionSeverity, &%ModerateInteractionSeverity,
+&%MinorInteractionSeverity and &%UnknownInteractionSeverity.")
+(termFormat EnglishWrittenLanguage DrugInteractionSeverity "drug interaction severity")
+
+(instance MajorInteractionSeverity DrugInteractionSeverity)
+(documentation MajorInteractionSeverity EnglishWrittenLanguage "The
+&%DrugInteractionSeverity of an interaction that can be life-threatening or
+that needs medical treatment or intervention to prevent serious harm: a
+&%DrugInteraction of the two substances has caused a &%PathologicProcess.
+Every pair that a label says is &%contraindicatedWith each other has this
+severity.")
+(termFormat EnglishWrittenLanguage MajorInteractionSeverity "major")
+
+(instance ModerateInteractionSeverity DrugInteractionSeverity)
+(documentation ModerateInteractionSeverity EnglishWrittenLanguage "The
+&%DrugInteractionSeverity of an interaction that may make the patient's
+disease worse or call for a change in therapy.")
+(termFormat EnglishWrittenLanguage ModerateInteractionSeverity "moderate")
+
+(instance MinorInteractionSeverity DrugInteractionSeverity)
+(documentation MinorInteractionSeverity EnglishWrittenLanguage "The
+&%DrugInteractionSeverity of an interaction that limits the clinical effects
+of the drugs but usually does not call for a change in therapy; such a pair
+is not &%contraindicatedWith each other.")
+(termFormat EnglishWrittenLanguage MinorInteractionSeverity "minor")
+
+(instance UnknownInteractionSeverity DrugInteractionSeverity)
+(documentation UnknownInteractionSeverity EnglishWrittenLanguage "The
+&%DrugInteractionSeverity given to an interaction whose source does not say
+how serious it is.")
+(termFormat EnglishWrittenLanguage UnknownInteractionSeverity "unknown severity")
+
+(contraryAttribute MajorInteractionSeverity ModerateInteractionSeverity
+  MinorInteractionSeverity UnknownInteractionSeverity)
+(exhaustiveAttribute DrugInteractionSeverity MajorInteractionSeverity
+  ModerateInteractionSeverity MinorInteractionSeverity
+  UnknownInteractionSeverity)
+
+(not (equal MajorInteractionSeverity ModerateInteractionSeverity))
+(not (equal MajorInteractionSeverity MinorInteractionSeverity))
+(not (equal MajorInteractionSeverity UnknownInteractionSeverity))
+(not (equal ModerateInteractionSeverity MinorInteractionSeverity))
+(not (equal ModerateInteractionSeverity UnknownInteractionSeverity))
+(not (equal MinorInteractionSeverity UnknownInteractionSeverity))
+
+(instance interactionSeverity TernaryPredicate)
+(domainSubclass interactionSeverity 1 BiologicallyActiveSubstance)
+(domainSubclass interactionSeverity 2 BiologicallyActiveSubstance)
+(domain interactionSeverity 3 DrugInteractionSeverity)
+(documentation interactionSeverity EnglishWrittenLanguage "(&%interactionSeverity
+?A ?B ?SEVERITY) means that the interaction of ?A and ?B is graded
+?SEVERITY.  A pair has one severity, and the relation is symmetric in ?A and
+?B.")
+(format EnglishWrittenLanguage interactionSeverity "the interaction of %1 and %2 is %3")
+(termFormat EnglishWrittenLanguage interactionSeverity "interaction severity")
+
+(=>
+  (interactionSeverity ?A ?B ?S)
+  (interactionSeverity ?B ?A ?S))
+
+(=>
+  (interactionSeverity ?A ?B ?S)
+  (interactsWith ?A ?B))
+
+(=>
+  (and
+    (interactionSeverity ?A ?B ?S1)
+    (interactionSeverity ?A ?B ?S2))
+  (equal ?S1 ?S2))
+
+(=>
+  (interactionSeverity ?A ?B MajorInteractionSeverity)
+  (exists (?I ?X ?Y ?P)
+    (and
+      (instance ?I DrugInteraction)
+      (instance ?X ?A)
+      (instance ?Y ?B)
+      (instrument ?I ?X)
+      (instrument ?I ?Y)
+      (instance ?P PathologicProcess)
+      (causes ?I ?P))))
+
+(=>
+  (interactionSeverity ?A ?B MinorInteractionSeverity)
+  (not
+    (contraindicatedWith ?A ?B)))
+
+(instance contraindicatedWith BinaryPredicate)
+(instance contraindicatedWith SymmetricRelation)
+(domainSubclass contraindicatedWith 1 BiologicallyActiveSubstance)
+(domainSubclass contraindicatedWith 2 BiologicallyActiveSubstance)
+(documentation contraindicatedWith EnglishWrittenLanguage "(&%contraindicatedWith
+?A ?B) means that a &%DrugLabel says ?A must not be used together with ?B,
+as the simvastatin label says of strong &%CYP3A4 inhibitors.  Such a pair
+&%interactsWith each other with &%MajorInteractionSeverity.")
+(format EnglishWrittenLanguage contraindicatedWith "%1 is contraindicated with %2")
+(termFormat EnglishWrittenLanguage contraindicatedWith "contraindicated with")
+
+(=>
+  (contraindicatedWith ?A ?B)
+  (contraindicatedWith ?B ?A))
+
+(=>
+  (contraindicatedWith ?A ?B)
+  (interactionSeverity ?A ?B MajorInteractionSeverity))
+
+(=>
+  (contraindicatedWith ?A ?B)
+  (exists (?L)
+    (and
+      (instance ?L DrugLabel)
+      (refers ?L ?A)
+      (refers ?L ?B))))
+
+(instance additiveAdverseEffect TernaryPredicate)
+(domainSubclass additiveAdverseEffect 1 BiologicallyActiveSubstance)
+(domainSubclass additiveAdverseEffect 2 BiologicallyActiveSubstance)
+(domainSubclass additiveAdverseEffect 3 Process)
+(documentation additiveAdverseEffect EnglishWrittenLanguage "(&%additiveAdverseEffect
+?A ?B ?EFFECT) means that ?A and ?B are different substances that both have
+?EFFECT as an &%adverseEffect, so that taking them together can add to the
+risk of ?EFFECT.  It flags a possible &%AdditiveInteraction; whether the risk
+matters depends on the doses and the patient.")
+(format EnglishWrittenLanguage additiveAdverseEffect "%1 and %2 both can cause %3")
+(termFormat EnglishWrittenLanguage additiveAdverseEffect "additive adverse effect")
+
+(=>
+  (and
+    (adverseEffect ?A ?EFFECT)
+    (adverseEffect ?B ?EFFECT)
+    (not
+      (equal ?A ?B)))
+  (additiveAdverseEffect ?A ?B ?EFFECT))
+
+(=>
+  (additiveAdverseEffect ?A ?B ?EFFECT)
+  (and
+    (adverseEffect ?A ?EFFECT)
+    (adverseEffect ?B ?EFFECT)
+    (not
+      (equal ?A ?B))))
+
+;; General interaction rules.  These are the "generalized biochemistry" of
+;; the file: they derive interactions from facts about enzymes and receptors,
+;; so that a pair need not be listed to be found.
+
+;; A substance that inhibits an enzyme that metabolizes a drug interacts
+;; with it metabolically (simvastatin and clarithromycin; warfarin and
+;; fluconazole).
+(=>
+  (and
+    (metabolizedBy ?D ?E)
+    (enzymeInhibitor ?I ?E))
+  (interactionType ?D ?I MetabolicInhibitionInteraction))
+
+;; snapshot form of the rule above
+(=>
+  (and
+    (metabolizedBy ?D ?E)
+    (enzymeInhibitor ?I ?E))
+  (interactsWith ?D ?I))
+
+;; A substance that induces an enzyme that metabolizes a drug interacts with
+;; it metabolically (warfarin and rifampin).
+(=>
+  (and
+    (metabolizedBy ?D ?E)
+    (enzymeInducer ?I ?E))
+  (interactionType ?D ?I MetabolicInductionInteraction))
+
+;; An inhibitor of the enzyme that metabolizes a substance's metabolite
+;; interacts with the substance (ethanol and disulfiram).
+(=>
+  (and
+    (metabolite ?D ?M)
+    (metabolizedBy ?M ?E)
+    (enzymeInhibitor ?I ?E))
+  (interactionType ?D ?I MetabolicInhibitionInteraction))
+
+;; An inhibitor of the enzyme that activates a prodrug makes the prodrug
+;; less effective (clopidogrel and omeprazole; codeine and fluoxetine).
+(instance reducesEfficacyOf BinaryPredicate)
+(domainSubclass reducesEfficacyOf 1 Substance)
+(domainSubclass reducesEfficacyOf 2 Medicine)
+(documentation reducesEfficacyOf EnglishWrittenLanguage "(&%reducesEfficacyOf ?A
+?B) means that instances of ?A in the body can make instances of the
+&%Medicine ?B less effective, for example by inhibiting the &%Enzyme that
+activates the &%Prodrug ?B, by inducing an enzyme that clears ?B, or by
+opposing its action.  It implies &%interactsWith.")
+(format EnglishWrittenLanguage reducesEfficacyOf "%1 reduces the efficacy of %2")
+(termFormat EnglishWrittenLanguage reducesEfficacyOf "reduces efficacy of")
+
+(=>
+  (reducesEfficacyOf ?A ?B)
+  (interactsWith ?A ?B))
+
+(=>
+  (and
+    (activatedBy ?D ?E)
+    (enzymeInhibitor ?I ?E))
+  (reducesEfficacyOf ?I ?D))
+
+;; snapshot form of the rule above with reducesEfficacyOf => interactsWith
+(=>
+  (and
+    (activatedBy ?D ?E)
+    (enzymeInhibitor ?I ?E))
+  (interactsWith ?I ?D))
+
+(=>
+  (and
+    (metabolizedBy ?D ?E)
+    (enzymeInducer ?I ?E)
+    (subclass ?D Medicine))
+  (reducesEfficacyOf ?I ?D))
+
+;; An agonist and an antagonist of the same receptor oppose each other
+;; (an opioid and naloxone).
+(=>
+  (and
+    (receptorAgonist ?A ?R)
+    (receptorAntagonist ?B ?R))
+  (interactionType ?A ?B AntagonisticInteraction))
+
+;; Inheritance of the class-level relations to subclasses of the drug.
+(=>
+  (and
+    (enzymeInhibitor ?S ?E)
+    (subclass ?S2 ?S))
+  (enzymeInhibitor ?S2 ?E))
+
+(=>
+  (and
+    (enzymeInducer ?S ?E)
+    (subclass ?S2 ?S))
+  (enzymeInducer ?S2 ?E))
+
+(=>
+  (and
+    (metabolizedBy ?S ?E)
+    (subclass ?S2 ?S))
+  (metabolizedBy ?S2 ?E))
+
+(=>
+  (and
+    (metabolizedBy ?S ?E)
+    (subclass ?E ?E2)
+    (subclass ?E2 Enzyme))
+  (metabolizedBy ?S ?E2))
+
+(=>
+  (and
+    (adverseEffect ?S ?P)
+    (subclass ?S2 ?S))
+  (adverseEffect ?S2 ?P))
+
+(=>
+  (and
+    (boxedWarning ?S ?P)
+    (subclass ?S2 ?S))
+  (boxedWarning ?S2 ?P))
+
+(=>
+  (and
+    (pharmacologicallyHinders ?S ?P)
+    (subclass ?S2 ?S))
+  (pharmacologicallyHinders ?S2 ?P))
+
+(=>
+  (and
+    (receptorAgonist ?S ?R)
+    (subclass ?S2 ?S))
+  (receptorAgonist ?S2 ?R))
+
+(=>
+  (and
+    (receptorAntagonist ?S ?R)
+    (subclass ?S2 ?S))
+  (receptorAntagonist ?S2 ?R))
+
+(=>
+  (and
+    (contraindicatedWith ?A ?B)
+    (subclass ?A2 ?A))
+  (contraindicatedWith ?A2 ?B))
+
+(=>
+  (and
+    (interactionType ?A ?B ?T)
+    (subclass ?A2 ?A))
+  (interactionType ?A2 ?B ?T))
+
+;; ---------------------------------------------------------------------------
+;; 12. Drug classes and drugs
+;; ---------------------------------------------------------------------------
+;; Each class states its mechanism, what people take it for (hasPurpose with
+;; a Human patient, and the medicine relation), its metabolism and its
+;; label-listed adverse effects and interactions.
+
+;; Organic chemistry of existing drug terms
+(subclass Aspirin Ester)
+(subclass Aspirin CarboxylicAcid)
+(subclass Aspirin AromaticCompound)
+(subclass Acetaminophen Amide)
+(subclass Acetaminophen AromaticCompound)
+(subclass Ibuprofen CarboxylicAcid)
+(subclass Ibuprofen AromaticCompound)
+(subclass Morphine AromaticCompound)
+
+;; Statins
+
+(subclass Statin Medicine)
+(documentation Statin EnglishWrittenLanguage "A &%Medicine that inhibits
+&%HMGCoAReductase and so hinders &%CholesterolBiosynthesis in the &%Liver.
+People take a statin, usually as a daily &%Pill, to lower the &%Cholesterol
+in their &%Blood (&%Hypercholesterolemia) and their risk of &%HeartAttack
+and &%Stroke.  Its main adverse effect is &%Myopathy.  openFDA class: HMG-CoA
+Reductase Inhibitor [EPC].")
+(termFormat EnglishWrittenLanguage Statin "statin")
+(termFormat EnglishWrittenLanguage Statin "HMG-CoA reductase inhibitor")
+(enzymeInhibitor Statin HMGCoAReductase)
+(medicine Statin Hypercholesterolemia)
+(adverseEffect Statin Myopathy)
+(administrationRoute Statin Ingesting)
+
+(=>
+  (instance ?S Statin)
+  (hasPurpose ?S
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?S)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (hinders ?A CholesterolBiosynthesis)))))
+
+(subclass Simvastatin Statin)
+(subclass Simvastatin Ester)
+(documentation Simvastatin EnglishWrittenLanguage "A &%Statin taken by mouth.  It
+is a lactone (a ring &%Ester) that the body hydrolyzes to its active acid
+form, and &%CYP3A4 metabolizes it, so strong CYP3A4 inhibitors such as
+&%Clarithromycin, &%Erythromycin, &%Ketoconazole and &%Itraconazole are
+contraindicated with it, and &%GrapefruitJuice raises its level.  Its label
+warns of &%Myopathy and &%Rhabdomyolysis.")
+(termFormat EnglishWrittenLanguage Simvastatin "simvastatin")
+(termFormat EnglishWrittenLanguage Simvastatin "Zocor")
+(metabolizedBy Simvastatin CYP3A4)
+(adverseEffect Simvastatin Rhabdomyolysis)
+(contraindicatedWith Simvastatin Clarithromycin)
+(contraindicatedWith Simvastatin Erythromycin)
+(contraindicatedWith Simvastatin Ketoconazole)
+(contraindicatedWith Simvastatin Itraconazole)
+
+(subclass Atorvastatin Statin)
+(documentation Atorvastatin EnglishWrittenLanguage "A &%Statin taken by mouth and
+metabolized by &%CYP3A4.")
+(termFormat EnglishWrittenLanguage Atorvastatin "atorvastatin")
+(termFormat EnglishWrittenLanguage Atorvastatin "Lipitor")
+(metabolizedBy Atorvastatin CYP3A4)
+(disjoint Atorvastatin Simvastatin)
+
+;; Antifungals and antibiotics
+
+(subclass Antifungal Medicine)
+(documentation Antifungal EnglishWrittenLanguage "A &%Medicine that kills or stops
+the growth of a &%Fungus.  People take one for a yeast infection, athlete's
+foot, ringworm or a serious fungal infection of the blood or lungs.")
+(termFormat EnglishWrittenLanguage Antifungal "antifungal")
+(termFormat EnglishWrittenLanguage Antifungal "antimycotic")
+
+(=>
+  (instance ?D Antifungal)
+  (hasPurpose ?D
+    (exists (?A ?H ?F ?K)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (instance ?F Fungus)
+        (located ?F ?H)
+        (instance ?K Killing)
+        (patient ?K ?F)
+        (causes ?A ?K)))))
+
+(subclass AzoleAntifungal Antifungal)
+(subclass AzoleAntifungal AromaticCompound)
+(documentation AzoleAntifungal EnglishWrittenLanguage "An &%Antifungal with an
+azole ring that inhibits the fungal &%CytochromeP450 enzyme that makes
+ergosterol for the fungal cell membrane.  Azoles also inhibit human
+&%CytochromeP450 enzymes, which makes them a common cause of
+&%DrugInteractions.")
+(termFormat EnglishWrittenLanguage AzoleAntifungal "azole antifungal")
+(enzymeInhibitor AzoleAntifungal CytochromeP450)
+
+(subclass Fluconazole AzoleAntifungal)
+(documentation Fluconazole EnglishWrittenLanguage "An &%AzoleAntifungal, taken by
+mouth for yeast infections, that inhibits &%CYP2C9, &%CYP2C19 and &%CYP3A4.
+The warfarin label lists it as a CYP2C9 inhibitor.")
+(termFormat EnglishWrittenLanguage Fluconazole "fluconazole")
+(termFormat EnglishWrittenLanguage Fluconazole "Diflucan")
+(enzymeInhibitor Fluconazole CYP2C9)
+(enzymeInhibitor Fluconazole CYP2C19)
+(enzymeInhibitor Fluconazole CYP3A4)
+
+(subclass Ketoconazole AzoleAntifungal)
+(documentation Ketoconazole EnglishWrittenLanguage "An &%AzoleAntifungal and a
+strong inhibitor of &%CYP3A4.")
+(termFormat EnglishWrittenLanguage Ketoconazole "ketoconazole")
+(enzymeInhibitor Ketoconazole CYP3A4)
+
+(subclass Itraconazole AzoleAntifungal)
+(documentation Itraconazole EnglishWrittenLanguage "An &%AzoleAntifungal and a
+strong inhibitor of &%CYP3A4.")
+(termFormat EnglishWrittenLanguage Itraconazole "itraconazole")
+(enzymeInhibitor Itraconazole CYP3A4)
+
+(subclass MacrolideAntibiotic Antibiotic)
+(subclass MacrolideAntibiotic Medicine)
+(documentation MacrolideAntibiotic EnglishWrittenLanguage "An &%Antibiotic with a
+large lactone ring that stops bacteria from making proteins.  People take one
+for throat, chest and skin infections, often when allergic to
+&%Penicillin.  &%Clarithromycin and &%Erythromycin inhibit &%CYP3A4.")
+(termFormat EnglishWrittenLanguage MacrolideAntibiotic "macrolide")
+(termFormat EnglishWrittenLanguage MacrolideAntibiotic "macrolide antibiotic")
+
+(=>
+  (instance ?D MacrolideAntibiotic)
+  (hasPurpose ?D
+    (exists (?A ?H ?B ?K)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (instance ?B Bacterium)
+        (located ?B ?H)
+        (instance ?K Killing)
+        (patient ?K ?B)
+        (causes ?A ?K)))))
+
+(subclass Clarithromycin MacrolideAntibiotic)
+(enzymeInhibitor Clarithromycin CYP3A4)
+
+(subclass Erythromycin MacrolideAntibiotic)
+(documentation Erythromycin EnglishWrittenLanguage "A &%MacrolideAntibiotic and an
+inhibitor of &%CYP3A4.")
+(termFormat EnglishWrittenLanguage Erythromycin "erythromycin")
+(enzymeInhibitor Erythromycin CYP3A4)
+
+(subclass Rifampin Antibiotic)
+(subclass Rifampin Medicine)
+(documentation Rifampin EnglishWrittenLanguage "An &%Antibiotic used mainly
+against tuberculosis.  It is a strong inducer of &%CYP3A4 and &%CYP2C9, so it
+makes many other drugs, including &%Warfarin, less effective.  It turns urine
+and tears orange-red.")
+(termFormat EnglishWrittenLanguage Rifampin "rifampin")
+(termFormat EnglishWrittenLanguage Rifampin "rifampicin")
+(enzymeInducer Rifampin CYP3A4)
+(enzymeInducer Rifampin CYP2C9)
+
+;; Anticoagulants and antiplatelets
+
+(enzymeInhibitor Warfarin VitaminKEpoxideReductase)
+(pharmacologicallyHinders Anticoagulant Clotting)
+(adverseEffect Anticoagulant Bleeding)
+
+(=>
+  (instance ?D Anticoagulant)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (hinders ?A Clotting)))))
+
+(subclass VitaminKAntagonist Anticoagulant)
+(documentation VitaminKAntagonist EnglishWrittenLanguage "An &%Anticoagulant that
+inhibits &%VitaminKEpoxideReductase and so hinders the &%VitaminKCycle, so the
+&%Liver makes clotting factors that cannot work.  People take one, as a daily
+&%Pill with regular blood tests, to prevent clots after a heart valve
+replacement, with atrial fibrillation, or after a deep vein thrombosis.
+&%VitaminK, including vitamin K in leafy green vegetables, opposes it.
+openFDA class: Vitamin K Antagonist [EPC].")
+(termFormat EnglishWrittenLanguage VitaminKAntagonist "vitamin K antagonist")
+(subclass Warfarin VitaminKAntagonist)
+(enzymeInhibitor VitaminKAntagonist VitaminKEpoxideReductase)
+(administrationRoute Warfarin Ingesting)
+(metabolizedBy Warfarin CYP2C9)
+(boxedWarning Warfarin Bleeding)
+(interactionType Warfarin VitaminK AntagonisticInteraction)
+(interactionType Warfarin Aspirin AdditiveInteraction)
+(interactionType Warfarin Ibuprofen AdditiveInteraction)
+(interactionType Warfarin Antiplatelet AdditiveInteraction)
+(interactionType Warfarin SSRIDrug AdditiveInteraction)
+(interactionType Warfarin Heparin AdditiveInteraction)
+
+(subclass Heparin Anticoagulant)
+(subclass Heparin Carbohydrate)
+(documentation Heparin EnglishWrittenLanguage "An &%Anticoagulant &%Carbohydrate,
+given by &%Injecting, that helps the body's antithrombin switch off clotting
+enzymes.  Hospitals use it to prevent clots during surgery and dialysis.")
+(termFormat EnglishWrittenLanguage Heparin "heparin")
+(administrationRoute Heparin Injecting)
+(disjoint Heparin Warfarin)
+
+(subclass Antiplatelet Medicine)
+(documentation Antiplatelet EnglishWrittenLanguage "A &%Medicine that stops
+&%Platelets from sticking together and so hinders &%Clotting in arteries.
+People take one after a &%HeartAttack, a &%Stroke or a stent to prevent
+another.  Its main adverse effect is &%Bleeding.")
+(termFormat EnglishWrittenLanguage Antiplatelet "antiplatelet drug")
+(pharmacologicallyHinders Antiplatelet Clotting)
+(adverseEffect Antiplatelet Bleeding)
+(subclass Aspirin Antiplatelet)
+
+(=>
+  (instance ?D Antiplatelet)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (hinders ?A Clotting)))))
+
+(subclass Clopidogrel Antiplatelet)
+(subclass Clopidogrel Prodrug)
+(documentation Clopidogrel EnglishWrittenLanguage "An &%Antiplatelet &%Prodrug taken
+by mouth, which &%CYP2C19 turns into its active form.  &%Omeprazole inhibits
+CYP2C19 and so makes clopidogrel less effective.")
+(termFormat EnglishWrittenLanguage Clopidogrel "clopidogrel")
+(termFormat EnglishWrittenLanguage Clopidogrel "Plavix")
+(activatedBy Clopidogrel CYP2C19)
+
+;; NSAIDs
+
+(enzymeInhibitor NSAID Cyclooxygenase)
+(adverseEffect Aspirin Bleeding)
+(adverseEffect Ibuprofen Bleeding)
+
+(=>
+  (instance ?D NSAID)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (hinders ?A Pain)))))
+
+(metabolizedBy Ibuprofen CYP2C9)
+(metabolizedBy Acetaminophen UDPGlucuronosyltransferase)
+(adverseEffect Acetaminophen DrugInducedLiverInjury)
+
+;; Opioids and their antagonist
+
+(subclass Opioid Analgesic)
+(documentation Opioid EnglishWrittenLanguage "An &%Analgesic that activates the
+&%OpioidReceptor.  People are given one for severe &%Pain, after surgery or
+for cancer pain.  Too much causes &%RespiratoryDepression, and opioid labels
+carry a boxed warning against combining them with &%Benzodiazepines.  Many
+opioids are addictive and are controlled substances.")
+(termFormat EnglishWrittenLanguage Opioid "opioid")
+(termFormat EnglishWrittenLanguage Opioid "opiate")
+(receptorAgonist Opioid OpioidReceptor)
+(boxedWarning Opioid RespiratoryDepression)
+(interactionType Opioid Benzodiazepine AdditiveInteraction)
+(subclass Morphine Opioid)
+(subclass Fentanyl Opioid)
+(metabolizedBy Morphine UDPGlucuronosyltransferase)
+(metabolizedBy Fentanyl CYP3A4)
+
+(=>
+  (instance ?D Opioid)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (hinders ?A Pain)))))
+
+(subclass Codeine Opioid)
+(subclass Codeine Prodrug)
+(documentation Codeine EnglishWrittenLanguage "A weak &%Opioid &%Prodrug, taken by
+mouth for mild pain or cough, that &%CYP2D6 turns into &%Morphine.  People who
+make a lot of CYP2D6 can get a dangerous dose of morphine, and a
+&%CYP2D6 inhibitor such as &%Fluoxetine makes codeine less effective.")
+(termFormat EnglishWrittenLanguage Codeine "codeine")
+(activatedBy Codeine CYP2D6)
+(activeMetabolite Codeine Morphine)
+
+(subclass OpioidAntagonist Medicine)
+(documentation OpioidAntagonist EnglishWrittenLanguage "A &%Medicine that blocks
+the &%OpioidReceptor and so reverses the effects of an &%Opioid.")
+(termFormat EnglishWrittenLanguage OpioidAntagonist "opioid antagonist")
+(receptorAntagonist OpioidAntagonist OpioidReceptor)
+
+(subclass Naloxone OpioidAntagonist)
+(documentation Naloxone EnglishWrittenLanguage "An &%OpioidAntagonist that reverses
+&%OpioidOverdose within minutes.  A family member, a bystander or a first
+responder can give it as a nasal spray to a person who is not breathing after
+taking an &%Opioid.")
+(termFormat EnglishWrittenLanguage Naloxone "naloxone")
+(termFormat EnglishWrittenLanguage Naloxone "Narcan")
+(medicine Naloxone OpioidOverdose)
+(administrationRoute Naloxone Inhaling)
+(administrationRoute Naloxone Injecting)
+
+(=>
+  (instance ?D Naloxone)
+  (hasPurpose ?D
+    (exists (?A ?H ?G)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (attribute ?H OpioidOverdose)
+        (destination ?A ?H)
+        (agent ?A ?G)
+        (instance ?G Human)
+        (hinders ?A RespiratoryDepression)))))
+
+(adverseEffect Benzodiazepine RespiratoryDepression)
+(adverseEffect Ethanol RespiratoryDepression)
+(adverseEffect Ethanol DrugInducedLiverInjury)
+
+;; Antidepressants
+
+(adverseEffect SSRIDrug SerotoninSyndrome)
+(adverseEffect SSRIDrug Bleeding)
+
+(subclass Fluoxetine SSRIDrug)
+(documentation Fluoxetine EnglishWrittenLanguage "An &%SSRIDrug taken by mouth for
+depression, obsessive-compulsive disorder and bulimia.  It is a strong
+inhibitor of &%CYP2D6.")
+(termFormat EnglishWrittenLanguage Fluoxetine "fluoxetine")
+(termFormat EnglishWrittenLanguage Fluoxetine "Prozac")
+(enzymeInhibitor Fluoxetine CYP2D6)
+
+(subclass Sertraline SSRIDrug)
+(documentation Sertraline EnglishWrittenLanguage "An &%SSRIDrug taken by mouth for
+depression and anxiety disorders.")
+(termFormat EnglishWrittenLanguage Sertraline "sertraline")
+(termFormat EnglishWrittenLanguage Sertraline "Zoloft")
+(disjoint Sertraline Fluoxetine)
+
+(subclass MonoamineOxidaseInhibitor Antidepressant)
+(documentation MonoamineOxidaseInhibitor EnglishWrittenLanguage "An &%Antidepressant
+that inhibits &%MonoamineOxidase, so that &%Serotonin and other amine
+neurotransmitters build up.  A person taking one must avoid foods rich in
+&%Tyramine (aged cheese, cured meat), which can cause a &%HypertensiveCrisis, and
+must not take an &%SSRIDrug, which can cause &%SerotoninSyndrome.")
+(termFormat EnglishWrittenLanguage MonoamineOxidaseInhibitor "monoamine oxidase inhibitor")
+(termFormat EnglishWrittenLanguage MonoamineOxidaseInhibitor "MAOI")
+(enzymeInhibitor MonoamineOxidaseInhibitor MonoamineOxidase)
+(contraindicatedWith MonoamineOxidaseInhibitor SSRIDrug)
+(adverseEffect MonoamineOxidaseInhibitor HypertensiveCrisis)
+(adverseEffect MonoamineOxidaseInhibitor SerotoninSyndrome)
+(metabolizedBy Serotonin MonoamineOxidase)
+(metabolizedBy Tyramine MonoamineOxidase)
+
+(subclass Phenelzine MonoamineOxidaseInhibitor)
+(documentation Phenelzine EnglishWrittenLanguage "A &%MonoamineOxidaseInhibitor
+taken by mouth for depression that has not responded to other
+antidepressants.")
+(termFormat EnglishWrittenLanguage Phenelzine "phenelzine")
+(termFormat EnglishWrittenLanguage Phenelzine "Nardil")
+
+(=>
+  (instance ?D Antidepressant)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (not
+          (attribute ?H Depression))))))
+
+;; Blood pressure and potassium
+
+(subclass ACEInhibitor Medicine)
+(documentation ACEInhibitor EnglishWrittenLanguage "A &%Medicine that inhibits
+&%AngiotensinConvertingEnzyme, so less angiotensin II is made, &%BloodVessels
+relax and blood pressure falls.  People take one daily for
+&%HighBloodPressure and heart failure.  It can cause &%Hyperkalemia and a dry
+cough.")
+(termFormat EnglishWrittenLanguage ACEInhibitor "ACE inhibitor")
+(termFormat EnglishWrittenLanguage ACEInhibitor "angiotensin-converting enzyme inhibitor")
+(enzymeInhibitor ACEInhibitor AngiotensinConvertingEnzyme)
+(medicine ACEInhibitor HighBloodPressure)
+(adverseEffect ACEInhibitor Hyperkalemia)
+
+(=>
+  (instance ?D ACEInhibitor)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (destination ?A ?H)
+        (hinders ?A AngiotensinIIFormation)))))
+
+(subclass Lisinopril ACEInhibitor)
+(documentation Lisinopril EnglishWrittenLanguage "An &%ACEInhibitor taken by mouth
+once a day.")
+(termFormat EnglishWrittenLanguage Lisinopril "lisinopril")
+(administrationRoute Lisinopril Ingesting)
+
+(subclass PotassiumSparingDiuretic Diuretic)
+(subclass PotassiumSparingDiuretic Medicine)
+(documentation PotassiumSparingDiuretic EnglishWrittenLanguage "A &%Diuretic that
+makes the &%Kidneys pass more water and sodium while keeping potassium.
+People take one for heart failure, &%HighBloodPressure or fluid build-up.  It
+can cause &%Hyperkalemia, especially with an &%ACEInhibitor.")
+(termFormat EnglishWrittenLanguage PotassiumSparingDiuretic "potassium-sparing diuretic")
+(adverseEffect PotassiumSparingDiuretic Hyperkalemia)
+(medicine PotassiumSparingDiuretic HighBloodPressure)
+
+(subclass Spironolactone PotassiumSparingDiuretic)
+(subclass Spironolactone Steroid)
+(documentation Spironolactone EnglishWrittenLanguage "A &%PotassiumSparingDiuretic
+with a &%Steroid structure that blocks the hormone &%Aldosterone.")
+(termFormat EnglishWrittenLanguage Spironolactone "spironolactone")
+(termFormat EnglishWrittenLanguage Spironolactone "Aldactone")
+
+;; Diabetes
+
+(subclass AntidiabeticMedicine Medicine)
+(documentation AntidiabeticMedicine EnglishWrittenLanguage "A &%Medicine that lowers
+the &%Glucose in the &%Blood of a person with &%Diabetes.")
+(termFormat EnglishWrittenLanguage AntidiabeticMedicine "antidiabetic medicine")
+(termFormat EnglishWrittenLanguage AntidiabeticMedicine "diabetes medicine")
+(medicine AntidiabeticMedicine Diabetes)
+
+(subclass Metformin AntidiabeticMedicine)
+(documentation Metformin EnglishWrittenLanguage "An &%AntidiabeticMedicine (a
+biguanide) taken by mouth that lowers blood &%Glucose mainly by hindering
+&%Gluconeogenesis in the &%Liver.  It is the usual first medicine for
+&%DiabetesType2.  Its label has a boxed warning for &%LacticAcidosis.")
+(termFormat EnglishWrittenLanguage Metformin "metformin")
+(termFormat EnglishWrittenLanguage Metformin "Glucophage")
+(medicine Metformin DiabetesType2)
+(pharmacologicallyHinders Metformin Gluconeogenesis)
+(boxedWarning Metformin LacticAcidosis)
+(administrationRoute Metformin Ingesting)
+
+(=>
+  (instance ?D Metformin)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (attribute ?H DiabetesType2)
+        (destination ?A ?H)
+        (hinders ?A Gluconeogenesis)))))
+
+;; Other enzyme inhibitors and inducers
+
+(subclass Antiarrhythmic Medicine)
+(documentation Antiarrhythmic EnglishWrittenLanguage "A &%Medicine that restores or
+keeps a normal heart rhythm.")
+(termFormat EnglishWrittenLanguage Antiarrhythmic "antiarrhythmic")
+
+(subclass Amiodarone Antiarrhythmic)
+(documentation Amiodarone EnglishWrittenLanguage "An &%Antiarrhythmic for serious
+heart rhythm problems.  The warfarin label lists it as a &%CYP2C9 inhibitor.")
+(termFormat EnglishWrittenLanguage Amiodarone "amiodarone")
+(enzymeInhibitor Amiodarone CYP2C9)
+
+(subclass Carbamazepine Antiseizure)
+(subclass Carbamazepine AromaticCompound)
+(documentation Carbamazepine EnglishWrittenLanguage "An &%Antiseizure medicine also
+used for trigeminal neuralgia and bipolar disorder.  It induces &%CYP3A4 and
+&%CYP2C9 (the warfarin label lists it as a CYP2C9 inducer).")
+(termFormat EnglishWrittenLanguage Carbamazepine "carbamazepine")
+(termFormat EnglishWrittenLanguage Carbamazepine "Tegretol")
+(enzymeInducer Carbamazepine CYP3A4)
+(enzymeInducer Carbamazepine CYP2C9)
+
+(subclass Omeprazole ProtonPumpInhibitor)
+(documentation Omeprazole EnglishWrittenLanguage "A &%ProtonPumpInhibitor taken by
+mouth for heartburn and stomach ulcers.  &%CYP2C19 metabolizes it, and it
+inhibits CYP2C19, which makes &%Clopidogrel less effective.")
+(termFormat EnglishWrittenLanguage Omeprazole "omeprazole")
+(termFormat EnglishWrittenLanguage Omeprazole "Prilosec")
+(metabolizedBy Omeprazole CYP2C19)
+(enzymeInhibitor Omeprazole CYP2C19)
+
+(subclass Disulfiram Medicine)
+(documentation Disulfiram EnglishWrittenLanguage "A &%Medicine that inhibits
+&%AldehydeDehydrogenase, so that drinking &%Ethanol leads to a build-up of
+&%Acetaldehyde and a &%DisulfiramEthanolReaction.  A person with
+&%AlcoholUseDisorder takes it daily so that the expectation of that reaction
+deters them from drinking.  Its label says it must never be given to a
+person who is intoxicated with alcohol.")
+(termFormat EnglishWrittenLanguage Disulfiram "disulfiram")
+(termFormat EnglishWrittenLanguage Disulfiram "Antabuse")
+(enzymeInhibitor Disulfiram AldehydeDehydrogenase)
+(medicine Disulfiram AlcoholUseDisorder)
+(contraindicatedWith Disulfiram Ethanol)
+
+(=>
+  (instance ?D Disulfiram)
+  (hasPurpose ?D
+    (exists (?A ?H)
+      (and
+        (instance ?A DrugAdministration)
+        (patient ?A ?D)
+        (instance ?H Human)
+        (attribute ?H AlcoholUseDisorder)
+        (destination ?A ?H)
+        (hinders ?A Drinking)))))
+
+(metabolizedBy Ethanol AlcoholDehydrogenase)
+(metabolite Ethanol Acetaldehyde)
+(metabolizedBy Acetaldehyde AldehydeDehydrogenase)
+(metabolizedBy Caffeine CYP1A2)
+
+;; Food
+
+(enzymeInhibitor Furanocoumarin CYP3A4)
+(enzymeInhibitor GrapefruitJuice CYP3A4)
+
+(disjoint Fluconazole Ketoconazole)
+(disjoint Fluconazole Itraconazole)
+(disjoint Ketoconazole Itraconazole)
+(disjoint Erythromycin Clarithromycin)
+
+;; end of Pharmacology.kif
