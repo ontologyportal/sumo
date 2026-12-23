@@ -1,0 +1,256 @@
+# Guidance for agents working on SUMO
+
+This repository holds SUMO, the Suggested Upper Merged Ontology. It is a theory
+in an expressive logic (SUO-KIF), not a taxonomy. Read `CONTRIBUTING.md` first:
+make small, incremental changes, don't reformat whole files with automatic tools,
+and show with a proof what an addition lets a prover conclude.
+
+The rules below come from the maintainer. Follow all of them for every term you
+add or change.
+
+## 1. Before you add a term
+
+**Look for an existing term.** Search every `.kif` file in this repository,
+`development/` included, not just the files your task loads. Also search the
+SigmaKEE copy in `~/.sigmakee/KBs` if there is one. Search for:
+
+- the name and near-names (plurals, other word orders, abbreviations);
+- synonyms in `termFormat` strings in every file, `domainEnglishFormat.kif`
+  included;
+- the meaning in `documentation` strings;
+- functions that already build the concept. Grapefruit juice is
+  `(JuiceOfFn Grapefruit)`, from `Food.kif`;
+- relations with a near meaning.
+
+`emotion.kif`, for example, already defines `Compassion`, `Annoyance`, `Boredom`,
+`Embarrassment`, `SpeakingLoudly`, `NotSpeaking` and `PassionateLove`.
+
+If an existing term or expression already means the concept, use it. If you
+still need a name, state that the two are equal, for example
+`(equal GrapefruitJuice (JuiceOfFn Grapefruit))`. Otherwise relate the new term
+to the closest existing ones with `subclass`, `relatedInternalConcept` and
+similar relations. Never define a duplicate.
+
+**When building from a source list** (a glossary, a standard), rank the
+candidates by how often people use them. Take physical things before
+mathematical or abstract ones, and reuse every entry SUMO already defines.
+
+## 2. What a complete definition contains
+
+A parent and a documentation string are not a SUMO definition, even when they
+are enough for a test. Every new term needs all of these:
+
+1. **A parent**, from `subclass`, `instance`, `subrelation`, `subAttribute`
+   and so on. For relations, also give `domain` (or `domainSubclass`) for every
+   argument, and `range` (or `rangeSubclass`) for functions.
+2. **A `documentation` string** that says what the term means (section 3).
+3. **`termFormat`**, plus `format` for relations.
+4. **Links to related terms** wherever they apply: `disjoint`, `partition`,
+   `contraryAttribute`, `relatedInternalConcept`, `subAttribute`, `equal`.
+5. **Axioms (implications) that state at least everything the documentation
+   says.** This is the most important part. Axioms that are true but partial are
+   not enough. Some examples:
+   - A term for being delayed must say that someone intended a process to
+     happen by a particular time, and it did not.
+   - A relation for hearing one sound over another must say that one agent
+     hears both sounds, that hearing them gives the hearer new knowledge, and
+     that the noise is a `RadiatingSound` caused by a `Physical` thing in
+     `Motion`.
+   - A term for refusing must say that the requester desires some formula to
+     be true, believes the addressee can make it true, and that the refuser
+     says they do not intend to make it true.
+6. **How the term relates to similar terms, and how it differs from them.**
+   Put this in the documentation, and state it in axioms
+   (disjointness, distinguishing properties).
+7. **The everyday human uses of devices and components**, as well as their
+   structure and physics. Ask "what do people use this for?", write the uses
+   into the documentation, and formalize them. Use `typicalPart` for the usual
+   whole, and a conditional `hasPurpose` rule that names the `Human` agent and
+   the effect the person controls. For example:
+   - a `Potentiometer` is the volume knob of an `AudioAmplifier`, where a person
+     turning it changes the loudness, and the position sensor of a `Joystick`;
+   - a `Rheostat` lets a person control an `ElectricMotor`'s speed (a fan, a
+     sewing-machine pedal) or a `LightFixture`'s brightness (an old dimmer).
+
+   See `Potentiometer` in `ElectricalEngineering.kif`.
+
+When writing axioms:
+
+- **Use the most specific SUMO class** that is true, such as `RadiatingSound`
+  rather than `Physical`.
+- **State intentional content** with SUMO's `desires`, `believes`, `knows`,
+  `hasPurpose`, `capability`, `inScopeOfInterest` and similar relations.
+- **State what can happen** with `(modalAttribute ... Possibility)`, as
+  `ShortCircuit` does for the fire a short can cause.
+- **Don't give animals emotions or character traits.** Trait and emotion
+  attributes, such as being impatient, cautious or bold, take `Human` bearers.
+  Physical and physiological states (hot, hungry, in danger) are fine for
+  animals. Leave out a commonsense problem whose answer needs a psychological
+  state of an animal, rather than widening a term to `Animal`.
+
+## 3. Documentation strings
+
+- **Hyperlink every SUMO concept** with `&%`: `&%Diode`, and for plurals the
+  term name plus "s", as in `&%Diodes`. Then check that every `&%` link resolves
+  to a defined term, allowing that trailing "s".
+- **Don't link a word inside a compound name** that means something else, such
+  as "electron microscope" or "wire rope".
+- **Don't create cross-file dependencies.** In an existing core or domain file,
+  don't link a term that is defined only in a new file, so that the existing
+  file doesn't come to depend on it.
+- **Don't escape quotes.** SUO-KIF strings have no backslash escapes. Inside a
+  documentation string, use single quotes ('A', 'compressor').
+
+## 4. Layout
+
+Write axioms in the `Merge.kif` layout:
+
+- each opening parenthesis except the first starts a new line, indented two
+  spaces more than the expression it is in;
+- the variable list of `forall` and `exists` stays on the same line, as in
+  `(forall (?T ?Y)`;
+- atoms that follow a nested expression stay on its line, as in
+  `(RemainderFn ?N1 ?N2) ?NUMBER)`;
+- closing parentheses are written together, as in `(YearFn 2034))))))`.
+
+```
+(=>
+  (duration ?I
+    (MeasureFn ?N DayDuration))
+  (dayOffset ?I
+    (FloorFn ?N) ?I))
+```
+
+Use the same layout when you show an axiom in a report or a message.
+
+## 5. Files
+
+**New `.kif` files** start with the standard header. Copy it from
+`ElectricalEngineering.kif`. It has:
+
+- a description of the file;
+- the GPL notice;
+- `Author: Adam Pease`;
+- the request to cite Niles & Pease 2001 (FOIS-2001, with
+  http://www.ontologyportal.org) and Pease 2011 (*Ontology: A Practical Guide*).
+
+Never add or change headers in existing files, even ones that lack one.
+
+**Medical content** carries this disclaimer, word for word. That covers `.kif`
+files, their test files, READMEs and reports. Put it in the `.kif` header, in
+each test file's header comment, and at the top of any report:
+
+> This information is provided for general educational and informational
+> purposes only and does not constitute medical advice, diagnosis, or
+> treatment. It is not a substitute for professional clinical judgment or an
+> evaluation by a qualified healthcare provider who knows your medical
+> history. Always seek the advice of a physician or other qualified health
+> professional with any questions about a medical condition, and never
+> disregard or delay seeking professional care because of something you have
+> read here.
+
+See `Pharmacology.kif` and `tests/Pharmacology/` for examples.
+
+## 6. WordNet mappings
+
+Every time you add a term, check whether a WordNet-SUMO mapping in
+`WordNetMappings/WordNetMappings30-*.txt` can be made more specific by
+pointing it at the new term. Do it in the same change that adds the term.
+
+- **Search every word of the term**: its synonyms and `termFormat` strings
+  against the synset word lists and glosses, not just the CamelCase name.
+- **If the new term is exactly the synset's concept**, change the subsuming
+  mapping (`+`) to equivalence: `&%NewTerm=`.
+- **If the new term is a closer parent** than the current target, change the
+  mapping to `&%NewTerm+`.
+- **A synset broader than the new term** can't map to it with `+`.
+- **Before you edit:**
+  - confirm the line's current mapping;
+  - change only the final `&%Term[=+@]` token;
+  - make sure the target term is defined.
+
+`@` maps a synset to an instance of the term, as with units.
+
+## 7. Testing
+
+**Validate** the changed files on top of the full KB, with `sumo validate`,
+and fix every error and warning they report.
+
+**Write test questions** as `tests/<Domain>/<ID>.kif.tq`. Each one gives:
+
+- a header comment with the derivation and the expected result;
+- `note`, `category` and `time`;
+- the `file` lines it needs;
+- one `query`;
+- an `answer`.
+
+`tests/Pharmacology/` has examples.
+
+When you write conjectures:
+
+- **Quantify every variable.** Write conjectures as
+  `(forall (?X ...) ...)`. `sumo ask` reads free variables existentially, so
+  `(=> (instance ?D LED) (instance ?D LightBulb))` "proves" as soon as anything
+  is a light bulb.
+- **State argument types.** Since sigma-rs 2.4.5, every translated rule applies
+  only to arguments of the types its relations declare, so a `forall`
+  conjecture must say what types its variables have. Facts that reach their
+  type only through a long subclass chain need longer timeouts.
+- **Add negative controls**: the same problem with a key premise removed, which
+  must not prove.
+
+**A proof that doesn't use the negated conjecture proves nothing.** It shows that
+the axioms are inconsistent (ContradictoryAxioms). Check every Theorem or
+Unsatisfiable result for the negated conjecture among the proof's leaves, and
+report the ones without it separately, as contradictions, never as passes. Not
+every prover reports this correctly: embedded Vampire says Unsatisfiable, and E
+and SUPr can say Theorem.
+
+Known prover pitfalls:
+
+- **Formula arguments are dropped.** The FOF and TFF translations drop formulas
+  with formula arguments, such as `holdsDuring`, `knows`, `believes` and
+  `modalAttribute`. When a rule matters for proving, also state an untimed,
+  "snapshot" version of it. If a query times out, look at the TPTP (`ask -k`)
+  before blaming the prover.
+- **There are no unique names.** Different constants may denote the same thing,
+  so list excluded values explicitly or assert `(not (equal A B))`.
+- **`SingleValuedRelation` isn't used.** Its axiom has row variables and isn't
+  selected, so state `(=> (and (r ?X ?A) (r ?X ?B)) (equal ?A ?B))` directly.
+- **Two-rule chains can time out** even when each step proves. State the
+  composed rule too.
+- **Unit arithmetic over `MeasureFn`** (for example, ampere hours to coulombs)
+  times out in TFF.
+- **Use the current repository.** If every TFF query proves, check whether the
+  KB you loaded is out of date. An old copy of `Economy.kif` made every class
+  non-empty, which contradicts the `DayFn` bound of 31 days.
+- **Concurrent queries need separate databases.** `sumo` processes sharing one
+  LMDB database can run out of reader slots (`MDB_READERS_FULL`). Run the
+  queries one at a time, or give each its own database.
+
+**Batch runs** with tq-batch must include Leo-III. It is in the default prover
+list, so leave out `--provers`, or keep `leo3` in it. Summaries show every
+prover, Leo-III included, both by topic and by proof characteristic.
+
+**For any job that may take more than five minutes**, report the current time
+(from `date`), the expected duration, and the clock time it should finish. If it
+overruns, say so and give a new finish time.
+
+## 8. Commits
+
+- **Don't name any AI assistant, model or vendor** in commit messages,
+  trailers, author or committer fields, or file contents. Where attribution is
+  needed, end the commit message with this line:
+
+      Written with the help of a Frontier model LLM.
+
+- **Check each commit before pushing it:**
+
+  ```bash
+  git log --format='%an %ae %cn %ce%n%B' origin/master..HEAD
+  ```
+
+- **Never rewrite published history without asking.** `master` doesn't allow
+  force pushes.
+- **Commit only what the change is about.** Leave unrelated working-tree files,
+  such as reports and scratch output, out of the commit.
