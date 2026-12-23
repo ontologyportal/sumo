@@ -25,7 +25,7 @@ Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
 | MDC029-MDC034 | transmission | sexual, vertical, vector-borne, animal-bite and airborne routes |
 | MDC035-MDC046 | conditions | polio and the motor neurons, the two kinds of paralysis, prion disease, cat-scratch disease, sepsis, meningitis, abscesses |
 | MDC047-MDC048 | coding | that a residual ICD-10 category is mapped to no term, and that cholera is A00 |
-| MDC049-MDC059 | definitions | the rules written for the terms that had none: the three routes of transmission that only had a `subAttribute`, `Pathogen`, the toxins, `Scarring`, `BodyLouse` and `Shigella` |
+| MDC049-MDC060 | definitions | the rules written for the terms that had none: the three routes of transmission that only had a `subAttribute`, `Pathogen`, the toxins, `Scarring`, `BodyLouse` and `Shigella` |
 
 Seven are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
@@ -33,6 +33,16 @@ passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
 A04) and MDC059 (a food-borne disease need not have come from excrement, which
 is what keeps the routes apart).
+
+**MDC007 no longer closes.** It asks that a vector carries the pathogen of the
+disease it carries, of every disease with both a `diseaseVector` and a
+`diseasePathogen` at once, so its cost grows with the number of such diseases.
+It proved in 3 seconds under Vampire until chapter B added `Onchocerciasis` and
+`Filariasis`, and then stopped closing within two minutes. Nothing is wrong with
+the axiom or the content: bisecting the new rules cleared every one of them, and
+the test was already the slowest in the suite. MDC060 makes the same claim about
+one named disease and proves in 2.5 seconds; prefer that shape for a framework
+test that will be asked of a growing set.
 
 41 of the 59 prove with the native backend. Of the 18 it does not close, 16
 prove with the embedded Vampire in two or three seconds each, so run that
