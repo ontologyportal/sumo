@@ -72,6 +72,15 @@ identifying diseases, injuries and other reasons for a clinical encounter, and
 SUMO terms.")
 (termFormat EnglishWrittenLanguage DiseaseCodeMap "disease code map")
 
+(=>
+  (and
+    (instance ?MAP DiseaseCodeMap)
+    (codeMapping ?MAP ?CODE ?TERM))
+  (or
+    (instance ?TERM DiseaseOrSyndrome)
+    (subclass ?TERM DiseaseOrSyndrome)
+    (subclass ?TERM PathologicProcess)))
+
 (instance ICD10CM DiseaseCodeMap)
 (documentation ICD10CM EnglishWrittenLanguage "The Clinical Modification of the
 tenth revision of the International Statistical Classification of Diseases and
@@ -257,6 +266,15 @@ the place or the host the pathogen was in before.  Instances are related to
 diseases by &%diseaseTransmission.")
 (termFormat EnglishWrittenLanguage DiseaseTransmissionAttribute "disease transmission attribute")
 
+(=>
+  (instance ?ROUTE DiseaseTransmissionAttribute)
+  (exists (?DISEASE)
+    (diseaseTransmission ?DISEASE ?ROUTE)))
+
+(=>
+  (diseaseTransmission ?DISEASE ?ROUTE)
+  (instance ?ROUTE DiseaseTransmissionAttribute))
+
 (instance IngestionTransmission DiseaseTransmissionAttribute)
 (documentation IngestionTransmission EnglishWrittenLanguage "The
 &%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen enters a
@@ -295,6 +313,24 @@ the excrement has reached.  It is the route of &%Cholera, &%TyphoidFever,
 &%Shigellosis, &%Amebiasis and &%Poliomyelitis.")
 (termFormat EnglishWrittenLanguage FecalOralTransmission "fecal-oral transmission")
 
+(=>
+  (and
+    (diseaseTransmission ?DISEASE FecalOralTransmission)
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?ING ?P ?E ?DEF ?SOURCE)
+    (and
+      (instance ?ING Ingesting)
+      (agent ?ING ?ORGANISM)
+      (patient ?ING ?P)
+      (instance ?P ?PATHOGEN)
+      (instance ?E Excrement)
+      (located ?P ?E)
+      (instance ?DEF Defecation)
+      (instance ?SOURCE Organism)
+      (agent ?DEF ?SOURCE)
+      (objectTransferred ?DEF ?E))))
+
 (instance FoodborneTransmission DiseaseTransmissionAttribute)
 (subAttribute FoodborneTransmission IngestionTransmission)
 (documentation FoodborneTransmission EnglishWrittenLanguage "The
@@ -302,6 +338,45 @@ the excrement has reached.  It is the route of &%Cholera, &%TyphoidFever,
 &%Toxin is swallowed in &%Food that carried it before the host ate it, as in
 &%Salmonellosis, &%Listeriosis and food-borne &%Botulism.")
 (termFormat EnglishWrittenLanguage FoodborneTransmission "foodborne transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE FoodborneTransmission)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?ING ?F)
+    (and
+      (instance ?ING Ingesting)
+      (agent ?ING ?ORGANISM)
+      (patient ?ING ?F)
+      (instance ?F Food))))
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE FoodborneTransmission)
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?ING ?F ?P)
+    (and
+      (instance ?ING Ingesting)
+      (agent ?ING ?ORGANISM)
+      (patient ?ING ?F)
+      (instance ?F Food)
+      (instance ?P ?PATHOGEN)
+      (located ?P ?F))))
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE FoodborneTransmission)
+    (diseaseToxin ?DISEASE ?TOXIN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?ING ?F ?T)
+    (and
+      (instance ?ING Ingesting)
+      (agent ?ING ?ORGANISM)
+      (patient ?ING ?F)
+      (instance ?F Food)
+      (instance ?T ?TOXIN)
+      (located ?T ?F))))
 
 (instance InhalationTransmission DiseaseTransmissionAttribute)
 (documentation InhalationTransmission EnglishWrittenLanguage "The
@@ -337,9 +412,31 @@ performed a &%Breathing whose &%patient was an instance of the
 (documentation RespiratoryDropletTransmission EnglishWrittenLanguage "The
 &%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen leaves one
 host in the droplets it expels when it coughs, sneezes or speaks, and is breathed
-in by the next.  It is the route of &%Tuberculosis, &%Diphtheria, &%Pertussis and
-&%MeningococcalDisease.")
+in by the next.  Coughing, sneezing and speaking all drive air out of the
+&%Throat, so each of them includes an &%Exhaling, and that is what the axiom
+below requires.  The axiom does not require the &%Organism that breathed the
+pathogen out to be a different one from the host that breathed it in, although
+in a transmission it is: stating that as a disequality over the two cost Vampire
+a proof of the &%diseaseVector axiom that it had been closing in three seconds,
+and the route is worth less than that proof.  It is the route of &%Tuberculosis,
+&%Diphtheria, &%Pertussis and &%MeningococcalDisease.")
 (termFormat EnglishWrittenLanguage RespiratoryDropletTransmission "respiratory droplet transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE RespiratoryDropletTransmission)
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?B ?P ?EX ?SOURCE)
+    (and
+      (instance ?B Breathing)
+      (agent ?B ?ORGANISM)
+      (patient ?B ?P)
+      (instance ?P ?PATHOGEN)
+      (instance ?EX Exhaling)
+      (instance ?SOURCE Organism)
+      (agent ?EX ?SOURCE)
+      (patient ?EX ?P))))
 
 (instance SexualTransmission DiseaseTransmissionAttribute)
 (documentation SexualTransmission EnglishWrittenLanguage "The
@@ -670,6 +767,13 @@ scar tissue, and &%Erysipelas is an inflammation of the ones just under the
 &%Skin.")
 (termFormat EnglishWrittenLanguage LymphaticVessel "lymphatic vessel")
 
+(=>
+  (instance ?VESSEL LymphaticVessel)
+  (exists (?FLUID)
+    (and
+      (instance ?FLUID BodySubstance)
+      (located ?FLUID ?VESSEL))))
+
 (connectedBodyPart LymphaticVessel LymphNode)
 
 ;; ===========================================================================
@@ -803,6 +907,16 @@ damage after the organism is gone.")
 (termFormat EnglishWrittenLanguage Scarring "scarring")
 (termFormat EnglishWrittenLanguage Scarring "fibrosis")
 
+(=>
+  (and
+    (instance ?SCARRING Scarring)
+    (experiencer ?SCARRING ?ORGANISM))
+  (exists (?SCAR)
+    (and
+      (instance ?SCAR Scar)
+      (part ?SCAR ?ORGANISM)
+      (result ?SCARRING ?SCAR))))
+
 (subclass SecretoryDiarrhea PathologicProcess)
 (documentation SecretoryDiarrhea EnglishWrittenLanguage "The &%PathologicProcess
 in which the lining of the &%Intestine pumps water and salt into the gut instead
@@ -832,6 +946,17 @@ to keep it circulating.  It is the way &%Cholera and severe &%Gastroenteritis
 kill, and the reason that replacing the water and salt treats them without
 touching the organism.")
 (termFormat EnglishWrittenLanguage Dehydration "dehydration")
+
+(=>
+  (and
+    (instance ?DEHYD Dehydration)
+    (experiencer ?DEHYD ?ORGANISM))
+  (exists (?LOSS ?FLUID)
+    (and
+      (instance ?LOSS Removing)
+      (origin ?LOSS ?ORGANISM)
+      (objectTransferred ?LOSS ?FLUID)
+      (attribute ?FLUID Liquid))))
 
 (instance FlaccidParalysis DiseaseOrSyndrome)
 (subAttribute FlaccidParalysis Paralysis)
@@ -1046,6 +1171,19 @@ invades and destroys the lining of the &%Colon, causing &%Shigellosis.  As few
 as ten organisms are enough to infect a person, which is why it spreads from
 hand to mouth and not only through water.")
 (termFormat EnglishWrittenLanguage Shigella "shigella")
+
+(=>
+  (and
+    (instance ?BACT Shigella)
+    (instance ?HOST Organism)
+    (located ?BACT ?HOST))
+  (exists (?COLON ?PROC)
+    (and
+      (instance ?COLON Colon)
+      (part ?COLON ?HOST)
+      (instance ?PROC PathologicProcess)
+      (agent ?PROC ?BACT)
+      (located ?PROC ?COLON))))
 (subclass ShigellaDysenteriae Shigella)
 
 (subclass CampylobacterJejuni Bacterium)
@@ -1100,6 +1238,17 @@ reaches people from an animal through a biting insect or a scratch.  Its species
 cause the diseases ICD-10 groups as &%Bartonellosis.")
 (termFormat EnglishWrittenLanguage Bartonella "bartonella")
 
+(=>
+  (and
+    (instance ?BACT Bartonella)
+    (instance ?HOST Organism)
+    (located ?BACT ?HOST))
+  (exists (?CELL)
+    (and
+      (instance ?CELL Cell)
+      (part ?CELL ?HOST)
+      (located ?BACT ?CELL))))
+
 (subclass BartonellaBacilliformis Bartonella)
 (documentation BartonellaBacilliformis EnglishWrittenLanguage "The &%Bartonella
 that causes Carrion's disease, the severe form of &%Bartonellosis, in which the
@@ -1148,6 +1297,17 @@ same sequence of stages, are indistinguishable by blood test, and differ chiefly
 in whether they are acquired sexually and in which tissues they end in.")
 (termFormat EnglishWrittenLanguage Treponema "treponema")
 
+(=>
+  (and
+    (instance ?BACT Treponema)
+    (instance ?HOST Organism)
+    (located ?BACT ?HOST))
+  (exists (?MOVE)
+    (and
+      (instance ?MOVE Motion)
+      (agent ?MOVE ?BACT)
+      (eventLocated ?MOVE ?HOST))))
+
 (subclass TreponemaPallidum Treponema)
 (documentation TreponemaPallidum EnglishWrittenLanguage "The &%Treponema that
 causes &%Syphilis.  It crosses intact mucous membrane and the &%Placenta, which
@@ -1179,6 +1339,18 @@ multiply only inside another cell, having lost the machinery to make its own
 energy.  &%ChlamydiaTrachomatis causes &%ChlamydialInfection, &%Trachoma and
 &%LymphogranulomaVenereum, and &%ChlamydiaPsittaci causes &%Psittacosis.")
 (termFormat EnglishWrittenLanguage Chlamydia "chlamydia")
+
+(=>
+  (and
+    (instance ?BACT Chlamydia)
+    (instance ?REP Replication)
+    (agent ?REP ?BACT))
+  (exists (?CELL)
+    (and
+      (instance ?CELL Cell)
+      (not
+        (part ?BACT ?CELL))
+      (located ?BACT ?CELL))))
 (subclass ChlamydiaPsittaci Chlamydia)
 
 (subclass ChlamydiaTrachomatis Chlamydia)
@@ -1209,10 +1381,24 @@ changes its surface coat each time the immune system catches up with it.")
 
 (subclass BorreliaBurgdorferi Borrelia)
 (documentation BorreliaBurgdorferi EnglishWrittenLanguage "The &%Borrelia that
-causes &%LymeDisease.  It is carried by &%Ticks of the genus Ixodes, and makes no
-&%Toxin: the damage to the joints, the &%Heart and the &%Nerves is done by the
-host's own response to it.")
+causes &%LymeDisease.  It is carried by &%Ticks of the genus Ixodes, and secretes
+no toxin: the damage to the joints, the &%Heart and the &%Nerves is done by the
+host's own &%Inflammation, which is what the axiom below requires.  That it
+secretes none is left unstated rather than asserted, because Medicine.kif makes
+&%Borrelia a &%ToxicOrganism and WMD.kif has every &%ToxicOrganism contain a
+&%Toxin as a &%part; asserting the negation here would contradict those two
+files rather than correct them.")
 (termFormat EnglishWrittenLanguage BorreliaBurgdorferi "Borrelia burgdorferi")
+
+(=>
+  (and
+    (instance ?BACT BorreliaBurgdorferi)
+    (instance ?HOST Organism)
+    (located ?BACT ?HOST))
+  (exists (?INFL)
+    (and
+      (instance ?INFL Inflammation)
+      (experiencer ?INFL ?HOST))))
 
 (subclass RickettsiaTyphi RickettsialAgent)
 (documentation RickettsiaTyphi EnglishWrittenLanguage "The &%RickettsialAgent that
@@ -1317,12 +1503,32 @@ It is the agent of &%CreutzfeldtJakobDisease.  It is not an &%Organism, which is
 why a &%PrionDisease is not an &%InfectiousDisease in SUMO's sense.")
 (termFormat EnglishWrittenLanguage Prion "prion")
 
-(subclass Pathogen BiologicallyActiveSubstance)
+(subclass Pathogen SelfConnectedObject)
 (documentation Pathogen EnglishWrittenLanguage "Anything whose presence in an
 &%Organism causes a &%DiseaseOrSyndrome.  Most pathogens are &%Microorganisms,
 but a &%Prion is not an organism at all, and a &%Toxin does harm without
-multiplying.")
+multiplying.  The class is a &%subclass of &%SelfConnectedObject and not of
+&%BiologicallyActiveSubstance because SUMO holds &%CorpuscularObject and
+&%Substance &%disjoint, so a class that has both &%Bacterium and &%Toxin among
+its subclasses can be neither.  The axiom below idealizes: it treats carriage
+without illness as absence of the pathogen rather than as a pathogen that
+happens to do no harm.  Nothing states that the second argument of
+&%diseasePathogen or of &%diseaseToxin is a &%subclass of &%Pathogen, although
+it is: such a rule fires on a query's own premises and adds a &%subclass fact
+for a class that is still a variable, and &%subclass is transitive, which cost
+Vampire a proof it had been closing in a second.")
 (termFormat EnglishWrittenLanguage Pathogen "pathogen")
+
+(=>
+  (and
+    (instance ?PATHOGEN Pathogen)
+    (instance ?ORGANISM Organism)
+    (located ?PATHOGEN ?ORGANISM))
+  (exists (?PROC)
+    (and
+      (instance ?PROC PathologicProcess)
+      (agent ?PROC ?PATHOGEN)
+      (experiencer ?PROC ?ORGANISM))))
 
 ;; ===========================================================================
 ;; 8.  Vectors and reservoirs
@@ -1335,10 +1541,30 @@ and it spreads &%BartonellaHenselae between cats, although a person who catches
 &%CatScratchDisease catches it from the cat and not from the flea.")
 (termFormat EnglishWrittenLanguage Flea "flea")
 
+(=>
+  (and
+    (instance ?FLEA Flea)
+    (instance ?MEAL Ingesting)
+    (agent ?MEAL ?FLEA))
+  (exists (?BLOOD)
+    (and
+      (instance ?BLOOD Blood)
+      (patient ?MEAL ?BLOOD))))
+
 (subclass Sandfly FlyInsect)
 (documentation Sandfly EnglishWrittenLanguage "A small biting &%FlyInsect of warm
 regions.  It is the &%diseaseVector of &%Bartonellosis in the Andes.")
 (termFormat EnglishWrittenLanguage Sandfly "sandfly")
+
+(=>
+  (and
+    (instance ?FLY Sandfly)
+    (instance ?MEAL Ingesting)
+    (agent ?MEAL ?FLY))
+  (exists (?BLOOD)
+    (and
+      (instance ?BLOOD Blood)
+      (patient ?MEAL ?BLOOD))))
 
 (subclass Mite Arachnid)
 (documentation Mite EnglishWrittenLanguage "A very small &%Arachnid.  The larva
@@ -1346,12 +1572,44 @@ of the trombiculid mite, called a chigger, is the &%diseaseVector of
 &%ScrubTyphus.")
 (termFormat EnglishWrittenLanguage Mite "mite")
 
+(=>
+  (and
+    (instance ?MITE Mite)
+    (instance ?HOST Organism)
+    (located ?MITE ?HOST))
+  (exists (?SKIN)
+    (and
+      (instance ?SKIN Skin)
+      (part ?SKIN ?HOST)
+      (located ?MITE ?SKIN))))
+
 (subclass BodyLouse Louse)
 (documentation BodyLouse EnglishWrittenLanguage "The &%Louse that lives in
 clothing and feeds on the body.  It is the &%diseaseVector of &%LouseBorneTyphus,
 of louse-borne &%RelapsingFever and of &%TrenchFever, and all three appear
 together where people are crowded and cannot wash or change their clothes.")
 (termFormat EnglishWrittenLanguage BodyLouse "body louse")
+
+(=>
+  (and
+    (instance ?LOUSE BodyLouse)
+    (instance ?MEAL Ingesting)
+    (agent ?MEAL ?LOUSE))
+  (exists (?BLOOD)
+    (and
+      (instance ?BLOOD Blood)
+      (patient ?MEAL ?BLOOD))))
+
+(=>
+  (and
+    (instance ?LOUSE BodyLouse)
+    (instance ?HOST Human)
+    (located ?LOUSE ?HOST))
+  (exists (?CLOTHING)
+    (and
+      (instance ?CLOTHING Clothing)
+      (wears ?HOST ?CLOTHING)
+      (located ?LOUSE ?CLOTHING))))
 
 ;; ===========================================================================
 ;; 9.  Toxins
@@ -1361,8 +1619,22 @@ together where people are crowded and cannot wash or change their clothes.")
 (documentation CholeraToxin EnglishWrittenLanguage "The &%Toxin secreted by
 &%VibrioCholera.  It locks the cells lining the &%SmallIntestine into pumping
 salt and water into the gut, producing the &%SecretoryDiarrhea of &%Cholera
-without damaging the lining at all.")
+without destroying the cells of the lining, which is why the gut recovers
+completely once the organism is gone.")
 (termFormat EnglishWrittenLanguage CholeraToxin "cholera toxin")
+
+(=>
+  (and
+    (instance ?TOXIN CholeraToxin)
+    (instance ?ORGANISM Organism)
+    (located ?TOXIN ?ORGANISM))
+  (exists (?DIARRHEA ?GUT)
+    (and
+      (instance ?DIARRHEA SecretoryDiarrhea)
+      (experiencer ?DIARRHEA ?ORGANISM)
+      (instance ?GUT SmallIntestine)
+      (part ?GUT ?ORGANISM)
+      (located ?DIARRHEA ?GUT))))
 (secretesToxin VibrioCholera CholeraToxin)
 
 (subclass Tetanospasmin Toxin)
@@ -1372,6 +1644,13 @@ the signals that would relax a &%Muscle, so that every muscle contracts at once:
 the &%SpasticParalysis of &%Tetanus.")
 (termFormat EnglishWrittenLanguage Tetanospasmin "tetanospasmin")
 (termFormat EnglishWrittenLanguage Tetanospasmin "tetanus toxin")
+
+(=>
+  (and
+    (instance ?TOXIN Tetanospasmin)
+    (instance ?ORGANISM Organism)
+    (located ?TOXIN ?ORGANISM))
+  (attribute ?ORGANISM SpasticParalysis))
 (secretesToxin ClostridiumTetani Tetanospasmin)
 
 (subclass DiphtheriaToxin Toxin)
@@ -1382,6 +1661,19 @@ killing the lining of the &%Throat into the grey membrane that gives
 spreads in the &%Blood.  The gene for it is carried by a &%Virus of the
 bacterium, so strains that lack that virus cause no disease.")
 (termFormat EnglishWrittenLanguage DiphtheriaToxin "diphtheria toxin")
+
+(=>
+  (and
+    (instance ?TOXIN DiphtheriaToxin)
+    (instance ?ORGANISM Organism)
+    (located ?TOXIN ?ORGANISM))
+  (exists (?THROAT ?KILLING)
+    (and
+      (instance ?THROAT Throat)
+      (part ?THROAT ?ORGANISM)
+      (instance ?KILLING PathologicProcess)
+      (agent ?KILLING ?TOXIN)
+      (located ?KILLING ?THROAT))))
 (secretesToxin CorynebacteriumDiphtheriae DiphtheriaToxin)
 
 (subclass PertussisToxin Toxin)
@@ -1390,6 +1682,16 @@ bacterium, so strains that lack that virus cause no disease.")
 clearing the airway, it produces the cough of &%Pertussis, which outlasts the
 organism by weeks.")
 (termFormat EnglishWrittenLanguage PertussisToxin "pertussis toxin")
+
+(=>
+  (and
+    (instance ?TOXIN PertussisToxin)
+    (instance ?ORGANISM Organism)
+    (located ?TOXIN ?ORGANISM))
+  (exists (?COUGH)
+    (and
+      (instance ?COUGH Coughing)
+      (agent ?COUGH ?ORGANISM))))
 (secretesToxin BordetellaPertussis PertussisToxin)
 
 (subclass StreptococcalPyrogenicExotoxin Toxin)
@@ -1399,6 +1701,13 @@ system at once, producing the fever and the sandpaper rash of &%ScarletFever,
 which is why that disease and &%StrepThroat differ in the strain rather than in
 the organism.")
 (termFormat EnglishWrittenLanguage StreptococcalPyrogenicExotoxin "streptococcal pyrogenic exotoxin")
+
+(=>
+  (and
+    (instance ?TOXIN StreptococcalPyrogenicExotoxin)
+    (instance ?ORGANISM Organism)
+    (located ?TOXIN ?ORGANISM))
+  (attribute ?ORGANISM Fever))
 (secretesToxin StreptococcusA StreptococcalPyrogenicExotoxin)
 
 (subclass StaphylococcalEnterotoxin Toxin)
@@ -1408,6 +1717,16 @@ cooking, so reheating the food does not make it safe, and because it is already
 present when the food is eaten, vomiting begins within hours and no infection
 takes place.")
 (termFormat EnglishWrittenLanguage StaphylococcalEnterotoxin "staphylococcal enterotoxin")
+
+(=>
+  (and
+    (instance ?TOXIN StaphylococcalEnterotoxin)
+    (instance ?ORGANISM Organism)
+    (located ?TOXIN ?ORGANISM))
+  (exists (?VOMIT)
+    (and
+      (instance ?VOMIT Vomiting)
+      (agent ?VOMIT ?ORGANISM))))
 (secretesToxin StaphylococcusAureus StaphylococcalEnterotoxin)
 
 (subclass AnthraxToxin Toxin)
@@ -1416,6 +1735,19 @@ takes place.")
 kills the &%WhiteBloodCells that would clear the organism, and the edema toxin,
 which makes the tissue around it swell.")
 (termFormat EnglishWrittenLanguage AnthraxToxin "anthrax toxin")
+
+(=>
+  (and
+    (instance ?TOXIN AnthraxToxin)
+    (instance ?ORGANISM Organism)
+    (located ?TOXIN ?ORGANISM))
+  (exists (?CELL ?KILLING)
+    (and
+      (instance ?CELL WhiteBloodCell)
+      (part ?CELL ?ORGANISM)
+      (instance ?KILLING PathologicProcess)
+      (agent ?KILLING ?TOXIN)
+      (located ?KILLING ?CELL))))
 (secretesToxin BacillusAnthracis AnthraxToxin)
 
 ;; ===========================================================================

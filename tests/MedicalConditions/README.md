@@ -25,21 +25,35 @@ Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
 | MDC029-MDC034 | transmission | sexual, vertical, vector-borne, animal-bite and airborne routes |
 | MDC035-MDC046 | conditions | polio and the motor neurons, the two kinds of paralysis, prion disease, cat-scratch disease, sepsis, meningitis, abscesses |
 | MDC047-MDC048 | coding | that a residual ICD-10 category is mapped to no term, and that cholera is A00 |
+| MDC049-MDC059 | definitions | the rules written for the terms that had none: the three routes of transmission that only had a `subAttribute`, `Pathogen`, the toxins, `Scarring`, `BodyLouse` and `Shigella` |
 
-Six are negative controls that must not prove: MDC020 (cholera is not
+Seven are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
-pathogen), MDC039 (Lyme disease has no toxin) and MDC047 (nothing is mapped to
-A04).
+pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
+A04) and MDC059 (a food-borne disease need not have come from excrement, which
+is what keeps the routes apart).
 
-34 of the 48 prove with the native backend. Of the 14 it does not close, 12
-prove with the embedded Vampire in about a second each, so run that backend
-before concluding anything from a native failure:
+41 of the 59 prove with the native backend. Of the 18 it does not close, 16
+prove with the embedded Vampire in two or three seconds each, so run that
+backend before concluding anything from a native failure:
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \
   -f WMD.kif -f MedicalConditions.kif test --backend embedded tests/MedicalConditions
 ```
+
+The four route tests MDC049-MDC052 are the slow ones: each asks for the large
+existential a route axiom introduces, and only Vampire closes them.
+
+The definition rules are not free. The native run of this suite went from 146
+seconds for 48 tests to 653 seconds for 59 when they were added. One of them, an
+earlier form of the RespiratoryDropletTransmission axiom, cost MDC007 its proof
+outright -- 3 seconds to over 4 minutes under Vampire -- and the conjunct
+responsible was the disequality saying the organism that breathed the pathogen
+out is not the one that breathed it in. It was dropped; the term's documentation
+says so. Re-run MDC007 after touching any axiom that concludes or triggers on
+`located`.
 
 MDC017 and MDC046 do not close in any prover tried, although each needs a single
 resolution step against an axiom asserted in the file. Both ask for an
