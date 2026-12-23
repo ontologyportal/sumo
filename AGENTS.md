@@ -100,6 +100,34 @@ When writing axioms:
   file doesn't come to depend on it.
 - **Don't escape quotes.** SUO-KIF strings have no backslash escapes. Inside a
   documentation string, use single quotes ('A', 'compressor').
+- **Say no more than the axioms say.** Section 2 requires axioms for everything
+  the documentation states. The converse matters just as much: don't let the
+  prose generalize past what you assert. A draft of `CYP2C9` said it
+  "metabolizes `Warfarin` and NSAIDs such as `Ibuprofen`" while only
+  `(metabolizedBy Ibuprofen CYP2C9)` was asserted; asserting it for the whole
+  `NSAID` class would have been false, because `Acetaminophen` is an `NSAID`
+  in SUMO and is not a CYP2C9 substrate. The prose was narrowed instead. Cut
+  hedges of the same kind, such as "among many other drugs".
+- **Keep a term's axioms near its definition.** A reader checking a claim
+  should find the formula without searching the file. Where a fact belongs with
+  another term, as `(metabolizedBy Warfarin CYP2C9)` belongs with `Warfarin`,
+  say so in the documentation of both.
+
+### Checking that the documentation is formalized
+
+Read each documentation string against the axioms, claim by claim. To find
+candidates mechanically, list for every term the `&%` terms its documentation
+mentions that never appear in any axiom alongside it. Two things make a naive
+version of this check useless, so allow for both:
+
+- A claim is often formalized through one intermediate term. `Acetaldehyde`'s
+  documentation names `AlcoholDehydrogenase`, and the two are connected through
+  `EthanolOxidation`: the reaction's axiom gives the product, and
+  `catalyzesReaction` gives the catalyst. Allow one indirection, then look at
+  what is left by hand.
+- Co-occurrence is not entailment. The check finds that some axiom mentions
+  both terms, not that the axiom says what the prose says. It narrows the
+  reading; it does not replace it.
 
 ## 4. Layout
 
