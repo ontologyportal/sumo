@@ -1,0 +1,3362 @@
+;; ===========================================================================
+;; MedicalConditions.kif
+;;
+;; An ontology of medical conditions that extends SUMO.  Terms were taken from
+;; the ICD-10-CM tabular order file (icd10cm_order_2027.txt, 1,921 three-character
+;; categories), read breadth first: every category named by a letter and two
+;; digits is formalized before the ontology descends to the four-character
+;; children.  Clinical detail for each condition - the causative organism, the
+;; route by which it is transmitted, the anatomical structure it damages, the
+;; pathologic process it consists of, and its hallmark symptoms - was taken
+;; from the corresponding English Wikipedia article.
+;;
+;; ICD-10 is a classification for coding encounters, not an ontology, and its
+;; tree is not reproduced here as a subclass hierarchy.  Three systematic
+;; differences are worth stating:
+;;
+;;   1. ICD conflates a syndrome with its cause.  "Cholera due to Vibrio
+;;      cholerae 01, biovar cholerae" (A00.0) names one disease, but a
+;;      secretory enteritis of the small intestine and the bacterium that
+;;      provokes it are different things.  Here the process, the site and the
+;;      organism are stated separately, with &%diseaseProcess, &%diseaseSite
+;;      and &%diseasePathogen, so that the same process can be attributed to
+;;      another organism and the same organism to another process.
+;;
+;;   2. ICD conflates an infection with the place it happens to be.  "Amebic
+;;      liver abscess" (A06.4) and "Amebic lung abscess" (A06.5) are one
+;;      infection, &%Amebiasis, differing only in &%diseaseSite.
+;;
+;;   3. Many ICD categories are residual buckets ("other ... not elsewhere
+;;      classified") or placeholders ("unspecified").  These are artifacts of
+;;      a coding scheme that must be exhaustive, not medical conditions, and
+;;      they get no term.  Where the bucket does name a real grouping, the
+;;      reader is pointed at the SUMO class that covers it.
+;;
+;; This information is provided for general educational and informational
+;; purposes only and does not constitute medical advice, diagnosis, or
+;; treatment.  It is not a substitute for professional clinical judgment or an
+;; evaluation by a qualified healthcare provider who knows your medical
+;; history.  Always seek the advice of a physician or other qualified health
+;; professional with any questions about a medical condition, and never
+;; disregard or delay seeking professional care because of something you have
+;; read here.
+;;
+;; Access to and use of these products is governed by the GNU General Public
+;; License <http://www.gnu.org/copyleft/gpl.html>.  By using these products,
+;; you agree to be bound by the terms of the GPL.
+;;
+;; Author: Adam Pease
+;;
+;; We ask that people using or referencing this work cite our primary paper
+;; and book:
+;;
+;; Niles, I., and Pease, A.  2001.  Towards a Standard Upper Ontology.  In
+;; Proceedings of the 2nd International Conference on Formal Ontology in
+;; Information Systems (FOIS-2001), Chris Welty and Barry Smith, eds,
+;; Ogunquit, Maine, October 17-19, 2001.  See also http://www.ontologyportal.org
+;;
+;; Pease, A., (2011). Ontology: A Practical Guide. Articulate Software Press,
+;; Angwin, CA. ISBN 978-1-889455-10-5.
+;;
+;; Written with the help of a Frontier model LLM.
+;; ===========================================================================
+
+;; ===========================================================================
+;; 1.  The ICD-10-CM code map
+;; ===========================================================================
+
+(subclass DiseaseCodeMap CodeMap)
+(documentation DiseaseCodeMap EnglishWrittenLanguage "An &%instance of
+&%DiseaseCodeMap is a &%CodeMap that states correspondences between tokens
+identifying diseases, injuries and other reasons for a clinical encounter, and
+SUMO terms.")
+(termFormat EnglishWrittenLanguage DiseaseCodeMap "disease code map")
+
+(instance ICD10CM DiseaseCodeMap)
+(documentation ICD10CM EnglishWrittenLanguage "The Clinical Modification of the
+tenth revision of the International Statistical Classification of Diseases and
+Related Health Problems, as published for the United States.  A token of
+&%ICD10CM is a letter followed by two or more digits, written here without the
+decimal point that separates the third and fourth characters in print: 'A00',
+'A000'.  (&%codeMapping &%ICD10CM ?CODE ?TERM) means that the content ?CODE
+classifies is what ?TERM denotes.  The correspondence is not one to one in
+either direction: several codes may answer to one SUMO term, as the codes for
+amebic abscesses of different organs all answer to &%Amebiasis, and a code that
+conflates a process with its cause answers to a conjunction of SUMO terms rather
+than to any one of them.")
+(termFormat EnglishWrittenLanguage ICD10CM "ICD-10-CM")
+
+;; ===========================================================================
+;; 2.  Relations that carry the content of a disease definition
+;; ===========================================================================
+
+(instance diseasePathogen BinaryPredicate)
+(domain diseasePathogen 1 DiseaseOrSyndrome)
+(domainSubclass diseasePathogen 2 Organism)
+(documentation diseasePathogen EnglishWrittenLanguage "(&%diseasePathogen
+?DISEASE ?ORGANISM) means that the &%DiseaseOrSyndrome ?DISEASE consists in an
+infection by &%Organisms of the &%subclass ?ORGANISM: every &%Organism that has
+?DISEASE has an instance of ?ORGANISM in it, and that instance is the &%agent of
+a &%PathologicProcess the host undergoes.  This is the certain counterpart of
+&%biochemicalAgentSyndrome, which relates a &%BiologicalAgent to a disease it
+causes or is associated with.")
+(termFormat EnglishWrittenLanguage diseasePathogen "disease pathogen")
+(format EnglishWrittenLanguage diseasePathogen "%1 %n{doesn't} consist%p{s} of an infection by %2")
+(relatedInternalConcept diseasePathogen biochemicalAgentSyndrome)
+
+(=>
+  (and
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?P ?PROC)
+    (and
+      (instance ?P ?PATHOGEN)
+      (located ?P ?ORGANISM)
+      (instance ?PROC PathologicProcess)
+      (agent ?PROC ?P)
+      (experiencer ?PROC ?ORGANISM))))
+
+(=>
+  (and
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (subclass ?PATHOGEN Microorganism))
+  (instance ?DISEASE InfectiousDisease))
+
+(instance diseaseSite BinaryPredicate)
+(domain diseaseSite 1 DiseaseOrSyndrome)
+(domainSubclass diseaseSite 2 AnatomicalStructure)
+(documentation diseaseSite EnglishWrittenLanguage "(&%diseaseSite ?DISEASE
+?PART) means that the &%DiseaseOrSyndrome ?DISEASE damages &%AnatomicalStructures
+of the &%subclass ?PART: every &%Organism that has ?DISEASE has a part of that
+kind, and a &%PathologicProcess is &%located in it.  The site of a disease and
+its cause are independent: &%Amebiasis has the same &%diseasePathogen whether its
+site is the &%Colon, the &%Liver or the &%Lung.")
+(termFormat EnglishWrittenLanguage diseaseSite "disease site")
+(format EnglishWrittenLanguage diseaseSite "%1 %n{doesn't} damage%p{s} the %2")
+
+(=>
+  (and
+    (diseaseSite ?DISEASE ?PARTTYPE)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?PART ?PROC)
+    (and
+      (instance ?PART ?PARTTYPE)
+      (part ?PART ?ORGANISM)
+      (instance ?PROC PathologicProcess)
+      (located ?PROC ?PART))))
+
+(instance diseaseProcess BinaryPredicate)
+(domain diseaseProcess 1 DiseaseOrSyndrome)
+(domainSubclass diseaseProcess 2 BiologicalProcess)
+(subrelation diseaseProcess processSymptom)
+(documentation diseaseProcess EnglishWrittenLanguage "(&%diseaseProcess ?DISEASE
+?PROCESS) means that the &%DiseaseOrSyndrome ?DISEASE consists in a
+&%BiologicalProcess of the &%subclass ?PROCESS: every &%Organism that has
+?DISEASE undergoes one.  &%processSymptom, of which this is a &%subrelation,
+states only that such a process is a possible manifestation of the disease;
+&%diseaseProcess states that the disease is that process.  The second argument
+is a &%BiologicalProcess and not a &%PathologicProcess because &%Inflammation,
+which most of these diseases consist of, is the body's own response to injury
+and so a &%PhysiologicProcess, and SUMO holds the two disjoint.")
+(termFormat EnglishWrittenLanguage diseaseProcess "disease process")
+(format EnglishWrittenLanguage diseaseProcess "%1 %n{doesn't} consist%p{s} of %2")
+
+(=>
+  (and
+    (diseaseProcess ?DISEASE ?PROCESS)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?P)
+    (and
+      (instance ?P ?PROCESS)
+      (experiencer ?P ?ORGANISM))))
+
+(instance diseaseVector BinaryPredicate)
+(domain diseaseVector 1 DiseaseOrSyndrome)
+(domainSubclass diseaseVector 2 Organism)
+(documentation diseaseVector EnglishWrittenLanguage "(&%diseaseVector ?DISEASE
+?ORGANISM) means that &%Organisms of the &%subclass ?ORGANISM, typically
+&%Arthropods, carry the pathogen of the &%DiseaseOrSyndrome ?DISEASE from one
+host to another.  A vector carries the pathogen rather than the disease: it is
+an &%Organism in which an instance of the &%diseasePathogen lives.  A disease
+with a vector is transmitted by &%VectorBorneTransmission.")
+(termFormat EnglishWrittenLanguage diseaseVector "disease vector")
+(format EnglishWrittenLanguage diseaseVector "%2 %n{doesn't} carr%p{ies} %1")
+
+(=>
+  (and
+    (diseaseVector ?DISEASE ?VECTOR)
+    (diseasePathogen ?DISEASE ?PATHOGEN))
+  (exists (?V ?P)
+    (and
+      (instance ?V ?VECTOR)
+      (instance ?P ?PATHOGEN)
+      (located ?P ?V))))
+
+(=>
+  (diseaseVector ?DISEASE ?VECTOR)
+  (diseaseTransmission ?DISEASE VectorBorneTransmission))
+
+(instance diseaseToxin BinaryPredicate)
+(domain diseaseToxin 1 DiseaseOrSyndrome)
+(domainSubclass diseaseToxin 2 Toxin)
+(documentation diseaseToxin EnglishWrittenLanguage "(&%diseaseToxin ?DISEASE
+?TOXIN) means that the harm done by the &%DiseaseOrSyndrome ?DISEASE is done by
+&%Toxins of the &%subclass ?TOXIN rather than by the bulk of the pathogen: every
+&%Organism that has ?DISEASE has an instance of ?TOXIN in it.  In &%Cholera,
+&%Diphtheria, &%Tetanus and &%Botulism the toxin, not the organism, reaches the
+tissue that is damaged, and in &%Botulism the organism need not be in the host
+at all.")
+(termFormat EnglishWrittenLanguage diseaseToxin "disease toxin")
+(format EnglishWrittenLanguage diseaseToxin "%1 %n{isn't} mediated by %2")
+
+(=>
+  (and
+    (diseaseToxin ?DISEASE ?TOXIN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?T)
+    (and
+      (instance ?T ?TOXIN)
+      (located ?T ?ORGANISM))))
+
+(=>
+  (diseaseToxin ?DISEASE ?TOXIN)
+  (instance ?DISEASE ToxinMediatedDisease))
+
+(=>
+  (and
+    (diseaseToxin ?DISEASE ?TOXIN)
+    (diseasePathogen ?DISEASE ?PATHOGEN))
+  (secretesToxin ?PATHOGEN ?TOXIN))
+
+(instance diseaseTransmission BinaryPredicate)
+(domain diseaseTransmission 1 DiseaseOrSyndrome)
+(domain diseaseTransmission 2 DiseaseTransmissionAttribute)
+(documentation diseaseTransmission EnglishWrittenLanguage "(&%diseaseTransmission
+?DISEASE ?ROUTE) means that &%Organisms acquire the &%DiseaseOrSyndrome ?DISEASE
+by the route ?ROUTE.  A disease may have several routes: &%Tularemia is acquired
+by &%VectorBorneTransmission, by &%DirectContactTransmission, by
+&%IngestionTransmission and by &%InhalationTransmission.")
+(termFormat EnglishWrittenLanguage diseaseTransmission "disease transmission")
+(format EnglishWrittenLanguage diseaseTransmission "%1 %n{isn't} acquired by %2")
+
+;; A disease acquired by a specific route is acquired by the general one.
+;; This is NOT stated as a rule over &%subAttribute: &%subAttribute is a
+;; &%PartialOrderingRelation and so reflexive, which would make such a rule
+;; derive each fact from itself and leave a saturating prover churning.  The
+;; general route is asserted alongside the specific one for each disease
+;; instead.
+
+;; ===========================================================================
+;; 3.  Routes of transmission
+;; ===========================================================================
+
+(subclass DiseaseTransmissionAttribute RelationalAttribute)
+(documentation DiseaseTransmissionAttribute EnglishWrittenLanguage "The class of
+&%Attributes that describe how an &%Organism acquires a &%DiseaseOrSyndrome from
+the place or the host the pathogen was in before.  Instances are related to
+diseases by &%diseaseTransmission.")
+(termFormat EnglishWrittenLanguage DiseaseTransmissionAttribute "disease transmission attribute")
+
+(instance IngestionTransmission DiseaseTransmissionAttribute)
+(documentation IngestionTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen enters a
+host because the host swallows it.  An &%Organism with such a disease has
+performed an &%Ingesting whose &%patient was an instance of the
+&%diseasePathogen.")
+(termFormat EnglishWrittenLanguage IngestionTransmission "ingestion transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE IngestionTransmission)
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?ING ?P)
+    (and
+      (instance ?ING Ingesting)
+      (agent ?ING ?ORGANISM)
+      (patient ?ING ?P)
+      (instance ?P ?PATHOGEN))))
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE IngestionTransmission)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?ING)
+    (and
+      (instance ?ING Ingesting)
+      (agent ?ING ?ORGANISM))))
+
+(instance FecalOralTransmission DiseaseTransmissionAttribute)
+(subAttribute FecalOralTransmission IngestionTransmission)
+(documentation FecalOralTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen leaves one
+host in &%Excrement and is swallowed by the next, usually in water or food that
+the excrement has reached.  It is the route of &%Cholera, &%TyphoidFever,
+&%Shigellosis, &%Amebiasis and &%Poliomyelitis.")
+(termFormat EnglishWrittenLanguage FecalOralTransmission "fecal-oral transmission")
+
+(instance FoodborneTransmission DiseaseTransmissionAttribute)
+(subAttribute FoodborneTransmission IngestionTransmission)
+(documentation FoodborneTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen or
+&%Toxin is swallowed in &%Food that carried it before the host ate it, as in
+&%Salmonellosis, &%Listeriosis and food-borne &%Botulism.")
+(termFormat EnglishWrittenLanguage FoodborneTransmission "foodborne transmission")
+
+(instance InhalationTransmission DiseaseTransmissionAttribute)
+(documentation InhalationTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen enters a
+host in the air the host breathes.  An &%Organism with such a disease has
+performed a &%Breathing whose &%patient was an instance of the
+&%diseasePathogen.")
+(termFormat EnglishWrittenLanguage InhalationTransmission "inhalation transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE InhalationTransmission)
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?B ?P)
+    (and
+      (instance ?B Breathing)
+      (agent ?B ?ORGANISM)
+      (patient ?B ?P)
+      (instance ?P ?PATHOGEN))))
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE InhalationTransmission)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?B)
+    (and
+      (instance ?B Breathing)
+      (agent ?B ?ORGANISM))))
+
+(instance RespiratoryDropletTransmission DiseaseTransmissionAttribute)
+(subAttribute RespiratoryDropletTransmission InhalationTransmission)
+(documentation RespiratoryDropletTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen leaves one
+host in the droplets it expels when it coughs, sneezes or speaks, and is breathed
+in by the next.  It is the route of &%Tuberculosis, &%Diphtheria, &%Pertussis and
+&%MeningococcalDisease.")
+(termFormat EnglishWrittenLanguage RespiratoryDropletTransmission "respiratory droplet transmission")
+
+(instance SexualTransmission DiseaseTransmissionAttribute)
+(documentation SexualTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen passes
+from one host to another during sexual contact.  An &%Organism with such a
+disease has taken part in a &%SexualReproduction with an &%Organism that had the
+disease.")
+(termFormat EnglishWrittenLanguage SexualTransmission "sexual transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE SexualTransmission)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?S ?OTHER)
+    (and
+      (instance ?S SexualReproduction)
+      (agent ?S ?ORGANISM)
+      (agent ?S ?OTHER)
+      (not
+        (equal ?OTHER ?ORGANISM))
+      (attribute ?OTHER ?DISEASE))))
+
+(=>
+  (diseaseTransmission ?DISEASE SexualTransmission)
+  (instance ?DISEASE SexuallyTransmittedDisease))
+
+(instance VerticalTransmission DiseaseTransmissionAttribute)
+(documentation VerticalTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome that passes from a
+&%mother to her offspring, before or during
+birth.  An &%Organism that acquired a disease this way has a &%mother who
+has it too.  It is the route of &%CongenitalSyphilis.")
+(termFormat EnglishWrittenLanguage VerticalTransmission "vertical transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE VerticalTransmission)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?M)
+    (and
+      (mother ?ORGANISM ?M)
+      (attribute ?M ?DISEASE))))
+
+(instance VectorBorneTransmission DiseaseTransmissionAttribute)
+(documentation VectorBorneTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen travels
+from one host to another inside a third &%Organism, usually a biting
+&%Arthropod.  A disease with this attribute has a &%diseaseVector, and is an
+instance of &%VectorBorneDisease.")
+(termFormat EnglishWrittenLanguage VectorBorneTransmission "vector-borne transmission")
+
+(=>
+  (diseaseTransmission ?DISEASE VectorBorneTransmission)
+  (instance ?DISEASE VectorBorneDisease))
+
+(instance DirectContactTransmission DiseaseTransmissionAttribute)
+(documentation DirectContactTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen passes
+between hosts when they touch one another, or when one touches what the other has
+touched.  It is the route of &%Yaws, &%Pinta, &%Trachoma and &%Leprosy.")
+(termFormat EnglishWrittenLanguage DirectContactTransmission "direct contact transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE DirectContactTransmission)
+    (diseasePathogen ?DISEASE ?PATHOGEN)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?T ?P)
+    (and
+      (instance ?T Touching)
+      (patient ?T ?ORGANISM)
+      (instance ?P ?PATHOGEN)
+      (located ?P ?ORGANISM))))
+
+(instance WoundTransmission DiseaseTransmissionAttribute)
+(documentation WoundTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen enters a
+host through a wound.  An &%Organism with such a disease has undergone an
+&%Injuring.  It is the route of &%Tetanus, of &%Erysipeloid and of
+&%RatBiteFever.")
+(termFormat EnglishWrittenLanguage WoundTransmission "wound transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE WoundTransmission)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?I)
+    (and
+      (instance ?I Injuring)
+      (patient ?I ?ORGANISM))))
+
+(instance AnimalBiteTransmission DiseaseTransmissionAttribute)
+(subAttribute AnimalBiteTransmission WoundTransmission)
+(documentation AnimalBiteTransmission EnglishWrittenLanguage "The
+&%DiseaseTransmissionAttribute of a &%DiseaseOrSyndrome whose pathogen enters a
+host through a wound an &%Animal makes in it.  The animal is not a
+&%diseaseVector unless the pathogen depends on it to reach the host: a rabid
+&%DomesticDog is itself a host of &%Rabies.  It is the route of &%Rabies, of
+&%RatBiteFever and of &%CatScratchDisease.")
+(termFormat EnglishWrittenLanguage AnimalBiteTransmission "animal bite transmission")
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE AnimalBiteTransmission)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?I ?A)
+    (and
+      (instance ?I Injuring)
+      (patient ?I ?ORGANISM)
+      (agent ?I ?A)
+      (instance ?A Animal))))
+
+;; ===========================================================================
+;; 4.  Classes of condition
+;; ===========================================================================
+
+(subclass ProtozoalDisease InfectiousDisease)
+(documentation ProtozoalDisease EnglishWrittenLanguage "A &%DiseaseOrSyndrome
+caused by instances of &%Protozoa, as &%Amebiasis is caused by
+&%EntamoebaHistolytica and &%Trichomoniasis by &%TrichomonasVaginalis.")
+(termFormat EnglishWrittenLanguage ProtozoalDisease "protozoal disease")
+(disjoint ProtozoalDisease BacterialDisease)
+(disjoint ProtozoalDisease ViralDisease)
+(disjoint BacterialDisease ViralDisease)
+
+(=>
+  (and
+    (instance ?DISEASE ProtozoalDisease)
+    (diseasePathogen ?DISEASE ?PATHOGEN))
+  (subclass ?PATHOGEN Protozoa))
+
+(=>
+  (and
+    (instance ?DISEASE BacterialDisease)
+    (diseasePathogen ?DISEASE ?PATHOGEN))
+  (subclass ?PATHOGEN Bacterium))
+
+(=>
+  (and
+    (instance ?DISEASE ViralDisease)
+    (diseasePathogen ?DISEASE ?PATHOGEN))
+  (subclass ?PATHOGEN Virus))
+
+(subclass MycobacterialDisease BacterialDisease)
+(documentation MycobacterialDisease EnglishWrittenLanguage "A &%BacterialDisease
+caused by instances of &%Mycobacterium.  These organisms grow slowly and survive
+inside the &%WhiteBloodCells that engulf them, so the diseases they cause run
+for years and the tissue reaction to them is &%GranulomaFormation.
+&%Tuberculosis and &%Leprosy are the two that matter most.")
+(termFormat EnglishWrittenLanguage MycobacterialDisease "mycobacterial disease")
+
+(=>
+  (and
+    (instance ?DISEASE MycobacterialDisease)
+    (diseasePathogen ?DISEASE ?PATHOGEN))
+  (subclass ?PATHOGEN Mycobacterium))
+
+(subclass VectorBorneDisease InfectiousDisease)
+(documentation VectorBorneDisease EnglishWrittenLanguage "An &%InfectiousDisease
+whose pathogen reaches a new host inside another &%Organism, its
+&%diseaseVector.  Because the pathogen must complete part of its life in the
+vector, such a disease occurs only where the vector lives.")
+(termFormat EnglishWrittenLanguage VectorBorneDisease "vector-borne disease")
+
+(=>
+  (instance ?DISEASE VectorBorneDisease)
+  (exists (?VECTOR)
+    (diseaseVector ?DISEASE ?VECTOR)))
+
+(subclass SexuallyTransmittedDisease InfectiousDisease)
+(documentation SexuallyTransmittedDisease EnglishWrittenLanguage "An
+&%InfectiousDisease acquired by &%SexualTransmission.  &%Syphilis, &%Gonorrhea,
+&%ChlamydialInfection, &%Chancroid, &%GranulomaInguinale, &%Trichomoniasis and
+&%GenitalHerpes are the ones ICD-10 groups as A50 to A64.")
+(termFormat EnglishWrittenLanguage SexuallyTransmittedDisease "sexually transmitted disease")
+(termFormat EnglishWrittenLanguage SexuallyTransmittedDisease "venereal disease")
+
+(=>
+  (instance ?DISEASE SexuallyTransmittedDisease)
+  (diseaseTransmission ?DISEASE SexualTransmission))
+
+(subclass ZoonoticDisease InfectiousDisease)
+(documentation ZoonoticDisease EnglishWrittenLanguage "An &%InfectiousDisease
+whose pathogen lives in a population of non-human &%Animals and reaches people
+from there.  People are usually a dead end for it, so a zoonosis is not
+sustained by human cases alone.  &%Plague, &%Tularemia, &%Anthrax,
+&%Brucellosis, &%Leptospirosis, &%Rabies and &%LassaFever are zoonoses.")
+(termFormat EnglishWrittenLanguage ZoonoticDisease "zoonotic disease")
+(termFormat EnglishWrittenLanguage ZoonoticDisease "zoonosis")
+
+(=>
+  (and
+    (instance ?DISEASE ZoonoticDisease)
+    (diseasePathogen ?DISEASE ?PATHOGEN))
+  (exists (?A ?P)
+    (and
+      (instance ?A Animal)
+      (not
+        (instance ?A Human))
+      (instance ?P ?PATHOGEN)
+      (located ?P ?A))))
+
+(subclass ToxinMediatedDisease DiseaseOrSyndrome)
+(documentation ToxinMediatedDisease EnglishWrittenLanguage "A
+&%DiseaseOrSyndrome whose damage is done by a &%Toxin.  The tissue that is
+damaged need not be the tissue the organism is in, and in &%Botulism and
+&%StaphylococcalFoodPoisoning the organism need not be in the host at all: the
+&%Toxin was made in the food beforehand.  Related to a disease by
+&%diseaseToxin.")
+(termFormat EnglishWrittenLanguage ToxinMediatedDisease "toxin-mediated disease")
+
+(=>
+  (instance ?DISEASE ToxinMediatedDisease)
+  (exists (?TOXIN)
+    (diseaseToxin ?DISEASE ?TOXIN)))
+
+(subclass CongenitalInfection InfectiousDisease)
+(documentation CongenitalInfection EnglishWrittenLanguage "An
+&%InfectiousDisease that an &%Organism acquired from its &%mother before or
+during birth, by &%VerticalTransmission.  &%CongenitalSyphilis is the one that ICD-10 gives a
+category of its own.  &%NeonatalTetanus is not one of these: although ICD-10
+groups it with the diseases of the newborn, its organism comes from the
+instrument that cut the cord and not from the mother, who does not have
+tetanus.")
+(termFormat EnglishWrittenLanguage CongenitalInfection "congenital infection")
+
+(=>
+  (instance ?DISEASE CongenitalInfection)
+  (diseaseTransmission ?DISEASE VerticalTransmission))
+
+(not
+  (instance NeonatalTetanus CongenitalInfection))
+
+;; ===========================================================================
+;; 5.  Anatomical structures the conditions below damage
+;;
+;;     These are defined here because the conditions need them.  Nothing in a
+;;     core file links to them, so no existing file comes to depend on this one.
+;; ===========================================================================
+
+(subclass Meninges BodyCovering)
+(documentation Meninges EnglishWrittenLanguage "The three membranes that wrap the
+&%Brain and the &%SpinalCord.  Their &%Inflammation is &%Meningitis.")
+(termFormat EnglishWrittenLanguage Meninges "meninges")
+
+(=>
+  (instance ?M Meninges)
+  (exists (?CNS)
+    (and
+      (or
+        (instance ?CNS Brain)
+        (instance ?CNS SpinalCord))
+      (covers ?M ?CNS))))
+
+(subclass Colon LargeIntestine)
+(documentation Colon EnglishWrittenLanguage "The long part of the
+&%LargeIntestine, between the small intestine and the &%Rectum, where water is
+taken back out of what is left of the food.  Its &%Inflammation is &%Colitis,
+and it is the site of &%Shigellosis, &%Amebiasis and &%ClostridioidesDifficileInfection.")
+(termFormat EnglishWrittenLanguage Colon "colon")
+
+(subclass Conjunctiva BodyCovering)
+(documentation Conjunctiva EnglishWrittenLanguage "The thin membrane that covers
+the white of the &%Eye and lines the eyelid.  Repeated &%Inflammation of it, in
+&%Trachoma, scars the eyelid until the lashes turn inward and abrade the
+&%Cornea.")
+(termFormat EnglishWrittenLanguage Conjunctiva "conjunctiva")
+
+(=>
+  (instance ?C Conjunctiva)
+  (exists (?E)
+    (and
+      (instance ?E Eye)
+      (covers ?C ?E))))
+
+(subclass MotorNeuron NerveCell)
+(documentation MotorNeuron EnglishWrittenLanguage "A &%NerveCell that carries a
+signal to a &%Muscle and makes it contract.  &%Poliomyelitis destroys the motor
+neurons of the &%SpinalCord, which is why the paralysis it leaves is flaccid and
+does not recover.")
+(termFormat EnglishWrittenLanguage MotorNeuron "motor neuron")
+
+(connectedBodyPart MotorNeuron Muscle)
+
+(=>
+  (instance ?N MotorNeuron)
+  (exists (?C ?M)
+    (and
+      (instance ?C MuscularContraction)
+      (instance ?M Muscle)
+      (patient ?C ?M)
+      (agent ?C ?N))))
+
+(subclass Placenta Organ)
+(documentation Placenta EnglishWrittenLanguage "The organ that grows in the
+&%Uterus during pregnancy and through which the fetus takes food and oxygen from
+its &%mother's &%Blood.  A pathogen that crosses it infects the fetus, which is
+what &%VerticalTransmission before birth amounts to.")
+(termFormat EnglishWrittenLanguage Placenta "placenta")
+
+(=>
+  (instance ?P Placenta)
+  (exists (?U)
+    (and
+      (instance ?U Uterus)
+      (located ?P ?U))))
+
+(subclass Uterus Organ)
+(documentation Uterus EnglishWrittenLanguage "The organ of a female &%Organism
+in which the offspring grows before it is born.  &%Gonorrhea and
+&%ChlamydialInfection reach it and scar the tubes that lead to it.")
+(termFormat EnglishWrittenLanguage Uterus "uterus")
+(termFormat EnglishWrittenLanguage Uterus "womb")
+
+(=>
+  (instance ?U Uterus)
+  (exists (?O)
+    (and
+      (instance ?O Organism)
+      (part ?U ?O)
+      (attribute ?O Female))))
+
+(subclass LymphaticVessel BodyVessel)
+(documentation LymphaticVessel EnglishWrittenLanguage "A vessel that carries
+fluid out of the tissues and back to the &%Blood, passing it through
+&%LymphNodes on the way.  &%LymphogranulomaVenereum blocks these vessels with
+scar tissue, and &%Erysipelas is an inflammation of the ones just under the
+&%Skin.")
+(termFormat EnglishWrittenLanguage LymphaticVessel "lymphatic vessel")
+
+(connectedBodyPart LymphaticVessel LymphNode)
+
+;; ===========================================================================
+;; 6.  Pathologic processes and the structures they leave behind
+;; ===========================================================================
+
+(subclass Abscess AbnormalAnatomicalStructure)
+(documentation Abscess EnglishWrittenLanguage "A pocket of pus walled off from
+the tissue around it, formed where the body has confined an infection it could
+not clear.  Pus is dead &%WhiteBloodCells, dead tissue and the organisms
+themselves.  An abscess is named for where it is rather than for what is in it,
+which is why &%Amebiasis of the &%Liver and of the &%Lung get separate ICD-10
+codes although they are one disease.")
+(termFormat EnglishWrittenLanguage Abscess "abscess")
+
+(=>
+  (instance ?A Abscess)
+  (exists (?C)
+    (and
+      (instance ?C WhiteBloodCell)
+      (part ?C ?A))))
+
+(subclass AbscessFormation PathologicProcess)
+(documentation AbscessFormation EnglishWrittenLanguage "The &%PathologicProcess
+that produces an &%Abscess.")
+(termFormat EnglishWrittenLanguage AbscessFormation "abscess formation")
+
+(=>
+  (instance ?P AbscessFormation)
+  (exists (?A)
+    (and
+      (instance ?A Abscess)
+      (result ?P ?A))))
+
+(subclass Granuloma AbnormalAnatomicalStructure)
+(documentation Granuloma EnglishWrittenLanguage "A small knot of immune cells
+that the body builds around material it can neither destroy nor expel, and in
+which the organism may stay alive for years.  It is the tissue reaction to
+&%MycobacterialDisease, and the reason &%Tuberculosis can reactivate long after
+the infection appeared to end.")
+(termFormat EnglishWrittenLanguage Granuloma "granuloma")
+
+(=>
+  (instance ?G Granuloma)
+  (exists (?C)
+    (and
+      (instance ?C WhiteBloodCell)
+      (part ?C ?G))))
+
+(subclass GranulomaFormation PathologicProcess)
+(documentation GranulomaFormation EnglishWrittenLanguage "The
+&%PathologicProcess that produces a &%Granuloma.")
+(termFormat EnglishWrittenLanguage GranulomaFormation "granuloma formation")
+
+(=>
+  (instance ?P GranulomaFormation)
+  (exists (?G)
+    (and
+      (instance ?G Granuloma)
+      (result ?P ?G))))
+
+(subclass Ulceration PathologicProcess)
+(documentation Ulceration EnglishWrittenLanguage "The &%PathologicProcess in
+which a surface of the body loses its covering layer, leaving an &%Ulcer.  It is
+what the chancre of &%Syphilis, the sore of &%Chancroid and the eschar of
+&%Anthrax are.")
+(termFormat EnglishWrittenLanguage Ulceration "ulceration")
+
+(=>
+  (instance ?P Ulceration)
+  (exists (?U)
+    (and
+      (instance ?U Ulcer)
+      (result ?P ?U))))
+
+(subclass Necrosis PathologicProcess)
+(subclass Necrosis Killing)
+(documentation Necrosis EnglishWrittenLanguage "The death of &%Cells in living
+tissue, from injury, from loss of blood supply or from a &%Toxin, as distinct
+from the orderly death by which the body disposes of cells it no longer needs.
+Dead tissue does not regrow, so necrosis is what makes &%Plague buboes, the
+&%Anthrax eschar and &%MeningococcalDisease of the limbs permanent.")
+(termFormat EnglishWrittenLanguage Necrosis "necrosis")
+
+(=>
+  (instance ?N Necrosis)
+  (exists (?C)
+    (and
+      (instance ?C Cell)
+      (patient ?N ?C))))
+
+(subclass Hemorrhage PathologicProcess)
+(documentation Hemorrhage EnglishWrittenLanguage "The loss of &%Blood from a
+&%BloodVessel in a quantity, or into a place, that does the body harm.  It is
+what happens in &%DengueHemorrhagicFever, &%YellowFever and
+&%CrimeanCongoHemorrhagicFever when the small &%BloodVessels fail and the blood
+no longer clots.  SUMO's &%Bleeding is a &%PhysiologicProcess, the body's own
+response to a wound, and the two classes are therefore kept apart.")
+(relatedInternalConcept Hemorrhage Bleeding)
+
+(=>
+  (instance ?H Hemorrhage)
+  (exists (?B ?V)
+    (and
+      (instance ?B Blood)
+      (instance ?V BloodVessel)
+      (patient ?H ?B)
+      (origin ?H ?V))))
+(termFormat EnglishWrittenLanguage Hemorrhage "hemorrhage")
+
+(subclass Vasculitis Inflammation)
+(documentation Vasculitis EnglishWrittenLanguage "&%Inflammation of the wall of a
+&%BloodVessel, which lets blood leak into the tissue around it.  The rash of
+&%RockyMountainSpottedFever and of &%LouseBorneTyphus is vasculitis of the small
+vessels of the &%Skin, which is why it does not blanch under pressure.")
+(termFormat EnglishWrittenLanguage Vasculitis "vasculitis")
+
+(=>
+  (instance ?V Vasculitis)
+  (exists (?B)
+    (and
+      (instance ?B BloodVessel)
+      (located ?V ?B))))
+
+(subclass Scarring PathologicProcess)
+(documentation Scarring EnglishWrittenLanguage "The &%PathologicProcess in which
+tissue that has been destroyed is replaced by fibrous tissue that does not do the
+work the original did.  Repeated &%Trachoma scars the &%Conjunctiva and
+&%LymphogranulomaVenereum scars the &%LymphaticVessels; both leave permanent
+damage after the organism is gone.")
+(termFormat EnglishWrittenLanguage Scarring "scarring")
+(termFormat EnglishWrittenLanguage Scarring "fibrosis")
+
+(subclass SecretoryDiarrhea PathologicProcess)
+(documentation SecretoryDiarrhea EnglishWrittenLanguage "The &%PathologicProcess
+in which the lining of the &%Intestine pumps water and salt into the gut instead
+of taking them out of it, so that fluid is lost however little the patient eats.
+It is what &%CholeraToxin provokes, and it is why &%Cholera kills by
+dehydration rather than by destroying tissue: the gut lining itself is not
+damaged.")
+(termFormat EnglishWrittenLanguage SecretoryDiarrhea "secretory diarrhea")
+
+(=>
+  (instance ?D SecretoryDiarrhea)
+  (exists (?I)
+    (and
+      (instance ?I Intestine)
+      (located ?D ?I))))
+
+(=>
+  (and
+    (instance ?D SecretoryDiarrhea)
+    (experiencer ?D ?O))
+  (attribute ?O Diarrhea))
+
+(subclass Dehydration PathologicProcess)
+(documentation Dehydration EnglishWrittenLanguage "The &%PathologicProcess of
+losing more water than is taken in, until there is too little left in the blood
+to keep it circulating.  It is the way &%Cholera and severe &%Gastroenteritis
+kill, and the reason that replacing the water and salt treats them without
+touching the organism.")
+(termFormat EnglishWrittenLanguage Dehydration "dehydration")
+
+(instance FlaccidParalysis DiseaseOrSyndrome)
+(subAttribute FlaccidParalysis Paralysis)
+(documentation FlaccidParalysis EnglishWrittenLanguage "A loss of movement in
+which the &%Muscle also loses its tone, because the &%MotorNeuron that drives it
+has been destroyed or blocked.  It is what &%Poliomyelitis and &%Botulism
+produce, and it is the opposite of the rigid &%SpasticParalysis of &%Tetanus.")
+(termFormat EnglishWrittenLanguage FlaccidParalysis "flaccid paralysis")
+
+(instance SpasticParalysis DiseaseOrSyndrome)
+(subAttribute SpasticParalysis Paralysis)
+(documentation SpasticParalysis EnglishWrittenLanguage "A loss of controlled
+movement in which the &%Muscle contracts and will not relax, because the signals
+that would inhibit it have been blocked.  It is what &%Tetanospasmin produces in
+&%Tetanus, and it is the opposite of &%FlaccidParalysis.")
+(termFormat EnglishWrittenLanguage SpasticParalysis "spastic paralysis")
+
+(=>
+  (attribute ?O SpasticParalysis)
+  (exists (?C ?M)
+    (and
+      (instance ?C MuscularContraction)
+      (instance ?M Muscle)
+      (part ?M ?O)
+      (patient ?C ?M))))
+
+(=>
+  (attribute ?O FlaccidParalysis)
+  (exists (?M ?N)
+    (and
+      (instance ?M Muscle)
+      (part ?M ?O)
+      (instance ?N MotorNeuron)
+      (part ?N ?O)
+      (not
+        (exists (?C)
+          (and
+            (instance ?C MuscularContraction)
+            (agent ?C ?N)
+            (patient ?C ?M)))))))
+
+(contraryAttribute FlaccidParalysis SpasticParalysis)
+
+(subclass Meningitis Inflammation)
+(documentation Meningitis EnglishWrittenLanguage "&%Inflammation of the
+&%Meninges.  It is a process, not a diagnosis: bacteria, viruses, fungi and
+parasites all cause it, and ICD-10 separates the codes by organism and not by
+the inflammation they share.  &%MeningococcalDisease and &%ViralMeningitis both
+consist partly of it.")
+(termFormat EnglishWrittenLanguage Meningitis "meningitis")
+
+(=>
+  (instance ?M Meningitis)
+  (exists (?X)
+    (and
+      (instance ?X Meninges)
+      (located ?M ?X))))
+
+(subclass Encephalitis Inflammation)
+(documentation Encephalitis EnglishWrittenLanguage "&%Inflammation of the
+&%Brain itself, as against the &%Meninges that cover it.  It is the process
+shared by &%Rabies, &%JapaneseEncephalitis and &%TickBorneEncephalitis, and
+because &%NerveCells are not replaced, what it destroys does not come back.")
+(termFormat EnglishWrittenLanguage Encephalitis "encephalitis")
+
+(=>
+  (instance ?E Encephalitis)
+  (exists (?B)
+    (and
+      (instance ?B Brain)
+      (located ?E ?B))))
+
+(subclass Enteritis Inflammation)
+(documentation Enteritis EnglishWrittenLanguage "&%Inflammation of the
+&%SmallIntestine.  It is the process of &%Salmonellosis and of
+&%CampylobacterEnteritis, and it is what distinguishes them from &%Cholera,
+which loses fluid from an intestine that is not inflamed.")
+(termFormat EnglishWrittenLanguage Enteritis "enteritis")
+
+(=>
+  (instance ?E Enteritis)
+  (exists (?I)
+    (and
+      (instance ?I SmallIntestine)
+      (located ?E ?I))))
+
+(subclass Colitis Inflammation)
+(documentation Colitis EnglishWrittenLanguage "&%Inflammation of the &%Colon.
+Because the colon's job is to take water back out of the gut, colitis produces
+small frequent stools with blood and mucus in them, and an urge to pass stool
+when the bowel is empty, rather than the large watery stools of &%Enteritis.")
+(termFormat EnglishWrittenLanguage Colitis "colitis")
+
+(=>
+  (instance ?C Colitis)
+  (exists (?X)
+    (and
+      (instance ?X Colon)
+      (located ?C ?X))))
+
+(subclass Lymphadenitis Inflammation)
+(documentation Lymphadenitis EnglishWrittenLanguage "&%Inflammation of a
+&%LymphNode, which swells and becomes tender as it fills with the cells fighting
+what has drained into it from the tissue it serves.  The bubo of &%Plague, the
+swollen node of &%CatScratchDisease and that of
+&%LymphogranulomaVenereum are all lymphadenitis.")
+(termFormat EnglishWrittenLanguage Lymphadenitis "lymphadenitis")
+
+(=>
+  (instance ?L Lymphadenitis)
+  (exists (?N)
+    (and
+      (instance ?N LymphNode)
+      (located ?L ?N))))
+
+(subclass Conjunctivitis Inflammation)
+(documentation Conjunctivitis EnglishWrittenLanguage "&%Inflammation of the
+&%Conjunctiva.  &%Trachoma is the repeated form of it that scars the eyelid, and
+the gonococcal form a newborn acquires passing through an infected birth canal
+once blinded children in large numbers.")
+(termFormat EnglishWrittenLanguage Conjunctivitis "conjunctivitis")
+
+(=>
+  (instance ?C Conjunctivitis)
+  (exists (?X)
+    (and
+      (instance ?X Conjunctiva)
+      (located ?C ?X))))
+
+(subclass Dysentery PathologicProcess)
+(documentation Dysentery EnglishWrittenLanguage "Diarrhea with blood in it,
+caused by an organism that invades and destroys the lining of the &%Colon rather
+than merely provoking it to secrete.  &%Shigellosis and &%Amebiasis are the two
+classical causes, and the blood is what distinguishes them from &%Cholera.")
+(termFormat EnglishWrittenLanguage Dysentery "dysentery")
+
+(=>
+  (instance ?D Dysentery)
+  (exists (?B ?C)
+    (and
+      (instance ?B Blood)
+      (instance ?C Colitis)
+      (patient ?D ?B))))
+
+(=>
+  (and
+    (instance ?D Dysentery)
+    (experiencer ?D ?O))
+  (attribute ?O Diarrhea))
+
+;; ===========================================================================
+;; 7.  Pathogens
+;;
+;;     Organisms SUMO already defines are reused and only linked to their
+;;     genus here: &%VibrioCholera, &%SalmonellaTyphi, &%ShigellaDysenteriae,
+;;     &%EscherichiaColi, &%StaphylococcusAureus, &%ClostridiumBotulinum,
+;;     &%ClostridiumTetani, &%MycobacteriumTuberculosis, &%YersiniaPestis,
+;;     &%FrancisellaTularensis, &%BacillusAnthracis, &%BrucellaBacterium,
+;;     &%BurkholderiaMallei, &%BurkholderiaPseudomallei,
+;;     &%CorynebacteriumDiphtheriae, &%BordetellaPertussis, &%StreptococcusA,
+;;     &%NeisseriaGonorrhoeae, &%ChlamydiaPsittaci, &%Borrelia,
+;;     &%RickettsiaProwazekii, &%RickettsiaRickettsii, &%CoxiellaBurnetii,
+;;     &%Rotavirus, &%DengueFeverVirus, &%YellowFeverVirus, &%LassaVirus,
+;;     &%JapaneseEncephalitisVirus and
+;;     &%CrimeanCongoHemorrhagicFeverVirus.
+;; ===========================================================================
+
+(subclass Mycobacterium Bacterium)
+(documentation Mycobacterium EnglishWrittenLanguage "A genus of &%Bacterium with
+a waxy cell wall that resists both drying and the enzymes of the
+&%WhiteBloodCells that engulf it, so that it grows slowly and survives inside
+them.  &%MycobacteriumTuberculosis and &%MycobacteriumLeprae are its two most
+important species, and the diseases they cause are &%MycobacterialDiseases.")
+(termFormat EnglishWrittenLanguage Mycobacterium "mycobacterium")
+(subclass MycobacteriumTuberculosis Mycobacterium)
+
+(subclass MycobacteriumLeprae Mycobacterium)
+(documentation MycobacteriumLeprae EnglishWrittenLanguage "The &%Mycobacterium
+that causes &%Leprosy.  It cannot be grown in culture and divides about once a
+fortnight, which is why &%Leprosy takes about five years to appear.  It grows
+best below body temperature, which is why it damages the &%Nerves of the hands,
+feet and face rather than those deeper in the body.")
+(termFormat EnglishWrittenLanguage MycobacteriumLeprae "Mycobacterium leprae")
+
+(subclass Salmonella Bacterium)
+(documentation Salmonella EnglishWrittenLanguage "A genus of &%Bacterium that
+lives in the gut of people and animals and spreads in what they excrete.
+&%SalmonellaTyphi and &%SalmonellaParatyphi cause the enteric fevers
+&%TyphoidFever and &%ParatyphoidFever, in which the organism leaves the gut and
+infects the whole body; the other species cause &%Salmonellosis, which stays in
+the gut.")
+(termFormat EnglishWrittenLanguage Salmonella "salmonella")
+(subclass SalmonellaTyphi Salmonella)
+
+(subclass SalmonellaEnteritidis Salmonella)
+(documentation SalmonellaEnteritidis EnglishWrittenLanguage "The &%Salmonella
+that causes most cases of &%Salmonellosis.  It lives in the gut of hens without
+harming them and passes into the egg before the shell forms, so that an egg can
+carry it although its shell is clean and unbroken.")
+(termFormat EnglishWrittenLanguage SalmonellaEnteritidis "Salmonella enteritidis")
+
+(subclass SalmonellaParatyphi Salmonella)
+(documentation SalmonellaParatyphi EnglishWrittenLanguage "The &%Salmonella that
+causes &%ParatyphoidFever, an enteric fever like &%TyphoidFever but milder.  Its
+serotypes A, B and C differ in where they occur and in how severe the disease
+is.")
+(termFormat EnglishWrittenLanguage SalmonellaParatyphi "Salmonella paratyphi")
+
+(subclass Shigella Bacterium)
+(documentation Shigella EnglishWrittenLanguage "A genus of &%Bacterium that
+invades and destroys the lining of the &%Colon, causing &%Shigellosis.  As few
+as ten organisms are enough to infect a person, which is why it spreads from
+hand to mouth and not only through water.")
+(termFormat EnglishWrittenLanguage Shigella "shigella")
+(subclass ShigellaDysenteriae Shigella)
+
+(subclass CampylobacterJejuni Bacterium)
+(documentation CampylobacterJejuni EnglishWrittenLanguage "The &%Bacterium that
+causes &%CampylobacterEnteritis, the commonest bacterial cause of diarrhea in
+developed countries.  It lives in the gut of poultry without harming them, and
+people acquire it from undercooked poultry and from raw milk.")
+(termFormat EnglishWrittenLanguage CampylobacterJejuni "Campylobacter jejuni")
+
+(subclass ClostridioidesDifficile Bacterium)
+(documentation ClostridioidesDifficile EnglishWrittenLanguage "The &%Bacterium
+that causes &%ClostridioidesDifficileInfection.  It forms spores that survive on
+surfaces and resist most disinfectants, and it takes over the &%Colon when an
+&%Antibiotic has killed the organisms that normally keep it in check, which is
+why the disease is one of hospitals rather than of food.")
+(termFormat EnglishWrittenLanguage ClostridioidesDifficile "Clostridioides difficile")
+(termFormat EnglishWrittenLanguage ClostridioidesDifficile "C. difficile")
+
+(subclass ListeriaMonocytogenes Bacterium)
+(documentation ListeriaMonocytogenes EnglishWrittenLanguage "The &%Bacterium that
+causes &%Listeriosis.  Unlike most food-borne organisms it multiplies at
+refrigerator temperature, and it crosses both the gut wall and the &%Placenta,
+so that in a pregnant woman a mild illness can kill the fetus.")
+(termFormat EnglishWrittenLanguage ListeriaMonocytogenes "Listeria monocytogenes")
+
+(subclass NeisseriaMeningitidis Bacterium)
+(documentation NeisseriaMeningitidis EnglishWrittenLanguage "The &%Bacterium that
+causes &%MeningococcalDisease.  It lives harmlessly in the &%Throat of about one
+person in ten; disease follows in the few in whom it crosses into the
+&%Blood.")
+(termFormat EnglishWrittenLanguage NeisseriaMeningitidis "Neisseria meningitidis")
+(termFormat EnglishWrittenLanguage NeisseriaMeningitidis "meningococcus")
+
+(subclass ActinomycesIsraelii Bacterium)
+(documentation ActinomycesIsraelii EnglishWrittenLanguage "The &%Bacterium that
+causes most cases of &%Actinomycosis.  It lives in the &%Mouth without causing
+harm, and causes disease only when a dental procedure or an injury carries it
+into the tissue beneath, where there is no oxygen.")
+(termFormat EnglishWrittenLanguage ActinomycesIsraelii "Actinomyces israelii")
+
+(subclass Nocardia Bacterium)
+(documentation Nocardia EnglishWrittenLanguage "A genus of &%Bacterium that lives
+in soil and causes &%Nocardiosis when it is breathed in with dust.  It attacks
+people whose immune defenses are weakened, and it spreads from the &%Lung to the
+&%Brain.")
+(termFormat EnglishWrittenLanguage Nocardia "nocardia")
+
+(subclass Bartonella Bacterium)
+(documentation Bartonella EnglishWrittenLanguage "A genus of &%Bacterium that
+lives inside &%RedBloodCells and the cells lining the &%BloodVessels, and that
+reaches people from an animal through a biting insect or a scratch.  Its species
+cause the diseases ICD-10 groups as &%Bartonellosis.")
+(termFormat EnglishWrittenLanguage Bartonella "bartonella")
+
+(subclass BartonellaBacilliformis Bartonella)
+(documentation BartonellaBacilliformis EnglishWrittenLanguage "The &%Bartonella
+that causes Carrion's disease, the severe form of &%Bartonellosis, in which the
+organism destroys &%RedBloodCells.  It is carried by the &%Sandfly and occurs
+only in the Andes.")
+(termFormat EnglishWrittenLanguage BartonellaBacilliformis "Bartonella bacilliformis")
+
+(subclass BartonellaHenselae Bartonella)
+(documentation BartonellaHenselae EnglishWrittenLanguage "The &%Bartonella that
+causes &%CatScratchDisease.  It lives in the &%Blood of cats without harming
+them, is spread between them by the &%Flea, and reaches people through a scratch
+or bite.")
+(termFormat EnglishWrittenLanguage BartonellaHenselae "Bartonella henselae")
+
+(subclass BartonellaQuintana Bartonella)
+(documentation BartonellaQuintana EnglishWrittenLanguage "The &%Bartonella that
+causes &%TrenchFever.  It is carried by the &%BodyLouse, which is why the disease
+appeared among soldiers in the trenches and appears now among people living
+without shelter.")
+(termFormat EnglishWrittenLanguage BartonellaQuintana "Bartonella quintana")
+
+(subclass ErysipelothrixRhusiopathiae Bacterium)
+(documentation ErysipelothrixRhusiopathiae EnglishWrittenLanguage "The
+&%Bacterium that causes &%Erysipeloid.  It lives on fish, shellfish and swine,
+and enters through the grazes on the hands of the people who handle them.")
+(termFormat EnglishWrittenLanguage ErysipelothrixRhusiopathiae "Erysipelothrix rhusiopathiae")
+
+(subclass Leptospira Bacterium)
+(documentation Leptospira EnglishWrittenLanguage "A genus of corkscrew-shaped
+&%Bacterium that causes &%Leptospirosis.  It is passed in the urine of
+&%Rodents and livestock and survives for weeks in water, entering a person
+through the eyes, the mouth or broken skin.")
+(termFormat EnglishWrittenLanguage Leptospira "leptospira")
+
+(subclass StreptobacillusMoniliformis Bacterium)
+(documentation StreptobacillusMoniliformis EnglishWrittenLanguage "The
+&%Bacterium that causes most cases of &%RatBiteFever.  It lives in the nose and
+throat of &%Rats without harming them.")
+(termFormat EnglishWrittenLanguage StreptobacillusMoniliformis "Streptobacillus moniliformis")
+
+(subclass Treponema Bacterium)
+(documentation Treponema EnglishWrittenLanguage "A genus of spiral &%Bacterium
+that cannot be grown in culture and that moves by twisting through tissue.  Its
+species cause &%Syphilis, &%Yaws, &%Pinta and &%Bejel, which pass through the
+same sequence of stages, are indistinguishable by blood test, and differ chiefly
+in whether they are acquired sexually and in which tissues they end in.")
+(termFormat EnglishWrittenLanguage Treponema "treponema")
+
+(subclass TreponemaPallidum Treponema)
+(documentation TreponemaPallidum EnglishWrittenLanguage "The &%Treponema that
+causes &%Syphilis.  It crosses intact mucous membrane and the &%Placenta, which
+is why the disease is both &%SexuallyTransmittedDisease and
+&%CongenitalInfection.")
+(termFormat EnglishWrittenLanguage TreponemaPallidum "Treponema pallidum")
+
+(subclass TreponemaPertenue Treponema)
+(documentation TreponemaPertenue EnglishWrittenLanguage "The &%Treponema that
+causes &%Yaws.  It is spread by touch between children rather than sexually, and
+it does not cross the &%Placenta.")
+(termFormat EnglishWrittenLanguage TreponemaPertenue "Treponema pertenue")
+
+(subclass TreponemaEndemicum Treponema)
+(documentation TreponemaEndemicum EnglishWrittenLanguage "The &%Treponema that
+causes &%Bejel, which begins as a patch inside the &%Mouth and is spread by
+shared drinking vessels in dry regions.")
+(termFormat EnglishWrittenLanguage TreponemaEndemicum "Treponema endemicum")
+
+(subclass TreponemaCarateum Treponema)
+(documentation TreponemaCarateum EnglishWrittenLanguage "The &%Treponema that
+causes &%Pinta.  Alone among the treponemes it stays in the &%Skin and damages
+no other tissue.")
+(termFormat EnglishWrittenLanguage TreponemaCarateum "Treponema carateum")
+
+(subclass Chlamydia Bacterium)
+(documentation Chlamydia EnglishWrittenLanguage "A genus of &%Bacterium that can
+multiply only inside another cell, having lost the machinery to make its own
+energy.  &%ChlamydiaTrachomatis causes &%ChlamydialInfection, &%Trachoma and
+&%LymphogranulomaVenereum, and &%ChlamydiaPsittaci causes &%Psittacosis.")
+(termFormat EnglishWrittenLanguage Chlamydia "chlamydia")
+(subclass ChlamydiaPsittaci Chlamydia)
+
+(subclass ChlamydiaTrachomatis Chlamydia)
+(documentation ChlamydiaTrachomatis EnglishWrittenLanguage "The &%Chlamydia whose
+serovars cause three different diseases: A to C cause &%Trachoma of the
+&%Conjunctiva, D to K cause genital &%ChlamydialInfection, and L1 to L3 invade
+the &%LymphaticVessels and cause &%LymphogranulomaVenereum.")
+(termFormat EnglishWrittenLanguage ChlamydiaTrachomatis "Chlamydia trachomatis")
+
+(subclass HaemophilusDucreyi Bacterium)
+(documentation HaemophilusDucreyi EnglishWrittenLanguage "The &%Bacterium that
+causes &%Chancroid, a painful genital &%Ulcer, as against the painless one of
+&%Syphilis.")
+(termFormat EnglishWrittenLanguage HaemophilusDucreyi "Haemophilus ducreyi")
+
+(subclass KlebsiellaGranulomatis Bacterium)
+(documentation KlebsiellaGranulomatis EnglishWrittenLanguage "The &%Bacterium
+that causes &%GranulomaInguinale.  It multiplies inside the large
+&%WhiteBloodCells of the lesion, where it is seen as the Donovan bodies that
+confirm the diagnosis.")
+(termFormat EnglishWrittenLanguage KlebsiellaGranulomatis "Klebsiella granulomatis")
+
+(subclass BorreliaRecurrentis Borrelia)
+(documentation BorreliaRecurrentis EnglishWrittenLanguage "The &%Borrelia that
+causes louse-borne &%RelapsingFever.  The fever returns because the organism
+changes its surface coat each time the immune system catches up with it.")
+(termFormat EnglishWrittenLanguage BorreliaRecurrentis "Borrelia recurrentis")
+
+(subclass BorreliaBurgdorferi Borrelia)
+(documentation BorreliaBurgdorferi EnglishWrittenLanguage "The &%Borrelia that
+causes &%LymeDisease.  It is carried by &%Ticks of the genus Ixodes, and makes no
+&%Toxin: the damage to the joints, the &%Heart and the &%Nerves is done by the
+host's own response to it.")
+(termFormat EnglishWrittenLanguage BorreliaBurgdorferi "Borrelia burgdorferi")
+
+(subclass RickettsiaTyphi RickettsialAgent)
+(documentation RickettsiaTyphi EnglishWrittenLanguage "The &%RickettsialAgent that
+causes &%MurineTyphus.  It is carried by the &%Flea of the &%Rat, and reaches
+people when flea droppings are scratched into the bite.")
+(termFormat EnglishWrittenLanguage RickettsiaTyphi "Rickettsia typhi")
+
+(subclass OrientiaTsutsugamushi Bacterium)
+(documentation OrientiaTsutsugamushi EnglishWrittenLanguage "The &%Bacterium that
+causes &%ScrubTyphus.  It is carried by the larval &%Mite, and leaves a black
+scab at the place it was bitten in.")
+(termFormat EnglishWrittenLanguage OrientiaTsutsugamushi "Orientia tsutsugamushi")
+
+(subclass Ehrlichia Bacterium)
+(documentation Ehrlichia EnglishWrittenLanguage "A genus of &%Bacterium carried
+by &%Ticks that multiplies inside &%WhiteBloodCells and kills them, causing
+&%Ehrlichiosis.")
+(termFormat EnglishWrittenLanguage Ehrlichia "ehrlichia")
+
+(subclass EntamoebaHistolytica Protozoa)
+(documentation EntamoebaHistolytica EnglishWrittenLanguage "The &%Protozoa that
+causes &%Amebiasis.  It is swallowed as a cyst that survives in water, and in
+the &%Colon it eats the lining cell by cell, which is how it reaches the
+&%Liver.")
+(termFormat EnglishWrittenLanguage EntamoebaHistolytica "Entamoeba histolytica")
+
+(subclass TrichomonasVaginalis Protozoa)
+(documentation TrichomonasVaginalis EnglishWrittenLanguage "The &%Protozoa that
+causes &%Trichomoniasis.  It has no cyst stage and dies quickly outside the body,
+so it passes only by direct contact.")
+(termFormat EnglishWrittenLanguage TrichomonasVaginalis "Trichomonas vaginalis")
+
+(subclass Enterovirus Virus)
+(documentation Enterovirus EnglishWrittenLanguage "A genus of &%Virus that
+multiplies in the gut and spreads by the &%FecalOralTransmission route, although
+the disease it causes is usually elsewhere.  &%Poliovirus belongs to it, and
+other members are the commonest cause of &%ViralMeningitis.")
+(termFormat EnglishWrittenLanguage Enterovirus "enterovirus")
+
+(subclass Poliovirus Enterovirus)
+(documentation Poliovirus EnglishWrittenLanguage "The &%Enterovirus that causes
+&%Poliomyelitis.  It reaches the &%SpinalCord in about one infection in a
+hundred and destroys the &%MotorNeurons there; in the rest it causes nothing
+worse than a sore throat, so most of those who spread it are not ill.")
+(termFormat EnglishWrittenLanguage Poliovirus "poliovirus")
+
+(subclass Norovirus Virus)
+(documentation Norovirus EnglishWrittenLanguage "The &%Virus that causes
+&%NorovirusGastroenteritis.  Fewer than twenty particles are enough to infect a
+person and it survives on surfaces and in shellfish, which is why it closes
+ships and wards.")
+(termFormat EnglishWrittenLanguage Norovirus "norovirus")
+
+(subclass RabiesVirus Virus)
+(documentation RabiesVirus EnglishWrittenLanguage "The &%Virus that causes
+&%Rabies.  It travels from the bite along the &%Nerves to the &%Brain rather
+than through the &%Blood, which is both why it takes weeks or months to arrive
+and why a vaccine given after the bite can still forestall it.")
+(termFormat EnglishWrittenLanguage RabiesVirus "rabies virus")
+
+(subclass HerpesSimplexVirus Virus)
+(documentation HerpesSimplexVirus EnglishWrittenLanguage "The &%Virus that causes
+&%GenitalHerpes.  After the first illness it stays for life in the &%NerveCells of
+the nerve root that serves the skin it entered, and returns from there, which is
+why the infection cannot be cured and why it is passed on between
+outbreaks.")
+(termFormat EnglishWrittenLanguage HerpesSimplexVirus "herpes simplex virus")
+
+(subclass MeaslesVirus Virus)
+(documentation MeaslesVirus EnglishWrittenLanguage "The &%Virus of measles.  A
+mutated form of it can persist in the &%Brain and cause
+&%SubacuteSclerosingPanencephalitis years later.")
+(termFormat EnglishWrittenLanguage MeaslesVirus "measles virus")
+
+(subclass ChikungunyaVirus Virus)
+(documentation ChikungunyaVirus EnglishWrittenLanguage "The &%Virus that causes
+&%Chikungunya.  It is carried by &%Mosquitos of the genus Aedes, the same ones
+that carry &%DengueFeverVirus and &%ZikaVirus.")
+(termFormat EnglishWrittenLanguage ChikungunyaVirus "chikungunya virus")
+
+(subclass ZikaVirus Virus)
+(documentation ZikaVirus EnglishWrittenLanguage "The &%Virus that causes
+&%ZikaFever.  It infects the cells from which the fetal &%Brain is built, which
+is why an infection that is mild in the mother can leave the child with a small
+head; it is the only virus of its family borne by &%Mosquitos that also passes
+sexually.")
+(termFormat EnglishWrittenLanguage ZikaVirus "zika virus")
+
+(subclass RiftValleyFeverVirus Virus)
+(documentation RiftValleyFeverVirus EnglishWrittenLanguage "The &%Virus that
+causes &%RiftValleyFever.  It is carried by &%Mosquitos and multiplies in cattle,
+sheep and goats, so that outbreaks in people follow outbreaks of abortion in
+livestock after heavy rain.")
+(termFormat EnglishWrittenLanguage RiftValleyFeverVirus "Rift Valley fever virus")
+
+(subclass Prion Pathogen)
+(subclass Prion Protein)
+(documentation Prion EnglishWrittenLanguage "A misfolded form of a protein the
+body makes itself, which forces the normal form to misfold as it touches it, so
+that it spreads through tissue without carrying any genetic material of its own.
+It is the agent of &%CreutzfeldtJakobDisease.  It is not an &%Organism, which is
+why a &%PrionDisease is not an &%InfectiousDisease in SUMO's sense.")
+(termFormat EnglishWrittenLanguage Prion "prion")
+
+(subclass Pathogen BiologicallyActiveSubstance)
+(documentation Pathogen EnglishWrittenLanguage "Anything whose presence in an
+&%Organism causes a &%DiseaseOrSyndrome.  Most pathogens are &%Microorganisms,
+but a &%Prion is not an organism at all, and a &%Toxin does harm without
+multiplying.")
+(termFormat EnglishWrittenLanguage Pathogen "pathogen")
+
+;; ===========================================================================
+;; 8.  Vectors and reservoirs
+;; ===========================================================================
+
+(subclass Flea Insect)
+(documentation Flea EnglishWrittenLanguage "A wingless jumping &%Insect that
+feeds on blood.  It is the &%diseaseVector of &%Plague and of &%MurineTyphus,
+and it spreads &%BartonellaHenselae between cats, although a person who catches
+&%CatScratchDisease catches it from the cat and not from the flea.")
+(termFormat EnglishWrittenLanguage Flea "flea")
+
+(subclass Sandfly FlyInsect)
+(documentation Sandfly EnglishWrittenLanguage "A small biting &%FlyInsect of warm
+regions.  It is the &%diseaseVector of &%Bartonellosis in the Andes.")
+(termFormat EnglishWrittenLanguage Sandfly "sandfly")
+
+(subclass Mite Arachnid)
+(documentation Mite EnglishWrittenLanguage "A very small &%Arachnid.  The larva
+of the trombiculid mite, called a chigger, is the &%diseaseVector of
+&%ScrubTyphus.")
+(termFormat EnglishWrittenLanguage Mite "mite")
+
+(subclass BodyLouse Louse)
+(documentation BodyLouse EnglishWrittenLanguage "The &%Louse that lives in
+clothing and feeds on the body.  It is the &%diseaseVector of &%LouseBorneTyphus,
+of louse-borne &%RelapsingFever and of &%TrenchFever, and all three appear
+together where people are crowded and cannot wash or change their clothes.")
+(termFormat EnglishWrittenLanguage BodyLouse "body louse")
+
+;; ===========================================================================
+;; 9.  Toxins
+;; ===========================================================================
+
+(subclass CholeraToxin Toxin)
+(documentation CholeraToxin EnglishWrittenLanguage "The &%Toxin secreted by
+&%VibrioCholera.  It locks the cells lining the &%SmallIntestine into pumping
+salt and water into the gut, producing the &%SecretoryDiarrhea of &%Cholera
+without damaging the lining at all.")
+(termFormat EnglishWrittenLanguage CholeraToxin "cholera toxin")
+(secretesToxin VibrioCholera CholeraToxin)
+
+(subclass Tetanospasmin Toxin)
+(documentation Tetanospasmin EnglishWrittenLanguage "The &%Toxin secreted by
+&%ClostridiumTetani.  It travels up the &%Nerves to the &%SpinalCord and blocks
+the signals that would relax a &%Muscle, so that every muscle contracts at once:
+the &%SpasticParalysis of &%Tetanus.")
+(termFormat EnglishWrittenLanguage Tetanospasmin "tetanospasmin")
+(termFormat EnglishWrittenLanguage Tetanospasmin "tetanus toxin")
+(secretesToxin ClostridiumTetani Tetanospasmin)
+
+(subclass DiphtheriaToxin Toxin)
+(documentation DiphtheriaToxin EnglishWrittenLanguage "The &%Toxin secreted by
+&%CorynebacteriumDiphtheriae.  It stops the cells it enters from making protein,
+killing the lining of the &%Throat into the grey membrane that gives
+&%Diphtheria its name, and damaging the &%Heart and the &%Nerves after it
+spreads in the &%Blood.  The gene for it is carried by a &%Virus of the
+bacterium, so strains that lack that virus cause no disease.")
+(termFormat EnglishWrittenLanguage DiphtheriaToxin "diphtheria toxin")
+(secretesToxin CorynebacteriumDiphtheriae DiphtheriaToxin)
+
+(subclass PertussisToxin Toxin)
+(documentation PertussisToxin EnglishWrittenLanguage "The &%Toxin secreted by
+&%BordetellaPertussis.  With the tracheal cytotoxin that kills the hair cells
+clearing the airway, it produces the cough of &%Pertussis, which outlasts the
+organism by weeks.")
+(termFormat EnglishWrittenLanguage PertussisToxin "pertussis toxin")
+(secretesToxin BordetellaPertussis PertussisToxin)
+
+(subclass StreptococcalPyrogenicExotoxin Toxin)
+(documentation StreptococcalPyrogenicExotoxin EnglishWrittenLanguage "The &%Toxin
+secreted by some strains of &%StreptococcusA.  It provokes the whole immune
+system at once, producing the fever and the sandpaper rash of &%ScarletFever,
+which is why that disease and &%StrepThroat differ in the strain rather than in
+the organism.")
+(termFormat EnglishWrittenLanguage StreptococcalPyrogenicExotoxin "streptococcal pyrogenic exotoxin")
+(secretesToxin StreptococcusA StreptococcalPyrogenicExotoxin)
+
+(subclass StaphylococcalEnterotoxin Toxin)
+(documentation StaphylococcalEnterotoxin EnglishWrittenLanguage "The &%Toxin
+secreted by &%StaphylococcusAureus into food left unrefrigerated.  It survives
+cooking, so reheating the food does not make it safe, and because it is already
+present when the food is eaten, vomiting begins within hours and no infection
+takes place.")
+(termFormat EnglishWrittenLanguage StaphylococcalEnterotoxin "staphylococcal enterotoxin")
+(secretesToxin StaphylococcusAureus StaphylococcalEnterotoxin)
+
+(subclass AnthraxToxin Toxin)
+(documentation AnthraxToxin EnglishWrittenLanguage "The &%Toxin secreted by
+&%BacillusAnthracis, in two forms that share one part: the lethal toxin, which
+kills the &%WhiteBloodCells that would clear the organism, and the edema toxin,
+which makes the tissue around it swell.")
+(termFormat EnglishWrittenLanguage AnthraxToxin "anthrax toxin")
+(secretesToxin BacillusAnthracis AnthraxToxin)
+
+;; ===========================================================================
+;; 10.  ICD-10 chapter I, A00-A99: intestinal, mycobacterial, zoonotic,
+;;      sexually transmitted, spirochetal, rickettsial and viral infections
+;;
+;;      Conditions appear in ICD order.  Where SUMO already has the term, only
+;;      the code and the facts that were missing are added here; the term is
+;;      not redefined.  Residual categories ("other ... not elsewhere
+;;      classified") and placeholders ("unspecified") get no term, and the
+;;      comment for each says which SUMO class covers it instead.
+;; ===========================================================================
+
+;; --- A00  Cholera ---------------------------------------------------------
+;; Reuses &%Cholera from WMD.kif.
+
+(codeMapping ICD10CM "A00" Cholera)
+(diseasePathogen Cholera VibrioCholera)
+(diseaseSite Cholera SmallIntestine)
+(diseaseProcess Cholera SecretoryDiarrhea)
+(diseaseProcess Cholera Dehydration)
+(diseaseToxin Cholera CholeraToxin)
+(diseaseTransmission Cholera FecalOralTransmission)
+(diseaseTransmission Cholera IngestionTransmission)
+(diseaseSymptom Cholera Diarrhea)
+(diseaseIncubation Cholera
+  (MeasureFn 2 HourDuration)
+  (MeasureFn 5 DayDuration))
+
+(=>
+  (attribute ?O Cholera)
+  (exists (?ING ?V)
+    (and
+      (instance ?ING Ingesting)
+      (agent ?ING ?O)
+      (patient ?ING ?V)
+      (instance ?V VibrioCholera))))
+
+;; --- A01  Typhoid and paratyphoid fevers ----------------------------------
+
+(instance EntericFever BacterialDisease)
+(instance EntericFever LifeThreateningDisease)
+(documentation EntericFever EnglishWrittenLanguage "A &%BacterialDisease in which
+a &%Salmonella swallowed with food or water does not stay in the gut but passes
+through its wall into the &%Blood and infects the &%Liver, the &%Spleen and the
+bone marrow.  The fever rises step by step over a week rather than suddenly, and
+in the third week the ulcerated gut wall may perforate.  &%TyphoidFever and
+&%ParatyphoidFever are its two forms, told apart only by which organism is grown
+from the blood.")
+(termFormat EnglishWrittenLanguage EntericFever "enteric fever")
+(codeMapping ICD10CM "A01" EntericFever)
+(diseaseSite EntericFever SmallIntestine)
+(diseaseSite EntericFever Spleen)
+(diseaseTransmission EntericFever FecalOralTransmission)
+(diseaseTransmission EntericFever IngestionTransmission)
+(diseaseSymptom EntericFever Fever)
+(diseaseIncubation EntericFever
+  (MeasureFn 6 DayDuration)
+  (MeasureFn 30 DayDuration))
+
+(=>
+  (and
+    (instance ?D EntericFever)
+    (diseasePathogen ?D ?P))
+  (subclass ?P Salmonella))
+
+(=>
+  (and
+    (instance ?D EntericFever)
+    (attribute ?O ?D))
+  (exists (?P ?B ?PATH)
+    (and
+      (instance ?B Blood)
+      (part ?B ?O)
+      (diseasePathogen ?D ?PATH)
+      (instance ?P ?PATH)
+      (located ?P ?B))))
+
+(subAttribute TyphoidFever EntericFever)
+(codeMapping ICD10CM "A010" TyphoidFever)
+(diseasePathogen TyphoidFever SalmonellaTyphi)
+(diseaseSite TyphoidFever SmallIntestine)
+(diseaseTransmission TyphoidFever FecalOralTransmission)
+(diseaseTransmission TyphoidFever IngestionTransmission)
+(diseaseProcess TyphoidFever Ulceration)
+
+(instance ParatyphoidFever BacterialDisease)
+(subAttribute ParatyphoidFever EntericFever)
+(documentation ParatyphoidFever EnglishWrittenLanguage "The &%EntericFever caused
+by &%SalmonellaParatyphi rather than by &%SalmonellaTyphi.  It runs the same
+course as &%TyphoidFever but more mildly, and it cannot be told from it at the
+bedside.")
+(termFormat EnglishWrittenLanguage ParatyphoidFever "paratyphoid fever")
+(codeMapping ICD10CM "A011" ParatyphoidFever)
+(diseasePathogen ParatyphoidFever SalmonellaParatyphi)
+(diseaseTransmission ParatyphoidFever FecalOralTransmission)
+(diseaseTransmission ParatyphoidFever IngestionTransmission)
+
+(contraryAttribute TyphoidFever ParatyphoidFever)
+
+;; --- A02  Other salmonella infections --------------------------------------
+
+(instance Salmonellosis BacterialDisease)
+(documentation Salmonellosis EnglishWrittenLanguage "The &%BacterialDisease
+caused by a &%Salmonella that stays in the gut, inflaming the &%SmallIntestine
+and causing diarrhea, fever and cramps that pass in a week without treatment.
+It is distinguished from &%EntericFever, caused by other species of the same
+genus, by the organism's not crossing into the &%Blood.  People acquire it by
+eating poultry, eggs or milk that carried it.")
+(termFormat EnglishWrittenLanguage Salmonellosis "salmonellosis")
+(codeMapping ICD10CM "A02" Salmonellosis)
+(diseasePathogen Salmonellosis SalmonellaEnteritidis)
+(diseaseSite Salmonellosis SmallIntestine)
+(diseaseProcess Salmonellosis Enteritis)
+(diseaseTransmission Salmonellosis FoodborneTransmission)
+(diseaseTransmission Salmonellosis IngestionTransmission)
+(diseaseSymptom Salmonellosis Diarrhea)
+(diseaseSymptom Salmonellosis Fever)
+(diseaseIncubation Salmonellosis
+  (MeasureFn 12 HourDuration)
+  (MeasureFn 72 HourDuration))
+
+(contraryAttribute Salmonellosis EntericFever)
+
+(=>
+  (and
+    (attribute ?O Salmonellosis)
+    (instance ?B Blood)
+    (part ?B ?O))
+  (not
+    (exists (?S)
+      (and
+        (instance ?S Salmonella)
+        (located ?S ?B)))))
+
+;; --- A03  Shigellosis ------------------------------------------------------
+
+(instance Shigellosis BacterialDisease)
+(documentation Shigellosis EnglishWrittenLanguage "The &%BacterialDisease in
+which a &%Shigella invades and destroys the lining of the &%Colon, so that the
+diarrhea it causes contains blood: &%Dysentery.  Ten organisms are enough to
+infect a person, so it passes from hand to mouth as readily as through water.")
+(termFormat EnglishWrittenLanguage Shigellosis "shigellosis")
+(termFormat EnglishWrittenLanguage Shigellosis "bacillary dysentery")
+(codeMapping ICD10CM "A03" Shigellosis)
+(diseasePathogen Shigellosis Shigella)
+(diseaseSite Shigellosis Colon)
+(diseaseProcess Shigellosis Colitis)
+(diseaseProcess Shigellosis Dysentery)
+(diseaseProcess Shigellosis Ulceration)
+(diseaseToxin Shigellosis ShigaToxin)
+(diseaseTransmission Shigellosis FecalOralTransmission)
+(diseaseTransmission Shigellosis IngestionTransmission)
+(diseaseSymptom Shigellosis Fever)
+(diseaseIncubation Shigellosis
+  (MeasureFn 12 HourDuration)
+  (MeasureFn 96 HourDuration))
+
+;; --- A04  Other bacterial intestinal infections ---------------------------
+;; A residual category.  Its two commonest members are given terms because
+;; they are common conditions in their own right; the rest fall under
+;; &%BacterialDisease with (diseaseSite ... Intestine).
+
+(instance CampylobacterEnteritis BacterialDisease)
+(documentation CampylobacterEnteritis EnglishWrittenLanguage "The
+&%BacterialDisease caused by &%CampylobacterJejuni, which invades the lining of
+the lower &%SmallIntestine and the &%Colon.  It is the commonest bacterial cause
+of diarrhea where food is refrigerated, because the organism lives harmlessly in
+poultry and survives on raw meat.  The diarrhea follows a day or more of fever
+and aching, which distinguishes it from the toxin-mediated food poisonings that
+begin within hours.")
+(termFormat EnglishWrittenLanguage CampylobacterEnteritis "campylobacter enteritis")
+(codeMapping ICD10CM "A045" CampylobacterEnteritis)
+(diseasePathogen CampylobacterEnteritis CampylobacterJejuni)
+(diseaseSite CampylobacterEnteritis SmallIntestine)
+(diseaseSite CampylobacterEnteritis Colon)
+(diseaseProcess CampylobacterEnteritis Enteritis)
+(diseaseTransmission CampylobacterEnteritis FoodborneTransmission)
+(diseaseTransmission CampylobacterEnteritis IngestionTransmission)
+(diseaseSymptom CampylobacterEnteritis Diarrhea)
+(diseaseSymptom CampylobacterEnteritis Fever)
+
+(instance ClostridioidesDifficileInfection BacterialDisease)
+(documentation ClostridioidesDifficileInfection EnglishWrittenLanguage "The
+&%BacterialDisease in which &%ClostridioidesDifficile takes over a &%Colon whose
+usual organisms an &%Antibiotic has killed, and inflames it with two &%Toxins
+until a membrane of dead cells forms over the lining.  It is the one common gut
+infection that antibiotic treatment causes rather than cures, and it spreads in
+hospitals because its spores resist most disinfectants.")
+(termFormat EnglishWrittenLanguage ClostridioidesDifficileInfection "clostridioides difficile infection")
+(codeMapping ICD10CM "A047" ClostridioidesDifficileInfection)
+(diseasePathogen ClostridioidesDifficileInfection ClostridioidesDifficile)
+(diseaseSite ClostridioidesDifficileInfection Colon)
+(diseaseProcess ClostridioidesDifficileInfection Colitis)
+(diseaseProcess ClostridioidesDifficileInfection Necrosis)
+(diseaseTransmission ClostridioidesDifficileInfection FecalOralTransmission)
+(diseaseTransmission ClostridioidesDifficileInfection IngestionTransmission)
+(diseaseSymptom ClostridioidesDifficileInfection Diarrhea)
+(diseaseSymptom ClostridioidesDifficileInfection Fever)
+
+(=>
+  (instance ?O Organism)
+  (increasesLikelihood
+    (exists (?I ?A)
+      (and
+        (instance ?I Ingesting)
+        (agent ?I ?O)
+        (patient ?I ?A)
+        (instance ?A Antibiotic)))
+    (attribute ?O ClostridioidesDifficileInfection)))
+
+;; --- A05  Other bacterial foodborne intoxications --------------------------
+;; A residual category whose members are not infections at all: the &%Toxin is
+;; made in the food and swallowed ready-formed, so the organism need never grow
+;; in the host.  They are &%ToxinMediatedDiseases.  &%Botulism (A05.1) is
+;; defined in WMD.kif.
+
+(instance StaphylococcalFoodPoisoning ToxinMediatedDisease)
+(documentation StaphylococcalFoodPoisoning EnglishWrittenLanguage "The
+&%ToxinMediatedDisease caused by swallowing &%StaphylococcalEnterotoxin that
+&%StaphylococcusAureus has already made in food left unrefrigerated.  Vomiting
+begins within hours rather than days, there is no fever, and reheating the food
+does not help, because the toxin survives cooking and no infection need take
+place.")
+(termFormat EnglishWrittenLanguage StaphylococcalFoodPoisoning "staphylococcal food poisoning")
+(codeMapping ICD10CM "A050" StaphylococcalFoodPoisoning)
+(diseaseToxin StaphylococcalFoodPoisoning StaphylococcalEnterotoxin)
+(diseaseSite StaphylococcalFoodPoisoning SmallIntestine)
+(diseaseTransmission StaphylococcalFoodPoisoning FoodborneTransmission)
+(diseaseTransmission StaphylococcalFoodPoisoning IngestionTransmission)
+(diseaseIncubation StaphylococcalFoodPoisoning
+  (MeasureFn 1 HourDuration)
+  (MeasureFn 6 HourDuration))
+
+(codeMapping ICD10CM "A051" Botulism)
+(diseaseToxin Botulism BotulinumToxin)
+(diseaseSite Botulism MotorNeuron)
+(diseaseTransmission Botulism FoodborneTransmission)
+(diseaseTransmission Botulism IngestionTransmission)
+(diseaseSymptom Botulism FlaccidParalysis)
+
+;; --- A06  Amebiasis --------------------------------------------------------
+;; ICD-10 gives separate codes to amebic abscess of the liver (A06.4) and of
+;; the lung (A06.5).  These are one disease at two sites, so they are one term
+;; here, differing only in &%diseaseSite.
+
+(instance Amebiasis ProtozoalDisease)
+(documentation Amebiasis EnglishWrittenLanguage "The &%ProtozoalDisease caused by
+&%EntamoebaHistolytica, swallowed as a cyst in water and emerging in the &%Colon,
+where it eats the lining into flask-shaped &%Ulcers and causes &%Dysentery.  From
+there it can reach the &%Liver through the blood that drains the gut and form an
+&%Abscess, and from the liver the &%Lung.  Nine infections in ten cause no
+illness at all.")
+(termFormat EnglishWrittenLanguage Amebiasis "amebiasis")
+(termFormat EnglishWrittenLanguage Amebiasis "amoebiasis")
+(termFormat EnglishWrittenLanguage Amebiasis "amebic dysentery")
+(codeMapping ICD10CM "A06" Amebiasis)
+(codeMapping ICD10CM "A064" Amebiasis)
+(codeMapping ICD10CM "A065" Amebiasis)
+(diseasePathogen Amebiasis EntamoebaHistolytica)
+(diseaseSite Amebiasis Colon)
+(diseaseSite Amebiasis Liver)
+(diseaseSite Amebiasis Lung)
+(diseaseProcess Amebiasis Colitis)
+(diseaseProcess Amebiasis Dysentery)
+(diseaseProcess Amebiasis Ulceration)
+(diseaseProcess Amebiasis AbscessFormation)
+(diseaseTransmission Amebiasis FecalOralTransmission)
+(diseaseTransmission Amebiasis IngestionTransmission)
+(diseaseIncubation Amebiasis
+  (MeasureFn 2 WeekDuration)
+  (MeasureFn 4 WeekDuration))
+
+;; --- A07  Other protozoal intestinal diseases ------------------------------
+;; A residual category (giardiasis, cryptosporidiosis, balantidiasis).  Its
+;; members are &%ProtozoalDiseases with (diseaseSite ... Intestine).
+
+;; --- A08  Viral and other specified intestinal infections ------------------
+
+(instance ViralGastroenteritis ViralDisease)
+(documentation ViralGastroenteritis EnglishWrittenLanguage "The &%ViralDisease in
+which a &%Virus damages the cells lining the &%SmallIntestine so that they can
+no longer absorb what passes them, and water follows the unabsorbed food out.
+Unlike the bacterial causes of diarrhea it needs no antibiotic and leaves the gut
+wall to regrow in days.  &%RotavirusGastroenteritis and
+&%NorovirusGastroenteritis are its two common forms.")
+(termFormat EnglishWrittenLanguage ViralGastroenteritis "viral gastroenteritis")
+(codeMapping ICD10CM "A08" ViralGastroenteritis)
+(diseaseSite ViralGastroenteritis SmallIntestine)
+(diseaseTransmission ViralGastroenteritis FecalOralTransmission)
+(diseaseTransmission ViralGastroenteritis IngestionTransmission)
+(diseaseSymptom ViralGastroenteritis Diarrhea)
+
+(=>
+  (and
+    (instance ?D ViralGastroenteritis)
+    (diseasePathogen ?D ?P))
+  (subclass ?P Virus))
+
+(subAttribute RotavirusGastroenteritis ViralGastroenteritis)
+(codeMapping ICD10CM "A080" RotavirusGastroenteritis)
+(diseasePathogen RotavirusGastroenteritis Rotavirus)
+(diseaseSite RotavirusGastroenteritis SmallIntestine)
+(diseaseTransmission RotavirusGastroenteritis FecalOralTransmission)
+(diseaseTransmission RotavirusGastroenteritis IngestionTransmission)
+(diseaseSymptom RotavirusGastroenteritis Diarrhea)
+
+(instance NorovirusGastroenteritis ViralDisease)
+(subAttribute NorovirusGastroenteritis ViralGastroenteritis)
+(documentation NorovirusGastroenteritis EnglishWrittenLanguage "The
+&%ViralGastroenteritis caused by &%Norovirus, in which forceful vomiting is more
+prominent than the diarrhea.  Fewer than twenty particles are enough to infect a
+person and the virus survives on surfaces, so it spreads from person to person
+through a ship or a ward faster than through any food.")
+(termFormat EnglishWrittenLanguage NorovirusGastroenteritis "norovirus gastroenteritis")
+(termFormat EnglishWrittenLanguage NorovirusGastroenteritis "winter vomiting disease")
+(codeMapping ICD10CM "A0811" NorovirusGastroenteritis)
+(diseasePathogen NorovirusGastroenteritis Norovirus)
+(diseaseSite NorovirusGastroenteritis SmallIntestine)
+(diseaseTransmission NorovirusGastroenteritis FecalOralTransmission)
+(diseaseTransmission NorovirusGastroenteritis IngestionTransmission)
+(diseaseSymptom NorovirusGastroenteritis Diarrhea)
+(diseaseIncubation NorovirusGastroenteritis
+  (MeasureFn 12 HourDuration)
+  (MeasureFn 48 HourDuration))
+
+;; --- A09  Infectious gastroenteritis and colitis, unspecified --------------
+;; Reuses &%Gastroenteritis from Mid-level-ontology.kif.  The category is the
+;; placeholder used when the organism was never identified, which is the usual
+;; case.
+
+(codeMapping ICD10CM "A09" Gastroenteritis)
+(diseaseSite Gastroenteritis Stomach)
+(diseaseSite Gastroenteritis SmallIntestine)
+(diseaseProcess Gastroenteritis Enteritis)
+(diseaseProcess Gastroenteritis Dehydration)
+(diseaseTransmission Gastroenteritis FecalOralTransmission)
+(diseaseTransmission Gastroenteritis IngestionTransmission)
+(diseaseSymptom Gastroenteritis Diarrhea)
+(processSymptom Gastroenteritis Vomiting)
+
+;; --- A15-A19  Tuberculosis -------------------------------------------------
+;; Reuses &%Tuberculosis from WMD.kif.  ICD-10 divides tuberculosis into four
+;; categories by the organ it is found in.  These are one disease at different
+;; sites, so they are &%subAttributes of &%Tuberculosis differing in
+;; &%diseaseSite, not diseases of their own.
+
+(instance Tuberculosis MycobacterialDisease)
+(codeMapping ICD10CM "A15" PulmonaryTuberculosis)
+(diseasePathogen Tuberculosis MycobacteriumTuberculosis)
+(diseaseProcess Tuberculosis GranulomaFormation)
+(diseaseProcess Tuberculosis Necrosis)
+(diseaseTransmission Tuberculosis RespiratoryDropletTransmission)
+(diseaseTransmission Tuberculosis InhalationTransmission)
+(diseaseSymptom Tuberculosis Fever)
+
+(=>
+  (attribute ?O Tuberculosis)
+  (exists (?B ?M)
+    (and
+      (instance ?B Breathing)
+      (agent ?B ?O)
+      (patient ?B ?M)
+      (instance ?M MycobacteriumTuberculosis))))
+
+(instance PulmonaryTuberculosis MycobacterialDisease)
+(subAttribute PulmonaryTuberculosis Tuberculosis)
+(documentation PulmonaryTuberculosis EnglishWrittenLanguage "&%Tuberculosis of
+the &%Lung, which is where nine cases in ten are found.  It is the only form
+that spreads the disease, because it is the only one in which the organism is
+coughed out, and the &%Granulomas it leaves break down into cavities from which
+blood is coughed up.")
+(termFormat EnglishWrittenLanguage PulmonaryTuberculosis "pulmonary tuberculosis")
+(diseaseSite PulmonaryTuberculosis Lung)
+(diseaseTransmission PulmonaryTuberculosis RespiratoryDropletTransmission)
+(diseaseTransmission PulmonaryTuberculosis InhalationTransmission)
+
+(instance MiliaryTuberculosis MycobacterialDisease)
+(instance MiliaryTuberculosis LifeThreateningDisease)
+(subAttribute MiliaryTuberculosis Tuberculosis)
+(documentation MiliaryTuberculosis EnglishWrittenLanguage "&%Tuberculosis that
+has spread through the &%Blood to every organ at once, seeding each with
+&%Granulomas a millimetre or two across, named for their likeness to millet
+seed.  It differs from the other forms in kind and not only in site: it is
+nearly always fatal untreated, and in a third of adults it also inflames the
+&%Meninges.")
+(termFormat EnglishWrittenLanguage MiliaryTuberculosis "miliary tuberculosis")
+(termFormat EnglishWrittenLanguage MiliaryTuberculosis "disseminated tuberculosis")
+(codeMapping ICD10CM "A19" MiliaryTuberculosis)
+(diseaseSite MiliaryTuberculosis Lung)
+(diseaseSite MiliaryTuberculosis Liver)
+(diseaseSite MiliaryTuberculosis Spleen)
+(diseaseSite MiliaryTuberculosis Kidney)
+(diseaseSite MiliaryTuberculosis Meninges)
+(diseaseProcess MiliaryTuberculosis GranulomaFormation)
+(diseaseProcess MiliaryTuberculosis Meningitis)
+
+(=>
+  (and
+    (attribute ?O MiliaryTuberculosis)
+    (instance ?B Blood)
+    (part ?B ?O))
+  (exists (?P)
+    (and
+      (instance ?P MycobacteriumTuberculosis)
+      (located ?P ?B))))
+
+;; A17 (tuberculosis of the nervous system) and A18 (tuberculosis of other
+;; organs) are &%Tuberculosis with (diseaseSite ... Meninges), (diseaseSite
+;; ... Bone) and so on.  They are not given terms, for the same reason that
+;; amebic abscess of the liver and of the lung are one term.
+
+;; --- A20  Plague -----------------------------------------------------------
+;; Reuses &%Plague, &%BubonicPlague and &%PneumonicPlague from WMD.kif.
+
+(codeMapping ICD10CM "A20" Plague)
+(diseasePathogen Plague YersiniaPestis)
+(diseaseProcess Plague Necrosis)
+(diseaseVector Plague Flea)
+(instance Plague ZoonoticDisease)
+(instance BubonicPlague BacterialDisease)
+(diseaseSite BubonicPlague LymphNode)
+(diseaseProcess BubonicPlague Lymphadenitis)
+(diseaseVector BubonicPlague Flea)
+(diseasePathogen BubonicPlague YersiniaPestis)
+(instance PneumonicPlague BacterialDisease)
+(instance PneumonicPlague LifeThreateningDisease)
+(diseaseSite PneumonicPlague Lung)
+(diseasePathogen PneumonicPlague YersiniaPestis)
+(diseaseTransmission PneumonicPlague RespiratoryDropletTransmission)
+(diseaseTransmission PneumonicPlague InhalationTransmission)
+(diseaseIncubation Plague
+  (MeasureFn 1 DayDuration)
+  (MeasureFn 7 DayDuration))
+
+;; --- A21  Tularemia --------------------------------------------------------
+;; Reuses &%Tularemia from WMD.kif.
+
+(codeMapping ICD10CM "A21" Tularemia)
+(instance Tularemia ZoonoticDisease)
+(diseasePathogen Tularemia FrancisellaTularensis)
+(diseaseSite Tularemia LymphNode)
+(diseaseSite Tularemia Skin)
+(diseaseProcess Tularemia Lymphadenitis)
+(diseaseProcess Tularemia Ulceration)
+(diseaseProcess Tularemia GranulomaFormation)
+(diseaseVector Tularemia Tick)
+(diseaseTransmission Tularemia DirectContactTransmission)
+(diseaseTransmission Tularemia IngestionTransmission)
+(diseaseTransmission Tularemia InhalationTransmission)
+(diseaseIncubation Tularemia
+  (MeasureFn 1 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+;; --- A22  Anthrax ----------------------------------------------------------
+;; Reuses &%Anthrax and &%InhalationalAnthrax from WMD.kif.
+
+(codeMapping ICD10CM "A22" Anthrax)
+(instance Anthrax ZoonoticDisease)
+(diseasePathogen Anthrax BacillusAnthracis)
+(diseaseToxin Anthrax AnthraxToxin)
+(diseaseSite Anthrax Skin)
+(diseaseProcess Anthrax Ulceration)
+(diseaseProcess Anthrax Necrosis)
+(diseaseTransmission Anthrax DirectContactTransmission)
+(diseaseTransmission Anthrax InhalationTransmission)
+(diseaseTransmission Anthrax IngestionTransmission)
+(diseaseSite InhalationalAnthrax Lung)
+(diseaseSite InhalationalAnthrax LymphNode)
+(diseaseTransmission InhalationalAnthrax InhalationTransmission)
+(diseasePathogen InhalationalAnthrax BacillusAnthracis)
+
+;; --- A23  Brucellosis ------------------------------------------------------
+;; Reuses &%Brucellosis from WMD.kif.
+
+(codeMapping ICD10CM "A23" Brucellosis)
+(instance Brucellosis ZoonoticDisease)
+(diseasePathogen Brucellosis BrucellaBacterium)
+(diseaseSite Brucellosis Liver)
+(diseaseSite Brucellosis Spleen)
+(diseaseSite Brucellosis Bone)
+(diseaseProcess Brucellosis GranulomaFormation)
+(diseaseTransmission Brucellosis IngestionTransmission)
+(diseaseTransmission Brucellosis DirectContactTransmission)
+
+;; --- A24  Glanders and melioidosis -----------------------------------------
+;; Reuses &%Glanders and &%Melioidosis from WMD.kif.
+
+(codeMapping ICD10CM "A240" Glanders)
+(instance Glanders ZoonoticDisease)
+(diseasePathogen Glanders BurkholderiaMallei)
+(diseaseSite Glanders Lung)
+(diseaseSite Glanders Skin)
+(diseaseProcess Glanders Ulceration)
+(diseaseTransmission Glanders DirectContactTransmission)
+(diseaseTransmission Glanders InhalationTransmission)
+
+(codeMapping ICD10CM "A241" Melioidosis)
+(diseasePathogen Melioidosis BurkholderiaPseudomallei)
+(diseaseSite Melioidosis Lung)
+(diseaseSite Melioidosis Liver)
+(diseaseSite Melioidosis Spleen)
+(diseaseProcess Melioidosis AbscessFormation)
+(diseaseTransmission Melioidosis WoundTransmission)
+(diseaseTransmission Melioidosis InhalationTransmission)
+(diseaseIncubation Melioidosis
+  (MeasureFn 1 DayDuration)
+  (MeasureFn 21 DayDuration))
+
+;; --- A25  Rat-bite fevers --------------------------------------------------
+
+(instance RatBiteFever BacterialDisease)
+(instance RatBiteFever ZoonoticDisease)
+(documentation RatBiteFever EnglishWrittenLanguage "The &%BacterialDisease
+acquired from the bite or scratch of a &%Rat, in which fever, rash and pain in
+the large joints follow the wound by days or weeks, often after the wound itself
+has healed.  &%StreptobacillusMoniliformis causes most cases, and the same
+organism swallowed in contaminated milk causes the same illness without any
+bite.")
+(termFormat EnglishWrittenLanguage RatBiteFever "rat-bite fever")
+(codeMapping ICD10CM "A25" RatBiteFever)
+(diseasePathogen RatBiteFever StreptobacillusMoniliformis)
+(diseaseSite RatBiteFever Skin)
+(diseaseSite RatBiteFever BodyJoint)
+(diseaseProcess RatBiteFever Ulceration)
+(diseaseTransmission RatBiteFever AnimalBiteTransmission)
+(diseaseTransmission RatBiteFever WoundTransmission)
+(diseaseTransmission RatBiteFever IngestionTransmission)
+(diseaseSymptom RatBiteFever Fever)
+(diseaseSymptom RatBiteFever JointPain)
+(diseaseIncubation RatBiteFever
+  (MeasureFn 2 DayDuration)
+  (MeasureFn 10 DayDuration))
+
+(=>
+  (and
+    (attribute ?O RatBiteFever)
+    (diseaseTransmission RatBiteFever AnimalBiteTransmission))
+  (exists (?I ?R)
+    (and
+      (instance ?I Injuring)
+      (patient ?I ?O)
+      (instance ?R Rodent)
+      (agent ?I ?R))))
+
+;; --- A26  Erysipeloid ------------------------------------------------------
+
+(instance Erysipeloid BacterialDisease)
+(instance Erysipeloid ZoonoticDisease)
+(documentation Erysipeloid EnglishWrittenLanguage "The &%BacterialDisease in
+which &%ErysipelothrixRhusiopathiae enters a graze on the hand of someone
+handling fish, shellfish or swine and raises a purple, sharply bordered and very
+painful swelling that produces no pus.  It is distinguished from &%Erysipelas,
+which it resembles and is named after, by the organism and by its confinement to
+the hands.")
+(termFormat EnglishWrittenLanguage Erysipeloid "erysipeloid")
+(codeMapping ICD10CM "A26" Erysipeloid)
+(diseasePathogen Erysipeloid ErysipelothrixRhusiopathiae)
+(diseaseSite Erysipeloid Skin)
+(diseaseProcess Erysipeloid Inflammation)
+(diseaseTransmission Erysipeloid WoundTransmission)
+
+;; --- A27  Leptospirosis ----------------------------------------------------
+
+(instance Leptospirosis BacterialDisease)
+(instance Leptospirosis ZoonoticDisease)
+(documentation Leptospirosis EnglishWrittenLanguage "The &%BacterialDisease
+caused by a &%Leptospira passed in the urine of &%Rodents and livestock, which
+survives for weeks in fresh water and enters through the eyes, the mouth or
+broken skin.  Most cases are a fever with severe pain in the calves; in the
+severe form the &%Liver and the &%Kidney both fail and blood leaks into the
+&%Lung.")
+(termFormat EnglishWrittenLanguage Leptospirosis "leptospirosis")
+(termFormat EnglishWrittenLanguage Leptospirosis "Weil's disease")
+(codeMapping ICD10CM "A27" Leptospirosis)
+(diseasePathogen Leptospirosis Leptospira)
+(diseaseSite Leptospirosis Liver)
+(diseaseSite Leptospirosis Kidney)
+(diseaseSite Leptospirosis Lung)
+(diseaseProcess Leptospirosis Vasculitis)
+(diseaseTransmission Leptospirosis DirectContactTransmission)
+(diseaseSymptom Leptospirosis Fever)
+(diseaseIncubation Leptospirosis
+  (MeasureFn 1 WeekDuration)
+  (MeasureFn 4 WeekDuration))
+
+(=>
+  (attribute ?O Leptospirosis)
+  (exists (?R ?L)
+    (and
+      (instance ?R Rodent)
+      (instance ?L Leptospira)
+      (located ?L ?R))))
+
+;; --- A28  Other zoonotic bacterial diseases --------------------------------
+;; A residual category; its members are &%ZoonoticDiseases.  Cat-scratch
+;; disease (A28.1) is given a term because it is the common one.
+
+(instance CatScratchDisease BacterialDisease)
+(instance CatScratchDisease ZoonoticDisease)
+(documentation CatScratchDisease EnglishWrittenLanguage "The &%BacterialDisease
+in which &%BartonellaHenselae, carried in the &%Blood of a cat and spread between
+cats by the &%Flea, enters a person through a scratch or bite and settles in the
+&%LymphNodes that drain the wound, which swell and remain tender for weeks.  The
+cat is not ill and is not a &%diseaseVector: it is a host.")
+(termFormat EnglishWrittenLanguage CatScratchDisease "cat-scratch disease")
+(codeMapping ICD10CM "A281" CatScratchDisease)
+(diseasePathogen CatScratchDisease BartonellaHenselae)
+(diseaseSite CatScratchDisease LymphNode)
+(diseaseProcess CatScratchDisease Lymphadenitis)
+(diseaseProcess CatScratchDisease GranulomaFormation)
+(diseaseTransmission CatScratchDisease AnimalBiteTransmission)
+(diseaseTransmission CatScratchDisease WoundTransmission)
+(diseaseIncubation CatScratchDisease
+  (MeasureFn 3 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+(=>
+  (attribute ?O CatScratchDisease)
+  (exists (?C ?P)
+    (and
+      (instance ?C DomesticCat)
+      (instance ?P BartonellaHenselae)
+      (located ?P ?C))))
+
+;; --- A30  Leprosy ----------------------------------------------------------
+
+(instance Leprosy MycobacterialDisease)
+(documentation Leprosy EnglishWrittenLanguage "The &%MycobacterialDisease caused
+by &%MycobacteriumLeprae, which grows best below body temperature and so settles
+in the &%Nerves of the hands, the feet and the face.  What it destroys is
+sensation: the deformity for which the disease is known follows from injuries
+that were never felt, not from the organism.  It divides about once a fortnight,
+so it takes about five years to appear, and it is among the least contagious of
+infections.")
+(termFormat EnglishWrittenLanguage Leprosy "leprosy")
+(termFormat EnglishWrittenLanguage Leprosy "Hansen's disease")
+(codeMapping ICD10CM "A30" Leprosy)
+(diseasePathogen Leprosy MycobacteriumLeprae)
+(diseaseSite Leprosy Nerve)
+(diseaseSite Leprosy Skin)
+(diseaseProcess Leprosy Necrosis)
+(diseaseProcess Leprosy GranulomaFormation)
+(diseaseTransmission Leprosy DirectContactTransmission)
+(diseaseTransmission Leprosy RespiratoryDropletTransmission)
+(diseaseTransmission Leprosy InhalationTransmission)
+
+;; --- A31  Infection due to other mycobacteria ------------------------------
+
+(instance NontuberculousMycobacterialDisease MycobacterialDisease)
+(documentation NontuberculousMycobacterialDisease EnglishWrittenLanguage "A
+&%MycobacterialDisease caused by a &%Mycobacterium other than
+&%MycobacteriumTuberculosis and &%MycobacteriumLeprae.  These organisms live in
+soil and water rather than in people, so the disease is acquired from the
+environment and is not passed on, and it attacks chiefly those whose &%Lungs are
+already damaged or whose immune defenses are weak.")
+(termFormat EnglishWrittenLanguage NontuberculousMycobacterialDisease "nontuberculous mycobacterial disease")
+(codeMapping ICD10CM "A31" NontuberculousMycobacterialDisease)
+(diseaseSite NontuberculousMycobacterialDisease Lung)
+(diseaseSite NontuberculousMycobacterialDisease LymphNode)
+(diseaseProcess NontuberculousMycobacterialDisease GranulomaFormation)
+
+(=>
+  (and
+    (instance ?D NontuberculousMycobacterialDisease)
+    (diseasePathogen ?D ?P))
+  (and
+    (subclass ?P Mycobacterium)
+    (not
+      (equal ?P MycobacteriumTuberculosis))
+    (not
+      (equal ?P MycobacteriumLeprae))))
+
+;; --- A32  Listeriosis ------------------------------------------------------
+
+(instance Listeriosis BacterialDisease)
+(instance Listeriosis LifeThreateningDisease)
+(documentation Listeriosis EnglishWrittenLanguage "The &%BacterialDisease caused
+by &%ListeriaMonocytogenes swallowed in soft cheese, unpasteurized milk or cold
+cooked meat.  Alone among food-borne organisms it multiplies at refrigerator
+temperature, so chilling the food does not protect against it, and it crosses
+both the gut wall and the &%Placenta, so that an illness mild enough in the
+mother to pass for influenza can kill the fetus.  In others it reaches the
+&%Meninges.")
+(termFormat EnglishWrittenLanguage Listeriosis "listeriosis")
+(codeMapping ICD10CM "A32" Listeriosis)
+(diseasePathogen Listeriosis ListeriaMonocytogenes)
+(diseaseSite Listeriosis SmallIntestine)
+(diseaseSite Listeriosis Meninges)
+(diseaseSite Listeriosis Placenta)
+(diseaseProcess Listeriosis Meningitis)
+(diseaseTransmission Listeriosis FoodborneTransmission)
+(diseaseTransmission Listeriosis IngestionTransmission)
+(diseaseTransmission Listeriosis VerticalTransmission)
+(diseaseSymptom Listeriosis Fever)
+
+;; --- A33-A35  Tetanus ------------------------------------------------------
+;; Reuses &%Tetanus from WMD.kif.  ICD-10 separates tetanus of the newborn
+;; (A33) and of childbirth (A34) from the rest (A35), because they are
+;; preventable in different ways, not because the disease differs.
+
+(codeMapping ICD10CM "A35" Tetanus)
+(diseasePathogen Tetanus ClostridiumTetani)
+(diseaseToxin Tetanus Tetanospasmin)
+(diseaseSite Tetanus Nerve)
+(diseaseSite Tetanus SpinalCord)
+(diseaseSite Tetanus MotorNeuron)
+(diseaseTransmission Tetanus WoundTransmission)
+(diseaseSymptom Tetanus SpasticParalysis)
+(diseaseIncubation Tetanus
+  (MeasureFn 3 DayDuration)
+  (MeasureFn 21 DayDuration))
+
+(instance NeonatalTetanus BacterialDisease)
+(instance NeonatalTetanus LifeThreateningDisease)
+(subAttribute NeonatalTetanus Tetanus)
+(documentation NeonatalTetanus EnglishWrittenLanguage "&%Tetanus acquired through
+the unhealed stump of the umbilical cord, cut with an unsterile instrument.  It
+is not passed from the mother, who does not have the disease; what she lacks,
+and so cannot pass on, is immunity to it.  The infant
+cannot suck or cry and stiffens in the second week of life.  It kills most of
+those it affects, and a vaccination given to the mother prevents it.")
+(termFormat EnglishWrittenLanguage NeonatalTetanus "neonatal tetanus")
+(codeMapping ICD10CM "A33" NeonatalTetanus)
+(diseasePathogen NeonatalTetanus ClostridiumTetani)
+(diseaseToxin NeonatalTetanus Tetanospasmin)
+(diseaseTransmission NeonatalTetanus WoundTransmission)
+(diseaseSymptom NeonatalTetanus SpasticParalysis)
+(diseaseIncubation NeonatalTetanus
+  (MeasureFn 4 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+(instance ObstetricalTetanus BacterialDisease)
+(subAttribute ObstetricalTetanus Tetanus)
+(documentation ObstetricalTetanus EnglishWrittenLanguage "&%Tetanus acquired by a
+woman through the wounds of childbirth or of an abortion.  Like &%NeonatalTetanus
+it is a disease of birth attended without sterile instruments, and ICD-10 gives
+it a category of its own for the same reason.")
+(termFormat EnglishWrittenLanguage ObstetricalTetanus "obstetrical tetanus")
+(codeMapping ICD10CM "A34" ObstetricalTetanus)
+(diseasePathogen ObstetricalTetanus ClostridiumTetani)
+(diseaseToxin ObstetricalTetanus Tetanospasmin)
+(diseaseTransmission ObstetricalTetanus WoundTransmission)
+(diseaseSymptom ObstetricalTetanus SpasticParalysis)
+
+;; --- A36  Diphtheria -------------------------------------------------------
+;; Reuses &%Diphtheria from WMD.kif.
+
+(codeMapping ICD10CM "A36" Diphtheria)
+(diseasePathogen Diphtheria CorynebacteriumDiphtheriae)
+(diseaseToxin Diphtheria DiphtheriaToxin)
+(diseaseSite Diphtheria Throat)
+(diseaseSite Diphtheria Heart)
+(diseaseSite Diphtheria Nerve)
+(diseaseProcess Diphtheria Necrosis)
+(diseaseTransmission Diphtheria RespiratoryDropletTransmission)
+(diseaseTransmission Diphtheria InhalationTransmission)
+(diseaseIncubation Diphtheria
+  (MeasureFn 2 DayDuration)
+  (MeasureFn 5 DayDuration))
+
+;; --- A37  Whooping cough ---------------------------------------------------
+;; Reuses &%Pertussis from WMD.kif.
+
+(codeMapping ICD10CM "A37" Pertussis)
+(diseasePathogen Pertussis BordetellaPertussis)
+(diseaseToxin Pertussis PertussisToxin)
+(diseaseSite Pertussis BronchialDuct)
+(diseaseSite Pertussis Throat)
+(diseaseTransmission Pertussis RespiratoryDropletTransmission)
+(diseaseTransmission Pertussis InhalationTransmission)
+(diseaseIncubation Pertussis
+  (MeasureFn 6 DayDuration)
+  (MeasureFn 20 DayDuration))
+
+;; --- A38  Scarlet fever ----------------------------------------------------
+;; Reuses &%ScarletFever and &%StrepThroat from WMD.kif.  The two differ in
+;; the strain, not the organism: scarlet fever is &%StrepThroat caused by a
+;; strain that also secretes &%StreptococcalPyrogenicExotoxin.
+
+(codeMapping ICD10CM "A38" ScarletFever)
+(diseasePathogen ScarletFever StreptococcusA)
+(diseaseToxin ScarletFever StreptococcalPyrogenicExotoxin)
+(diseaseSite ScarletFever Throat)
+(diseaseSite ScarletFever Skin)
+(diseaseTransmission ScarletFever RespiratoryDropletTransmission)
+(diseaseTransmission ScarletFever InhalationTransmission)
+(diseaseSymptom ScarletFever Fever)
+(diseasePathogen StrepThroat StreptococcusA)
+(diseaseSite StrepThroat Throat)
+(diseaseTransmission StrepThroat RespiratoryDropletTransmission)
+(diseaseTransmission StrepThroat InhalationTransmission)
+
+;; --- A39  Meningococcal infection ------------------------------------------
+
+(instance MeningococcalDisease BacterialDisease)
+(instance MeningococcalDisease LifeThreateningDisease)
+(documentation MeningococcalDisease EnglishWrittenLanguage "The
+&%BacterialDisease in which &%NeisseriaMeningitidis crosses from the &%Throat,
+where it lives harmlessly in about one person in ten, into the &%Blood, and from
+there inflames the &%Meninges or overwhelms the circulation.  Its rash does not
+blanch under pressure, because it is blood that has already leaked out of the
+vessels, and that sign distinguishes it from the many harmless fevers it begins
+like.  It can kill within a day.")
+(termFormat EnglishWrittenLanguage MeningococcalDisease "meningococcal disease")
+(codeMapping ICD10CM "A39" MeningococcalDisease)
+(diseasePathogen MeningococcalDisease NeisseriaMeningitidis)
+(diseaseSite MeningococcalDisease Throat)
+(diseaseSite MeningococcalDisease Meninges)
+(diseaseSite MeningococcalDisease BloodVessel)
+
+(=>
+  (and
+    (attribute ?O MeningococcalDisease)
+    (instance ?B Blood)
+    (part ?B ?O))
+  (exists (?P)
+    (and
+      (instance ?P NeisseriaMeningitidis)
+      (located ?P ?B))))
+
+(diseaseSite MeningococcalDisease Skin)
+(diseaseProcess MeningococcalDisease Meningitis)
+(diseaseProcess MeningococcalDisease Necrosis)
+(diseaseTransmission MeningococcalDisease RespiratoryDropletTransmission)
+(diseaseTransmission MeningococcalDisease InhalationTransmission)
+(diseaseSymptom MeningococcalDisease Fever)
+(processSymptom MeningococcalDisease Headache)
+(diseaseIncubation MeningococcalDisease
+  (MeasureFn 3 DayDuration)
+  (MeasureFn 4 DayDuration))
+
+;; --- A40, A41  Sepsis ------------------------------------------------------
+;; Reuses &%Sepsis from Medicine.kif, where it is a &%PathologicProcess and not
+;; a &%DiseaseOrSyndrome, which is the right treatment: sepsis is the body's
+;; own disordered response to an infection, and the organism that set it off
+;; may be any of many.  ICD-10 divides it into A40 and A41 by that organism,
+;; but those codes do not pick out different conditions: they record what the
+;; blood culture grew.  The organism belongs to the infection that provoked the
+;; sepsis, not to the sepsis.
+
+(codeMapping ICD10CM "A40" Sepsis)
+(codeMapping ICD10CM "A41" Sepsis)
+(=>
+  (instance ?S Sepsis)
+  (exists (?O ?I ?P)
+    (and
+      (experiencer ?S ?O)
+      (instance ?I InfectiousDisease)
+      (attribute ?O ?I)
+      (instance ?P Inflammation)
+      (experiencer ?P ?O))))
+
+(=>
+  (and
+    (instance ?S Sepsis)
+    (experiencer ?S ?O)
+    (instance ?B Blood)
+    (part ?B ?O))
+  (exists (?M)
+    (and
+      (instance ?M Microorganism)
+      (located ?M ?B))))
+
+;; --- A42  Actinomycosis ----------------------------------------------------
+
+(instance Actinomycosis BacterialDisease)
+(documentation Actinomycosis EnglishWrittenLanguage "The &%BacterialDisease in
+which &%ActinomycesIsraelii, which lives harmlessly in the &%Mouth, is carried by
+a dental procedure or an injury into the tissue beneath, where there is no
+oxygen, and forms &%Abscesses that enlarge for months and burrow through muscle
+and bone to drain through the &%Skin.  The pus contains visible yellow granules
+of the organism.  It is acquired from the patient's own mouth and not from
+anyone else.")
+(termFormat EnglishWrittenLanguage Actinomycosis "actinomycosis")
+(codeMapping ICD10CM "A42" Actinomycosis)
+(diseasePathogen Actinomycosis ActinomycesIsraelii)
+(diseaseSite Actinomycosis Mouth)
+(diseaseSite Actinomycosis Lung)
+(diseaseSite Actinomycosis Skin)
+(diseaseProcess Actinomycosis AbscessFormation)
+
+;; --- A43  Nocardiosis ------------------------------------------------------
+
+(instance Nocardiosis BacterialDisease)
+(instance Nocardiosis LifeThreateningDisease)
+(documentation Nocardiosis EnglishWrittenLanguage "The &%BacterialDisease in
+which &%Nocardia breathed in with soil dust causes a slow pneumonia in someone
+whose immune defenses are weakened, and spreads from the &%Lung through the
+&%Blood to the &%Brain, where it forms an &%Abscess.  It is not passed from
+person to person.")
+(termFormat EnglishWrittenLanguage Nocardiosis "nocardiosis")
+(codeMapping ICD10CM "A43" Nocardiosis)
+(diseasePathogen Nocardiosis Nocardia)
+(diseaseSite Nocardiosis Lung)
+(diseaseSite Nocardiosis Brain)
+(diseaseSite Nocardiosis BloodVessel)
+(diseaseProcess Nocardiosis AbscessFormation)
+(diseaseProcess Nocardiosis Necrosis)
+(diseaseTransmission Nocardiosis InhalationTransmission)
+
+;; --- A44  Bartonellosis ----------------------------------------------------
+
+(instance Bartonellosis BacterialDisease)
+(instance Bartonellosis ZoonoticDisease)
+(documentation Bartonellosis EnglishWrittenLanguage "The &%BacterialDisease
+caused by &%BartonellaBacilliformis, carried by the &%Sandfly in the Andean
+valleys.  In its first phase the organism multiplies inside &%RedBloodCells and
+destroys them, causing a fever with severe anemia; in its second, months later,
+it provokes the cells lining the small &%BloodVessels of the &%Skin into
+bleeding nodules.  &%CatScratchDisease and &%TrenchFever, caused by other
+species of the same genus, are classified elsewhere in ICD-10.")
+(termFormat EnglishWrittenLanguage Bartonellosis "bartonellosis")
+(termFormat EnglishWrittenLanguage Bartonellosis "Carrion's disease")
+(codeMapping ICD10CM "A44" Bartonellosis)
+(diseasePathogen Bartonellosis BartonellaBacilliformis)
+(diseaseSite Bartonellosis BloodVessel)
+
+(=>
+  (and
+    (attribute ?O Bartonellosis)
+    (instance ?B Blood)
+    (part ?B ?O))
+  (exists (?P)
+    (and
+      (instance ?P BartonellaBacilliformis)
+      (located ?P ?B))))
+
+(diseaseSite Bartonellosis Skin)
+(diseaseVector Bartonellosis Sandfly)
+(diseaseSymptom Bartonellosis Fever)
+(diseaseSymptom Bartonellosis Anemia)
+
+(=>
+  (attribute ?O Bartonellosis)
+  (exists (?N ?R)
+    (and
+      (instance ?N Necrosis)
+      (instance ?R RedBloodCell)
+      (part ?R ?O)
+      (patient ?N ?R))))
+
+;; --- A46  Erysipelas -------------------------------------------------------
+
+(instance Erysipelas BacterialDisease)
+(documentation Erysipelas EnglishWrittenLanguage "The &%BacterialDisease in which
+&%StreptococcusA entering through a break in the &%Skin inflames its upper layer
+and the &%LymphaticVessels just beneath, raising a bright red patch with an edge
+sharp enough to feel.  That sharp raised edge distinguishes it from the deeper
+cellulitis it is otherwise like; the face and the lower leg are where it
+appears.")
+(termFormat EnglishWrittenLanguage Erysipelas "erysipelas")
+(codeMapping ICD10CM "A46" Erysipelas)
+(diseasePathogen Erysipelas StreptococcusA)
+(diseaseSite Erysipelas Skin)
+(diseaseSite Erysipelas LymphaticVessel)
+(diseaseProcess Erysipelas Inflammation)
+(diseaseTransmission Erysipelas WoundTransmission)
+(diseaseSymptom Erysipelas Fever)
+
+;; --- A48, A49  Other and unspecified bacterial infections ------------------
+;; Residual categories.  Their members are &%BacterialDiseases; &%Legionellosis
+;; (A48.1) is defined in WMD.kif.
+
+(codeMapping ICD10CM "A481" Legionellosis)
+(diseasePathogen Legionellosis Legionella)
+(diseaseSite Legionellosis Lung)
+(diseaseTransmission Legionellosis InhalationTransmission)
+
+;; --- A50-A53  Syphilis -----------------------------------------------------
+;; ICD-10 divides syphilis into four categories: congenital (A50), early
+;; (A51), late (A52) and other (A53).  These are stages of one infection by
+;; one organism, told apart by how long it has been present and by which
+;; tissue it has reached, so they are &%subAttributes of &%Syphilis.
+
+(instance Syphilis BacterialDisease)
+(instance Syphilis SexuallyTransmittedDisease)
+(documentation Syphilis EnglishWrittenLanguage "The &%BacterialDisease caused by
+&%TreponemaPallidum, which crosses intact mucous membrane during sexual contact
+and the &%Placenta during pregnancy.  It passes through stages separated by years
+in which nothing can be seen: a painless &%Ulcer where it entered, then a rash
+that covers the palms and the soles, then, after a latency that may last decades,
+destruction of the &%Brain, the aorta or the bones.  Its painlessness at every
+stage is why it was so long untreated.")
+(termFormat EnglishWrittenLanguage Syphilis "syphilis")
+(codeMapping ICD10CM "A53" Syphilis)
+(diseasePathogen Syphilis TreponemaPallidum)
+(diseaseTransmission Syphilis SexualTransmission)
+(diseaseTransmission Syphilis VerticalTransmission)
+(diseaseProcess Syphilis Ulceration)
+
+(instance EarlySyphilis BacterialDisease)
+(instance EarlySyphilis SexuallyTransmittedDisease)
+(subAttribute EarlySyphilis Syphilis)
+(documentation EarlySyphilis EnglishWrittenLanguage "&%Syphilis in its first two
+years, when the organism is plentiful in the lesions and the disease is
+infectious.  It covers the painless &%Ulcer, or chancre, that appears where the
+organism entered some two to six weeks after contact, and the symmetrical rash
+of the second stage, which reaches the palms and the soles and heals on its
+own.")
+(termFormat EnglishWrittenLanguage EarlySyphilis "early syphilis")
+(codeMapping ICD10CM "A51" EarlySyphilis)
+(diseasePathogen EarlySyphilis TreponemaPallidum)
+(diseaseSite EarlySyphilis Skin)
+(diseaseSite EarlySyphilis LymphNode)
+(diseaseProcess EarlySyphilis Ulceration)
+(diseaseTransmission EarlySyphilis SexualTransmission)
+(diseaseIncubation EarlySyphilis
+  (MeasureFn 10 DayDuration)
+  (MeasureFn 90 DayDuration))
+
+(instance LateSyphilis BacterialDisease)
+(subAttribute LateSyphilis Syphilis)
+(documentation LateSyphilis EnglishWrittenLanguage "&%Syphilis three or more
+years after infection, when the organism is scarce and the disease no longer
+infectious, but the body's reaction to what remains of it destroys tissue:
+rubbery masses in the &%Skin, the &%Bone and the &%Liver, inflammation of the
+&%Meninges and the vessels that feed the &%Brain, and weakening of the wall of
+the aorta.  What is damaged at this stage does not recover when the organism is
+killed.")
+(termFormat EnglishWrittenLanguage LateSyphilis "late syphilis")
+(termFormat EnglishWrittenLanguage LateSyphilis "tertiary syphilis")
+(codeMapping ICD10CM "A52" LateSyphilis)
+(diseasePathogen LateSyphilis TreponemaPallidum)
+(diseaseSite LateSyphilis Brain)
+(diseaseSite LateSyphilis Bone)
+(diseaseSite LateSyphilis Artery)
+(diseaseSite LateSyphilis Liver)
+(diseaseSite LateSyphilis Meninges)
+(diseaseSite LateSyphilis Skin)
+(diseaseProcess LateSyphilis GranulomaFormation)
+(diseaseProcess LateSyphilis Vasculitis)
+
+(contraryAttribute EarlySyphilis LateSyphilis)
+
+(instance CongenitalSyphilis BacterialDisease)
+(instance CongenitalSyphilis CongenitalInfection)
+(subAttribute CongenitalSyphilis Syphilis)
+(documentation CongenitalSyphilis EnglishWrittenLanguage "&%Syphilis that crossed
+the &%Placenta from an infected mother, damaging tissues as they form.  The
+newborn may show nothing but a runny nose, which teems with the organism, and an
+enlarged &%Liver and &%Spleen; the later signs are notched incisor teeth,
+inflammation of the &%Cornea and deafness, together with a collapsed bridge of
+the nose and bowed shins.  Treating the mother prevents all of it.")
+(termFormat EnglishWrittenLanguage CongenitalSyphilis "congenital syphilis")
+(codeMapping ICD10CM "A50" CongenitalSyphilis)
+(diseasePathogen CongenitalSyphilis TreponemaPallidum)
+(diseaseSite CongenitalSyphilis Bone)
+(diseaseSite CongenitalSyphilis Cornea)
+(diseaseSite CongenitalSyphilis Liver)
+(diseaseSite CongenitalSyphilis Spleen)
+(diseaseTransmission CongenitalSyphilis VerticalTransmission)
+
+;; --- A54  Gonococcal infection ---------------------------------------------
+;; Reuses &%Gonorrhea from WMD.kif.
+
+(codeMapping ICD10CM "A54" Gonorrhea)
+(instance Gonorrhea SexuallyTransmittedDisease)
+(diseasePathogen Gonorrhea NeisseriaGonorrhoeae)
+(diseaseSite Gonorrhea Urethra)
+(diseaseSite Gonorrhea Uterus)
+(diseaseSite Gonorrhea Conjunctiva)
+(diseaseProcess Gonorrhea Inflammation)
+(diseaseProcess Gonorrhea Scarring)
+(diseaseTransmission Gonorrhea SexualTransmission)
+(diseaseTransmission Gonorrhea VerticalTransmission)
+(diseaseIncubation Gonorrhea
+  (MeasureFn 2 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+;; --- A55  Chlamydial lymphogranuloma venereum ------------------------------
+
+(instance LymphogranulomaVenereum BacterialDisease)
+(instance LymphogranulomaVenereum SexuallyTransmittedDisease)
+(documentation LymphogranulomaVenereum EnglishWrittenLanguage "The
+&%SexuallyTransmittedDisease caused by the invasive serovars of
+&%ChlamydiaTrachomatis, which pass through the mucous membrane and multiply in
+the &%LymphNodes that drain it.  A painless &%Ulcer that often goes unnoticed is
+followed by swollen tender nodes in the groin, and years later by &%Scarring that
+blocks the &%LymphaticVessels and leaves permanent swelling.  The same organism
+in its other serovars causes the far milder &%ChlamydialInfection.")
+(termFormat EnglishWrittenLanguage LymphogranulomaVenereum "lymphogranuloma venereum")
+(codeMapping ICD10CM "A55" LymphogranulomaVenereum)
+(diseasePathogen LymphogranulomaVenereum ChlamydiaTrachomatis)
+(diseaseSite LymphogranulomaVenereum LymphNode)
+(diseaseSite LymphogranulomaVenereum LymphaticVessel)
+(diseaseSite LymphogranulomaVenereum Rectum)
+(diseaseProcess LymphogranulomaVenereum Lymphadenitis)
+(diseaseProcess LymphogranulomaVenereum Ulceration)
+(diseaseProcess LymphogranulomaVenereum Scarring)
+(diseaseTransmission LymphogranulomaVenereum SexualTransmission)
+(diseaseIncubation LymphogranulomaVenereum
+  (MeasureFn 3 DayDuration)
+  (MeasureFn 12 DayDuration))
+
+;; --- A56  Other sexually transmitted chlamydial diseases -------------------
+
+(instance ChlamydialInfection BacterialDisease)
+(instance ChlamydialInfection SexuallyTransmittedDisease)
+(documentation ChlamydialInfection EnglishWrittenLanguage "The
+&%SexuallyTransmittedDisease caused by the genital serovars of
+&%ChlamydiaTrachomatis.  Most of those who have it have no symptom at all, which
+is why it is the commonest reportable infection where it is looked for; untreated
+it reaches the &%Uterus and the tubes beyond it and scars them, so that the first
+sign may be an inability to conceive.")
+(termFormat EnglishWrittenLanguage ChlamydialInfection "chlamydial infection")
+(termFormat EnglishWrittenLanguage ChlamydialInfection "chlamydia")
+(codeMapping ICD10CM "A56" ChlamydialInfection)
+(diseasePathogen ChlamydialInfection ChlamydiaTrachomatis)
+(diseaseSite ChlamydialInfection Urethra)
+(diseaseSite ChlamydialInfection Uterus)
+(diseaseProcess ChlamydialInfection Inflammation)
+(diseaseProcess ChlamydialInfection Scarring)
+(diseaseTransmission ChlamydialInfection SexualTransmission)
+(diseaseTransmission ChlamydialInfection VerticalTransmission)
+
+;; --- A57  Chancroid --------------------------------------------------------
+
+(instance Chancroid BacterialDisease)
+(instance Chancroid SexuallyTransmittedDisease)
+(documentation Chancroid EnglishWrittenLanguage "The &%SexuallyTransmittedDisease
+caused by &%HaemophilusDucreyi, in which a genital &%Ulcer with ragged undermined
+edges appears about ten days after contact and the &%LymphNodes in the groin
+swell and may burst.  The ulcer is painful and bleeds easily, which distinguishes
+it from the painless firm chancre of &%EarlySyphilis.")
+(termFormat EnglishWrittenLanguage Chancroid "chancroid")
+(codeMapping ICD10CM "A57" Chancroid)
+(diseasePathogen Chancroid HaemophilusDucreyi)
+(diseaseSite Chancroid Skin)
+(diseaseSite Chancroid LymphNode)
+(diseaseProcess Chancroid Ulceration)
+(diseaseProcess Chancroid Lymphadenitis)
+(diseaseProcess Chancroid Necrosis)
+(diseaseTransmission Chancroid SexualTransmission)
+(diseaseIncubation Chancroid
+  (MeasureFn 10 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+(contraryAttribute Chancroid EarlySyphilis)
+
+;; --- A58  Granuloma inguinale ----------------------------------------------
+
+(instance GranulomaInguinale BacterialDisease)
+(instance GranulomaInguinale SexuallyTransmittedDisease)
+(documentation GranulomaInguinale EnglishWrittenLanguage "The
+&%SexuallyTransmittedDisease caused by &%KlebsiellaGranulomatis, in which
+painless nodules on the genitals burst into beefy-red &%Ulcers with rolled edges
+that bleed at a touch and spread by contact with one another.  Unlike
+&%Chancroid and &%LymphogranulomaVenereum it leaves the &%LymphNodes alone, and
+the damage it does is to the tissue it destroys directly.")
+(termFormat EnglishWrittenLanguage GranulomaInguinale "granuloma inguinale")
+(termFormat EnglishWrittenLanguage GranulomaInguinale "donovanosis")
+(codeMapping ICD10CM "A58" GranulomaInguinale)
+(diseasePathogen GranulomaInguinale KlebsiellaGranulomatis)
+(diseaseSite GranulomaInguinale Skin)
+(diseaseProcess GranulomaInguinale Ulceration)
+(diseaseTransmission GranulomaInguinale SexualTransmission)
+
+;; --- A59  Trichomoniasis ---------------------------------------------------
+
+(instance Trichomoniasis ProtozoalDisease)
+(instance Trichomoniasis SexuallyTransmittedDisease)
+(documentation Trichomoniasis EnglishWrittenLanguage "The
+&%SexuallyTransmittedDisease caused by &%TrichomonasVaginalis, which inflames the
+&%Vagina and the &%Urethra and produces a frothy discharge and itching.  It is
+the only common sexually transmitted infection caused by a &%Protozoa, it has no
+cyst stage and dies quickly outside the body, and seven of ten of those carrying
+it have no symptoms.")
+(termFormat EnglishWrittenLanguage Trichomoniasis "trichomoniasis")
+(codeMapping ICD10CM "A59" Trichomoniasis)
+(diseasePathogen Trichomoniasis TrichomonasVaginalis)
+(diseaseSite Trichomoniasis Vagina)
+(diseaseSite Trichomoniasis Urethra)
+(diseaseProcess Trichomoniasis Inflammation)
+(diseaseTransmission Trichomoniasis SexualTransmission)
+(diseaseIncubation Trichomoniasis
+  (MeasureFn 5 DayDuration)
+  (MeasureFn 28 DayDuration))
+
+;; --- A60  Anogenital herpesviral infections ---------------------------------
+
+(instance GenitalHerpes ViralDisease)
+(instance GenitalHerpes SexuallyTransmittedDisease)
+(documentation GenitalHerpes EnglishWrittenLanguage "The
+&%SexuallyTransmittedDisease caused by &%HerpesSimplexVirus, in which blisters
+break into painful &%Ulcers that heal in a few weeks.  After the first attack the
+virus withdraws into the &%NerveCells of the nerve root serving the skin it entered
+and stays there for life, returning from time to time, so that the infection
+cannot be cured; it is also passed on between attacks, when there is nothing to
+see.")
+(termFormat EnglishWrittenLanguage GenitalHerpes "genital herpes")
+(codeMapping ICD10CM "A60" GenitalHerpes)
+(diseasePathogen GenitalHerpes HerpesSimplexVirus)
+(diseaseSite GenitalHerpes Skin)
+(diseaseSite GenitalHerpes NerveCell)
+(diseaseProcess GenitalHerpes Ulceration)
+(diseaseTransmission GenitalHerpes SexualTransmission)
+(diseaseIncubation GenitalHerpes
+  (MeasureFn 2 DayDuration)
+  (MeasureFn 12 DayDuration))
+
+(=>
+  (attribute ?O GenitalHerpes)
+  (exists (?V ?N)
+    (and
+      (instance ?V HerpesSimplexVirus)
+      (instance ?N NerveCell)
+      (part ?N ?O)
+      (located ?V ?N))))
+
+;; --- A63, A64  Other and unspecified sexually transmitted diseases ---------
+;; Residual categories; their members are &%SexuallyTransmittedDiseases.
+
+;; --- A65-A67  The nonvenereal treponematoses --------------------------------
+;; &%Bejel, &%Yaws and &%Pinta are caused by treponemes indistinguishable from
+;; &%TreponemaPallidum by any blood test, pass through the same stages, and
+;; differ from &%Syphilis chiefly in being acquired by touch in childhood
+;; rather than sexually.
+
+(instance Bejel BacterialDisease)
+(documentation Bejel EnglishWrittenLanguage "The &%BacterialDisease caused by
+&%TreponemaEndemicum, acquired in childhood from shared drinking vessels in dry
+regions.  It begins as a patch inside the &%Mouth, spreads to the skin of the
+trunk and limbs, inflames the covering of the leg bones, and in its late stage
+destroys the nose and the palate.  It is called nonvenereal endemic syphilis
+because it cannot be told from &%Syphilis by any test.")
+(termFormat EnglishWrittenLanguage Bejel "bejel")
+(termFormat EnglishWrittenLanguage Bejel "endemic syphilis")
+(codeMapping ICD10CM "A65" Bejel)
+(diseasePathogen Bejel TreponemaEndemicum)
+(diseaseSite Bejel Mouth)
+(diseaseSite Bejel Skin)
+(diseaseSite Bejel Bone)
+(diseaseProcess Bejel Ulceration)
+(diseaseProcess Bejel GranulomaFormation)
+(diseaseTransmission Bejel DirectContactTransmission)
+
+(instance Yaws BacterialDisease)
+(documentation Yaws EnglishWrittenLanguage "The &%BacterialDisease caused by
+&%TreponemaPertenue, passed by skin-to-skin contact between children at play in
+warm wet regions.  A single raspberry-like swelling appears where the organism
+entered and heals with a scar; months later lesions appear all over the body and
+the covering of the finger and long bones is inflamed; in a minority, years
+later, the bone and cartilage of the nose and palate are destroyed.  Not being
+passed from a mother to her child is what chiefly distinguishes it from
+&%Syphilis.")
+(termFormat EnglishWrittenLanguage Yaws "yaws")
+(codeMapping ICD10CM "A66" Yaws)
+(diseasePathogen Yaws TreponemaPertenue)
+(diseaseSite Yaws Skin)
+(diseaseSite Yaws Bone)
+(diseaseProcess Yaws Ulceration)
+(diseaseProcess Yaws GranulomaFormation)
+(diseaseTransmission Yaws DirectContactTransmission)
+(diseaseIncubation Yaws
+  (MeasureFn 9 DayDuration)
+  (MeasureFn 90 DayDuration))
+
+(not
+  (diseaseTransmission Yaws VerticalTransmission))
+
+(instance Pinta BacterialDisease)
+(documentation Pinta EnglishWrittenLanguage "The &%BacterialDisease caused by
+&%TreponemaCarateum, passed by skin contact in parts of Central and South
+America.  Alone among the treponematoses it stays in the &%Skin and damages no
+other tissue: a scaly raised patch on an arm or a leg is followed months later by
+patches over the body, and in the late stage by a permanent loss and gain of
+pigment that disfigures without disabling.")
+(termFormat EnglishWrittenLanguage Pinta "pinta")
+(codeMapping ICD10CM "A67" Pinta)
+(diseasePathogen Pinta TreponemaCarateum)
+(diseaseSite Pinta Skin)
+(diseaseProcess Pinta Inflammation)
+(diseaseTransmission Pinta DirectContactTransmission)
+(diseaseIncubation Pinta
+  (MeasureFn 2 WeekDuration)
+  (MeasureFn 3 WeekDuration))
+
+(=>
+  (and
+    (diseaseSite Pinta ?PART)
+    (subclass ?PART AnatomicalStructure))
+  (equal ?PART Skin))
+
+;; --- A68  Relapsing fevers --------------------------------------------------
+
+(instance RelapsingFever BacterialDisease)
+(documentation RelapsingFever EnglishWrittenLanguage "The &%BacterialDisease
+caused by a &%Borrelia carried by the &%BodyLouse or by soft &%Ticks, in which
+bouts of fever lasting a few days return again and again.  They return because
+the organism changes the coat its surface presents each time the immune system
+has learned to recognize the last one, so that each wave of antibody clears one
+population and the next grows from what is left.  Untreated, the louse-borne form
+kills between a third and two thirds of those it infects.")
+(termFormat EnglishWrittenLanguage RelapsingFever "relapsing fever")
+(codeMapping ICD10CM "A68" RelapsingFever)
+(diseasePathogen RelapsingFever BorreliaRecurrentis)
+(diseaseSite RelapsingFever BloodVessel)
+
+(=>
+  (and
+    (attribute ?O RelapsingFever)
+    (instance ?B Blood)
+    (part ?B ?O))
+  (exists (?P)
+    (and
+      (instance ?P BorreliaRecurrentis)
+      (located ?P ?B))))
+
+(diseaseVector RelapsingFever BodyLouse)
+(diseaseVector RelapsingFever Tick)
+(diseaseSymptom RelapsingFever Fever)
+(processSymptom RelapsingFever Headache)
+(diseaseIncubation RelapsingFever
+  (MeasureFn 5 DayDuration)
+  (MeasureFn 15 DayDuration))
+
+;; --- A69  Other spirochetal infections --------------------------------------
+;; A residual category.  &%LymeDisease (A69.2) is defined in Mid-level-ontology.kif.
+
+(codeMapping ICD10CM "A692" LymeDisease)
+(instance LymeDisease VectorBorneDisease)
+(termFormat EnglishWrittenLanguage LymeDisease "Lyme borreliosis")
+(diseasePathogen LymeDisease BorreliaBurgdorferi)
+(diseaseSite LymeDisease Skin)
+(diseaseSite LymeDisease BodyJoint)
+(diseaseSite LymeDisease Nerve)
+(diseaseSite LymeDisease Heart)
+(diseaseProcess LymeDisease Inflammation)
+(diseaseVector LymeDisease Tick)
+(diseaseSymptom LymeDisease JointPain)
+(diseaseIncubation LymeDisease
+  (MeasureFn 1 WeekDuration)
+  (MeasureFn 2 WeekDuration))
+
+(not
+  (exists (?T)
+    (diseaseToxin LymeDisease ?T)))
+
+;; --- A70  Chlamydia psittaci infections --------------------------------------
+;; Reuses &%Psittacosis from WMD.kif.
+
+(codeMapping ICD10CM "A70" Psittacosis)
+(instance Psittacosis ZoonoticDisease)
+(diseasePathogen Psittacosis ChlamydiaPsittaci)
+(diseaseSite Psittacosis Lung)
+(diseaseTransmission Psittacosis InhalationTransmission)
+(diseaseSymptom Psittacosis Fever)
+(diseaseIncubation Psittacosis
+  (MeasureFn 5 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+(=>
+  (attribute ?O Psittacosis)
+  (exists (?B ?P)
+    (and
+      (instance ?B Bird)
+      (instance ?P ChlamydiaPsittaci)
+      (located ?P ?B))))
+
+;; --- A71  Trachoma -----------------------------------------------------------
+
+(instance Trachoma BacterialDisease)
+(documentation Trachoma EnglishWrittenLanguage "The &%BacterialDisease in which
+serovars A to C of &%ChlamydiaTrachomatis repeatedly inflame the &%Conjunctiva of
+the upper eyelid, which is passed from one child's eyes to another's on fingers,
+cloths and on the feet of the &%FlyInsect.  Each infection heals; the &%Scarring it leaves
+accumulates until the lid turns inward and the lashes abrade the &%Cornea, and it
+is that abrasion, decades later, that blinds.  It is the leading infectious cause
+of blindness.")
+(termFormat EnglishWrittenLanguage Trachoma "trachoma")
+(codeMapping ICD10CM "A71" Trachoma)
+(diseasePathogen Trachoma ChlamydiaTrachomatis)
+(diseaseSite Trachoma Conjunctiva)
+(diseaseSite Trachoma Cornea)
+(diseaseProcess Trachoma Conjunctivitis)
+(diseaseProcess Trachoma Scarring)
+(diseaseVector Trachoma FlyInsect)
+(diseaseTransmission Trachoma DirectContactTransmission)
+(diseaseIncubation Trachoma
+  (MeasureFn 10 DayDuration)
+  (MeasureFn 10 DayDuration))
+
+;; --- A74  Other diseases caused by chlamydiae --------------------------------
+;; A residual category; its members have (diseasePathogen ... Chlamydia).
+
+;; --- A75  Typhus fever --------------------------------------------------------
+;; Reuses &%LouseBorneTyphus from WMD.kif as the epidemic form.
+
+(instance Typhus BacterialDisease)
+(documentation Typhus EnglishWrittenLanguage "The &%BacterialDisease caused by a
+&%RickettsialAgent or by &%OrientiaTsutsugamushi carried by a louse, a flea or a mite.
+The organism multiplies in the cells lining the small &%BloodVessels, so the
+disease is a &%Vasculitis and its rash does not blanch under pressure.
+&%LouseBorneTyphus, &%MurineTyphus and &%ScrubTyphus are its three forms, which
+differ in the vector and in how dangerous they are.  It is unrelated to
+&%TyphoidFever, which it was named after for the stupor both produce.")
+(termFormat EnglishWrittenLanguage Typhus "typhus")
+(codeMapping ICD10CM "A75" Typhus)
+(diseaseSite Typhus BloodVessel)
+(diseaseSite Typhus Skin)
+(diseaseProcess Typhus Vasculitis)
+(diseaseSymptom Typhus Fever)
+(processSymptom Typhus Headache)
+(diseaseIncubation Typhus
+  (MeasureFn 1 WeekDuration)
+  (MeasureFn 2 WeekDuration))
+
+(contraryAttribute Typhus TyphoidFever)
+
+(subAttribute LouseBorneTyphus Typhus)
+(instance LouseBorneTyphus VectorBorneDisease)
+(termFormat EnglishWrittenLanguage LouseBorneTyphus "epidemic typhus")
+(codeMapping ICD10CM "A750" LouseBorneTyphus)
+(diseasePathogen LouseBorneTyphus RickettsiaProwazekii)
+(diseaseSite LouseBorneTyphus BloodVessel)
+(diseaseSite LouseBorneTyphus Skin)
+(diseaseProcess LouseBorneTyphus Vasculitis)
+(diseaseVector LouseBorneTyphus BodyLouse)
+
+(instance MurineTyphus BacterialDisease)
+(subAttribute MurineTyphus Typhus)
+(documentation MurineTyphus EnglishWrittenLanguage "The form of &%Typhus caused
+by &%RickettsiaTyphi and carried by the &%Flea of the &%Rat, which reaches a
+person when flea droppings are scratched into the bite.  It is the mildest of the
+three: more than nineteen in twenty recover without treatment, where untreated
+&%LouseBorneTyphus kills a large share of those it infects.")
+(termFormat EnglishWrittenLanguage MurineTyphus "murine typhus")
+(termFormat EnglishWrittenLanguage MurineTyphus "endemic typhus")
+(codeMapping ICD10CM "A752" MurineTyphus)
+(diseasePathogen MurineTyphus RickettsiaTyphi)
+(diseaseSite MurineTyphus BloodVessel)
+(diseaseProcess MurineTyphus Vasculitis)
+(diseaseVector MurineTyphus Flea)
+
+(=>
+  (attribute ?O MurineTyphus)
+  (exists (?R ?P)
+    (and
+      (instance ?R Rat)
+      (instance ?P RickettsiaTyphi)
+      (located ?P ?R))))
+
+(instance ScrubTyphus BacterialDisease)
+(subAttribute ScrubTyphus Typhus)
+(documentation ScrubTyphus EnglishWrittenLanguage "The form of &%Typhus caused by
+&%OrientiaTsutsugamushi and carried by the larva of a trombiculid &%Mite.  A
+black scab marks where the mite fed, and in severe cases the &%Lung, the &%Brain
+and the &%Heart are inflamed.  Because the mite feeds only once in its life, a
+person who has been bitten cannot pass it on.")
+(termFormat EnglishWrittenLanguage ScrubTyphus "scrub typhus")
+(codeMapping ICD10CM "A753" ScrubTyphus)
+(diseasePathogen ScrubTyphus OrientiaTsutsugamushi)
+(diseaseSite ScrubTyphus BloodVessel)
+(diseaseSite ScrubTyphus Lung)
+(diseaseSite ScrubTyphus Brain)
+(diseaseSite ScrubTyphus Heart)
+(diseaseProcess ScrubTyphus Vasculitis)
+(diseaseProcess ScrubTyphus Ulceration)
+(diseaseVector ScrubTyphus Mite)
+
+;; --- A77  Spotted fever ---------------------------------------------------
+;; Reuses &%RockyMountainSpottedFever from WMD.kif.
+
+(instance SpottedFever BacterialDisease)
+(documentation SpottedFever EnglishWrittenLanguage "The &%BacterialDisease caused
+by a &%RickettsialAgent carried by a &%Tick, in which the organism multiplies in the
+cells lining the small &%BloodVessels and the resulting &%Vasculitis shows as
+spots that do not blanch.  &%RockyMountainSpottedFever is the severe form.")
+(termFormat EnglishWrittenLanguage SpottedFever "spotted fever")
+(termFormat EnglishWrittenLanguage SpottedFever "tick-borne rickettsiosis")
+(codeMapping ICD10CM "A77" SpottedFever)
+(diseaseSite SpottedFever BloodVessel)
+(diseaseProcess SpottedFever Vasculitis)
+(diseaseVector SpottedFever Tick)
+(diseaseSymptom SpottedFever Fever)
+
+(subAttribute RockyMountainSpottedFever SpottedFever)
+(codeMapping ICD10CM "A770" RockyMountainSpottedFever)
+(diseasePathogen RockyMountainSpottedFever RickettsiaRickettsii)
+(diseaseSite RockyMountainSpottedFever BloodVessel)
+(diseaseSite RockyMountainSpottedFever Brain)
+(diseaseSite RockyMountainSpottedFever Skin)
+(diseaseProcess RockyMountainSpottedFever Vasculitis)
+(diseaseVector RockyMountainSpottedFever Tick)
+(diseaseIncubation RockyMountainSpottedFever
+  (MeasureFn 2 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+;; --- A78  Q fever ----------------------------------------------------------
+;; Reuses &%QFever from WMD.kif.
+
+(codeMapping ICD10CM "A78" QFever)
+(instance QFever ZoonoticDisease)
+(diseasePathogen QFever CoxiellaBurnetii)
+(diseaseSite QFever Lung)
+(diseaseSite QFever Liver)
+(diseaseSite QFever Heart)
+(diseaseProcess QFever GranulomaFormation)
+(diseaseTransmission QFever InhalationTransmission)
+(diseaseIncubation QFever
+  (MeasureFn 9 DayDuration)
+  (MeasureFn 40 DayDuration))
+
+;; --- A79  Other rickettsioses -----------------------------------------------
+;; A residual category.  Trench fever (A79.0) and ehrlichiosis (A79.82) are
+;; given terms because they are named conditions in their own right.
+
+(instance TrenchFever BacterialDisease)
+(documentation TrenchFever EnglishWrittenLanguage "The &%BacterialDisease caused
+by &%BartonellaQuintana and carried by the &%BodyLouse, in which fever returns
+about every five days and the shins ache.  It appeared among soldiers in the
+trenches of the First World War and appears now among people living without
+shelter, for the same reason: it follows crowding without the means to wash or
+change clothes.")
+(termFormat EnglishWrittenLanguage TrenchFever "trench fever")
+(termFormat EnglishWrittenLanguage TrenchFever "five-day fever")
+(codeMapping ICD10CM "A790" TrenchFever)
+(diseasePathogen TrenchFever BartonellaQuintana)
+(diseaseSite TrenchFever BloodVessel)
+
+(=>
+  (and
+    (attribute ?O TrenchFever)
+    (instance ?B Blood)
+    (part ?B ?O))
+  (exists (?P)
+    (and
+      (instance ?P BartonellaQuintana)
+      (located ?P ?B))))
+
+(diseaseVector TrenchFever BodyLouse)
+(diseaseSymptom TrenchFever Fever)
+(processSymptom TrenchFever Headache)
+
+(instance Ehrlichiosis BacterialDisease)
+(documentation Ehrlichiosis EnglishWrittenLanguage "The &%BacterialDisease caused
+by &%Ehrlichia carried by a &%Tick, in which the organism multiplies inside
+&%WhiteBloodCells and kills them, so that fever, headache and aching are
+accompanied by a fall in the blood count.  Unlike the spotted fevers it often
+produces no rash at all.")
+(termFormat EnglishWrittenLanguage Ehrlichiosis "ehrlichiosis")
+(codeMapping ICD10CM "A7982" Ehrlichiosis)
+(diseasePathogen Ehrlichiosis Ehrlichia)
+(diseaseSite Ehrlichiosis WhiteBloodCell)
+(diseaseVector Ehrlichiosis Tick)
+(diseaseSymptom Ehrlichiosis Fever)
+(processSymptom Ehrlichiosis Headache)
+
+(=>
+  (attribute ?O Ehrlichiosis)
+  (exists (?N ?W)
+    (and
+      (instance ?N Necrosis)
+      (instance ?W WhiteBloodCell)
+      (part ?W ?O)
+      (patient ?N ?W))))
+
+;; --- A80  Acute poliomyelitis ----------------------------------------------
+
+(instance Poliomyelitis ViralDisease)
+(documentation Poliomyelitis EnglishWrittenLanguage "The &%ViralDisease caused by
+&%Poliovirus, swallowed in water contaminated with excrement.  In almost every
+infection it does no more than multiply in the gut and cause a sore throat; in
+about one in a hundred it reaches the &%SpinalCord and destroys the
+&%MotorNeurons of its front horn, leaving a &%FlaccidParalysis, usually of one
+leg, that does not recover because those cells are not replaced.  Most of those
+who spread it are therefore not ill, which is why it could not be contained
+except by vaccination.")
+(termFormat EnglishWrittenLanguage Poliomyelitis "poliomyelitis")
+(termFormat EnglishWrittenLanguage Poliomyelitis "polio")
+(codeMapping ICD10CM "A80" Poliomyelitis)
+(diseasePathogen Poliomyelitis Poliovirus)
+(diseaseSite Poliomyelitis SpinalCord)
+(diseaseSite Poliomyelitis MotorNeuron)
+(diseaseSite Poliomyelitis SmallIntestine)
+(diseaseProcess Poliomyelitis Necrosis)
+(diseaseTransmission Poliomyelitis FecalOralTransmission)
+(diseaseTransmission Poliomyelitis IngestionTransmission)
+(diseaseSymptom Poliomyelitis FlaccidParalysis)
+(diseaseSymptom Poliomyelitis Fever)
+(diseaseIncubation Poliomyelitis
+  (MeasureFn 7 DayDuration)
+  (MeasureFn 21 DayDuration))
+
+(=>
+  (attribute ?O Poliomyelitis)
+  (exists (?N ?M)
+    (and
+      (instance ?N Necrosis)
+      (instance ?M MotorNeuron)
+      (part ?M ?O)
+      (patient ?N ?M))))
+
+;; --- A81  Atypical virus infections of the central nervous system -----------
+;; The two members of this category that are named conditions are given terms.
+;; &%CreutzfeldtJakobDisease is in it although its agent is not a virus at all.
+
+(subclass PrionDisease DiseaseOrSyndrome)
+(documentation PrionDisease EnglishWrittenLanguage "A &%DiseaseOrSyndrome caused
+by a &%Prion: a protein the body makes itself, misfolded, which forces the normal
+form to misfold as it touches it.  It is transmissible without being an
+&%InfectiousDisease in SUMO's sense, because its agent is not an &%Organism, and
+nothing can be done to it that is done to organisms: it is destroyed by neither
+boiling nor the sterilization that kills every &%Microorganism.")
+(termFormat EnglishWrittenLanguage PrionDisease "prion disease")
+(termFormat EnglishWrittenLanguage PrionDisease "transmissible spongiform encephalopathy")
+
+(=>
+  (and
+    (instance ?D PrionDisease)
+    (attribute ?O ?D))
+  (exists (?P)
+    (and
+      (instance ?P Prion)
+      (located ?P ?O))))
+
+(=>
+  (instance ?D PrionDisease)
+  (not
+    (exists (?PATH)
+      (diseasePathogen ?D ?PATH))))
+
+(instance CreutzfeldtJakobDisease PrionDisease)
+(instance CreutzfeldtJakobDisease LifeThreateningDisease)
+(documentation CreutzfeldtJakobDisease EnglishWrittenLanguage "The
+&%PrionDisease in which misfolded protein accumulates in the &%Brain and leaves
+it riddled with microscopic holes, so that dementia, involuntary jerking and loss
+of balance progress over months to death.  Most cases arise from a protein
+misfolding spontaneously, about one in eight from an inherited mutation, and a few
+from surgery with instruments that earlier sterilization did not clean of it.  It
+is always fatal.")
+(termFormat EnglishWrittenLanguage CreutzfeldtJakobDisease "Creutzfeldt-Jakob disease")
+(codeMapping ICD10CM "A810" CreutzfeldtJakobDisease)
+(diseaseSite CreutzfeldtJakobDisease Brain)
+(diseaseProcess CreutzfeldtJakobDisease Necrosis)
+(processSymptom CreutzfeldtJakobDisease Seizure)
+
+(instance SubacuteSclerosingPanencephalitis ViralDisease)
+(instance SubacuteSclerosingPanencephalitis LifeThreateningDisease)
+(documentation SubacuteSclerosingPanencephalitis EnglishWrittenLanguage "The
+&%ViralDisease in which a &%MeaslesVirus that stayed in the &%Brain after an
+ordinary attack of measles, usually in infancy, begins about ten years later to
+destroy it, so that behaviour changes, the child jerks, loses sight and
+intellect, and dies.  It is why measles in a child under two matters long after
+the rash has gone.")
+(termFormat EnglishWrittenLanguage SubacuteSclerosingPanencephalitis "subacute sclerosing panencephalitis")
+(codeMapping ICD10CM "A811" SubacuteSclerosingPanencephalitis)
+(diseasePathogen SubacuteSclerosingPanencephalitis MeaslesVirus)
+(diseaseSite SubacuteSclerosingPanencephalitis Brain)
+(diseaseProcess SubacuteSclerosingPanencephalitis Encephalitis)
+(diseaseProcess SubacuteSclerosingPanencephalitis Necrosis)
+(processSymptom SubacuteSclerosingPanencephalitis Seizure)
+
+;; --- A82  Rabies -------------------------------------------------------------
+
+(instance Rabies ViralDisease)
+(instance Rabies ZoonoticDisease)
+(instance Rabies LifeThreateningDisease)
+(instance Rabies VaccinatableDisease)
+(documentation Rabies EnglishWrittenLanguage "The &%ViralDisease caused by
+&%RabiesVirus, acquired from the bite of an infected mammal.  The virus
+multiplies in the muscle at the bite and then travels along the &%Nerves to the
+&%Brain rather than through the &%Blood, which is why it takes one to three
+months to arrive and why a vaccine given after the bite can still forestall it.
+Once the brain is reached the &%Encephalitis is untreatable and death follows:
+of those who reach that point, virtually none survive.  Dogs cause almost all
+human cases where dogs are not vaccinated.")
+(termFormat EnglishWrittenLanguage Rabies "rabies")
+(termFormat EnglishWrittenLanguage Rabies "hydrophobia")
+(codeMapping ICD10CM "A82" Rabies)
+(diseasePathogen Rabies RabiesVirus)
+(diseaseSite Rabies Brain)
+(diseaseSite Rabies Nerve)
+(diseaseProcess Rabies Encephalitis)
+(diseaseTransmission Rabies AnimalBiteTransmission)
+(diseaseTransmission Rabies WoundTransmission)
+(diseaseIncubation Rabies
+  (MeasureFn 1 WeekDuration)
+  (MeasureFn 52 WeekDuration))
+
+;; --- A83, A84, A85, A86  Viral encephalitis ----------------------------------
+;; Reuses &%JapaneseEncephalitis from WMD.kif.
+
+(instance MosquitoBorneEncephalitis ViralDisease)
+(documentation MosquitoBorneEncephalitis EnglishWrittenLanguage "The
+&%ViralDisease in which a &%Virus carried by a &%Mosquito reaches the &%Brain and
+inflames it.  In all of its forms most infections cause nothing worse than a
+fever, and the few that reach the brain leave permanent damage in a large share
+of survivors, because &%NerveCells are not replaced.  People are a dead end for
+these viruses, which circulate between birds or pigs and mosquitos, so human
+cases follow the vector's season and cannot be stopped by isolating the sick.")
+(termFormat EnglishWrittenLanguage MosquitoBorneEncephalitis "mosquito-borne encephalitis")
+(codeMapping ICD10CM "A83" MosquitoBorneEncephalitis)
+(diseaseSite MosquitoBorneEncephalitis Brain)
+(diseaseProcess MosquitoBorneEncephalitis Encephalitis)
+(diseaseVector MosquitoBorneEncephalitis Mosquito)
+(diseaseSymptom MosquitoBorneEncephalitis Fever)
+(processSymptom MosquitoBorneEncephalitis Seizure)
+
+(subAttribute JapaneseEncephalitis MosquitoBorneEncephalitis)
+(codeMapping ICD10CM "A830" JapaneseEncephalitis)
+(diseasePathogen JapaneseEncephalitis JapaneseEncephalitisVirus)
+(diseaseSite JapaneseEncephalitis Brain)
+(diseaseProcess JapaneseEncephalitis Encephalitis)
+(diseaseVector JapaneseEncephalitis Mosquito)
+(diseaseIncubation JapaneseEncephalitis
+  (MeasureFn 5 DayDuration)
+  (MeasureFn 15 DayDuration))
+
+(=>
+  (attribute ?O JapaneseEncephalitis)
+  (exists (?P ?V)
+    (and
+      (instance ?P Pig)
+      (instance ?V JapaneseEncephalitisVirus)
+      (located ?V ?P))))
+
+;; &%TickBorneEncephalitis is defined in WMD.kif as a class of &%ViralDisease
+;; rather than as a single attribute, because the European, Siberian and Far
+;; Eastern forms differ in severity.  Its content is therefore stated of its
+;; instances.
+
+(codeMapping ICD10CM "A84" TickBorneEncephalitis)
+
+(=>
+  (instance ?D TickBorneEncephalitis)
+  (and
+    (diseasePathogen ?D TickBorneEncephalitisVirus)
+    (diseaseSite ?D Brain)
+    (diseaseSite ?D Meninges)
+    (diseaseSite ?D SpinalCord)
+    (diseaseProcess ?D Encephalitis)
+    (diseaseProcess ?D Meningitis)
+    (diseaseVector ?D Tick)
+    (diseaseTransmission ?D IngestionTransmission)))
+
+;; A85 and A86 are residual and unspecified categories for viral encephalitis;
+;; their members have (diseaseProcess ... Encephalitis).
+
+;; --- A87  Viral meningitis -----------------------------------------------------
+
+(instance ViralMeningitis ViralDisease)
+(documentation ViralMeningitis EnglishWrittenLanguage "The &%ViralDisease in
+which a &%Virus, most often an &%Enterovirus, inflames the &%Meninges, producing
+fever, headache, a stiff neck and a dislike of light.  It is far commoner and far
+less dangerous than bacterial meningitis, from which it cannot be told apart at
+the bedside, and most of those who have it recover without treatment.")
+(termFormat EnglishWrittenLanguage ViralMeningitis "viral meningitis")
+(termFormat EnglishWrittenLanguage ViralMeningitis "aseptic meningitis")
+(codeMapping ICD10CM "A87" ViralMeningitis)
+(diseasePathogen ViralMeningitis Enterovirus)
+(diseaseSite ViralMeningitis Meninges)
+(diseaseProcess ViralMeningitis Meningitis)
+(diseaseSymptom ViralMeningitis Fever)
+(processSymptom ViralMeningitis Headache)
+
+(contraryAttribute ViralMeningitis MeningococcalDisease)
+
+;; A88 and A89 are residual and unspecified categories for viral infections of
+;; the central nervous system.
+
+;; --- A90, A91  Dengue ------------------------------------------------------
+;; Reuses &%DengueFever and &%DengueHemorrhagicFever from WMD.kif.
+
+(codeMapping ICD10CM "A90" DengueFever)
+(instance DengueFever VectorBorneDisease)
+(diseasePathogen DengueFever DengueFeverVirus)
+(diseaseSite DengueFever BloodVessel)
+(diseaseVector DengueFever Mosquito)
+(diseaseSymptom DengueFever Fever)
+(processSymptom DengueFever Headache)
+(diseaseSymptom DengueFever JointPain)
+(diseaseIncubation DengueFever
+  (MeasureFn 3 DayDuration)
+  (MeasureFn 14 DayDuration))
+
+(codeMapping ICD10CM "A91" DengueHemorrhagicFever)
+(instance DengueHemorrhagicFever VectorBorneDisease)
+(diseasePathogen DengueHemorrhagicFever DengueFeverVirus)
+(diseaseSite DengueHemorrhagicFever BloodVessel)
+(diseaseProcess DengueHemorrhagicFever Hemorrhage)
+(diseaseVector DengueHemorrhagicFever Mosquito)
+
+(subAttribute DengueHemorrhagicFever DengueFever)
+
+;; --- A92  Other mosquito-borne viral fevers ----------------------------------
+;; Reuses &%RiftValleyFever from WMD.kif.  Its two commonest members,
+;; chikungunya and Zika fever, are given terms.
+
+(instance Chikungunya ViralDisease)
+(instance Chikungunya VectorBorneDisease)
+(documentation Chikungunya EnglishWrittenLanguage "The &%ViralDisease caused by
+&%ChikungunyaVirus and carried by &%Mosquitos of the genus Aedes, in which a
+sudden high fever is accompanied by joint pain severe enough to bend the sufferer
+double, which is what the name means.  Few die of it, but in a third of severe
+cases the joint pain persists for months or years after the virus has gone.  The
+same mosquitos carry &%DengueFever and &%ZikaFever, so the three appear
+together.")
+(termFormat EnglishWrittenLanguage Chikungunya "chikungunya")
+(codeMapping ICD10CM "A920" Chikungunya)
+(diseasePathogen Chikungunya ChikungunyaVirus)
+(diseaseSite Chikungunya BodyJoint)
+(diseaseSite Chikungunya Spleen)
+(diseaseProcess Chikungunya Inflammation)
+(diseaseVector Chikungunya Mosquito)
+(diseaseSymptom Chikungunya Fever)
+(diseaseSymptom Chikungunya JointPain)
+(diseaseIncubation Chikungunya
+  (MeasureFn 1 DayDuration)
+  (MeasureFn 12 DayDuration))
+
+(instance ZikaFever ViralDisease)
+(instance ZikaFever VectorBorneDisease)
+(documentation ZikaFever EnglishWrittenLanguage "The &%ViralDisease caused by
+&%ZikaVirus and carried by &%Mosquitos of the genus Aedes.  In the person
+infected it is mild or causes nothing at all; its importance is that it crosses
+the &%Placenta and infects the cells from which the fetal &%Brain is built,
+killing them, so that the child is born with a small head and lasting damage.  It
+is the only mosquito-borne virus of its kind that also passes by
+&%SexualTransmission.")
+(termFormat EnglishWrittenLanguage ZikaFever "Zika fever")
+(codeMapping ICD10CM "A925" ZikaFever)
+(diseasePathogen ZikaFever ZikaVirus)
+(diseaseSite ZikaFever Brain)
+(diseaseSite ZikaFever Placenta)
+(diseaseProcess ZikaFever Necrosis)
+(diseaseVector ZikaFever Mosquito)
+(diseaseTransmission ZikaFever SexualTransmission)
+(diseaseTransmission ZikaFever VerticalTransmission)
+(diseaseSymptom ZikaFever Fever)
+
+(codeMapping ICD10CM "A924" RiftValleyFever)
+(instance RiftValleyFever VectorBorneDisease)
+(instance RiftValleyFever ZoonoticDisease)
+(diseasePathogen RiftValleyFever RiftValleyFeverVirus)
+(diseaseSite RiftValleyFever Liver)
+(diseaseSite RiftValleyFever Brain)
+(diseaseSite RiftValleyFever Eye)
+(diseaseProcess RiftValleyFever Necrosis)
+(diseaseVector RiftValleyFever Mosquito)
+(diseaseTransmission RiftValleyFever DirectContactTransmission)
+
+(=>
+  (attribute ?O RiftValleyFever)
+  (exists (?A ?V)
+    (and
+      (or
+        (instance ?A Cattle)
+        (instance ?A Sheep)
+        (instance ?A Goat))
+      (instance ?V RiftValleyFeverVirus)
+      (located ?V ?A))))
+
+;; A93 and A94 are residual and unspecified categories for arthropod-borne
+;; viral fevers; their members are &%VectorBorneDiseases.
+
+;; --- A95  Yellow fever -------------------------------------------------------
+
+(instance YellowFever ViralDisease)
+(instance YellowFever VectorBorneDisease)
+(instance YellowFever LifeThreateningDisease)
+(instance YellowFever VaccinatableDisease)
+(documentation YellowFever EnglishWrittenLanguage "The &%ViralDisease caused by
+&%YellowFeverVirus and carried by &%Mosquitos.  In most of those infected it is a
+fever that passes in a few days; in about one in seven it returns after an
+apparent recovery as a second, toxic phase in which the &%Liver is destroyed, the
+skin turns yellow, and blood is vomited.  Between a fifth and a half of those who
+reach that phase die.  A single dose of vaccine protects for life, which is why
+it is required of travellers.")
+(termFormat EnglishWrittenLanguage YellowFever "yellow fever")
+(codeMapping ICD10CM "A95" YellowFever)
+(diseasePathogen YellowFever YellowFeverVirus)
+(diseaseSite YellowFever Liver)
+(diseaseSite YellowFever Kidney)
+(diseaseProcess YellowFever Necrosis)
+(diseaseProcess YellowFever Hemorrhage)
+(diseaseVector YellowFever Mosquito)
+(diseaseSymptom YellowFever Fever)
+(diseaseIncubation YellowFever
+  (MeasureFn 3 DayDuration)
+  (MeasureFn 6 DayDuration))
+
+;; --- A96  Arenaviral hemorrhagic fever ---------------------------------------
+;; Reuses &%LassaFever and &%HemorrhagicFever from WMD.kif.
+
+(codeMapping ICD10CM "A962" LassaFever)
+(instance LassaFever ZoonoticDisease)
+(diseasePathogen LassaFever LassaVirus)
+(diseaseSite LassaFever BloodVessel)
+(diseaseProcess LassaFever Hemorrhage)
+(diseaseTransmission LassaFever InhalationTransmission)
+(diseaseTransmission LassaFever DirectContactTransmission)
+(diseaseIncubation LassaFever
+  (MeasureFn 7 DayDuration)
+  (MeasureFn 21 DayDuration))
+
+(=>
+  (attribute ?O LassaFever)
+  (exists (?R ?V)
+    (and
+      (instance ?R Rodent)
+      (instance ?V LassaVirus)
+      (located ?V ?R))))
+
+;; --- A98  Other viral hemorrhagic fevers -------------------------------------
+;; A residual category.  Two of its members are named conditions.
+
+(instance CrimeanCongoHemorrhagicFever VectorBorneDisease)
+(instance CrimeanCongoHemorrhagicFever ZoonoticDisease)
+(codeMapping ICD10CM "A980" CrimeanCongoHemorrhagicFever)
+(diseasePathogen CrimeanCongoHemorrhagicFever CrimeanCongoHemorrhagicFeverVirus)
+(diseaseSite CrimeanCongoHemorrhagicFever BloodVessel)
+(diseaseSite CrimeanCongoHemorrhagicFever Liver)
+(diseaseProcess CrimeanCongoHemorrhagicFever Hemorrhage)
+(diseaseProcess CrimeanCongoHemorrhagicFever Necrosis)
+(diseaseVector CrimeanCongoHemorrhagicFever Tick)
+(diseaseTransmission CrimeanCongoHemorrhagicFever DirectContactTransmission)
+(diseaseIncubation CrimeanCongoHemorrhagicFever
+  (MeasureFn 2 DayDuration)
+  (MeasureFn 13 DayDuration))
+
+(instance EbolaVirusDisease ViralDisease)
+(instance EbolaVirusDisease LifeThreateningDisease)
+(documentation EbolaVirusDisease EnglishWrittenLanguage "The &%ViralDisease
+caused by &%EbolaVirus, acquired from the body fluids of an infected person or
+animal and not through the air.  Fever, vomiting and profuse diarrhea are
+followed in some by bleeding as the small &%BloodVessels fail.  It kills a large
+share of those it infects and spreads above all to those who care for the sick
+and prepare the dead, which is why it travels along the lines of family and
+hospital rather than of trade.")
+(termFormat EnglishWrittenLanguage EbolaVirusDisease "Ebola virus disease")
+(codeMapping ICD10CM "A984" EbolaVirusDisease)
+(diseasePathogen EbolaVirusDisease EbolaVirus)
+(diseaseSite EbolaVirusDisease BloodVessel)
+(diseaseSite EbolaVirusDisease Liver)
+(diseaseProcess EbolaVirusDisease Hemorrhage)
+(diseaseProcess EbolaVirusDisease Necrosis)
+(diseaseTransmission EbolaVirusDisease DirectContactTransmission)
+(diseaseSymptom EbolaVirusDisease Fever)
+(diseaseSymptom EbolaVirusDisease Diarrhea)
+
+;; A99 is the placeholder for an unspecified viral hemorrhagic fever; its
+;; members fall under &%HemorrhagicFever, defined in WMD.kif.
