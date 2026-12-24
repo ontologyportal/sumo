@@ -28,14 +28,22 @@ Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
 | MDC049-MDC060 | definitions | the rules written for the terms that had none: the three routes of transmission that only had a `subAttribute`, `Pathogen`, the toxins, `Scarring`, `BodyLouse` and `Shigella` |
 | MDC061-MDC067 | chapterB | the helminth framework, shingles as reactivation, the skin eruption, and the corrected cause of valley fever |
 | MDC068-MDC087 | chapterC | the neoplasm framework: that a condition needs only a `diseaseNeoplasm` and a `diseaseSite`, that a neoplasm is a population that divided, that a leukemia is a neoplasm and not a `Tumor`, that `neoplasmOrigin` puts the right cell in the growth, the viruses that cause cancer, and the secondary growth defined by `Metastasizing` |
+| MDC088-MDC107 | chapterD | the third behaviour of a growth: that a carcinoma in situ is confined to its epithelium, seeds nothing and is not a carcinoma; the benign growths and the cells they come from; and then the relations of ICD-10 chapter III, which say what a condition consists in lacking -- less of a substance than a well person has, fewer of a cell, or a gene got from a parent |
 
-Nine are negative controls that must not prove: MDC020 (cholera is not
+Twelve are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
 A04), MDC059 (a food-borne disease need not have come from excrement, which
-is what keeps the routes apart), MDC082 (nothing is mapped to C80) and MDC083
-(a melanoma is not a carcinoma).
+is what keeps the routes apart), MDC082 (nothing is mapped to C80), MDC083
+(a melanoma is not a carcinoma), MDC090 (a carcinoma in situ of the breast is
+not a cancer), MDC097 (nothing is mapped to D49) and MDC107 (sarcoidosis has
+no pathogen).
+
+A negative control checks that nothing in the knowledge base asserts the
+claim. It never establishes the negative itself: no open-world prover can do
+that, and a test that asks one to is a defect in the test. MDC085 was written
+that way and corrected.
 
 **Higher-order axioms are in the file and will not appear in FOF or TFF proofs.**
 `holdsDuring` is dropped by those translations, so the axioms that say a sequela
@@ -67,7 +75,13 @@ The 20 chapter C tests split the same way: 11 prove natively, seven more under
 Vampire (MDC068 1.1s, MDC069 2.0s, MDC074 3.5s, MDC075 2.4s, MDC078 0.7s,
 MDC080 0.7s, MDC085 0.6s), and two close in neither.
 
-56 of the 87 prove with the native backend. Of the 31 it does not close, 27
+Chapter D is the sharpest split of the four. Eight of its 20 prove natively,
+and the other twelve do not time out: the native backend gives up after four to
+twenty seconds. Eleven of those twelve then prove under Vampire in **under
+three quarters of a second each**, which is as plain a statement as this suite
+makes that a native failure says nothing about the content.
+
+64 of the 107 prove with the native backend. Of the 43 it does not close, 38
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
@@ -88,6 +102,13 @@ out is not the one that breathed it in. It was dropped; the term's documentation
 says so. Re-run MDC007 after touching any axiom that concludes or triggers on
 `located`.
 
+**Chapter D's tests load eight files, not six.** `Gene` is declared in
+`VirusProteinAndCellPart.kif` and `ClottingFactor` in `Pharmacology.kif`, both
+of which chapter D depends on, so MDC088-MDC107 name those two files as well.
+The extra files are not what makes those tests hard: two of the native
+failures were rerun against the old six-file knowledge base and failed
+identically.
+
 **The embedded backend does not honour `(time 60)`.** The native backend stops
 at the limit the test file names and reports a timeout; the embedded Vampire
 runs unbounded. A chapter C run of nine tests proved four in under nine seconds
@@ -102,7 +123,7 @@ for t in MDC076 MDC077; do
 done
 ```
 
-Four tests do not close in any prover tried. MDC017 and MDC046 each need a
+Five tests do not close in any prover tried. MDC017 and MDC046 each need a
 single resolution step against an axiom asserted in the file; both ask for an
 existential whose witness is typed only by membership of a heavily axiomatized
 process class. MDC076 and MDC077 ask the `neoplasmOrigin` claim of every
@@ -112,6 +133,13 @@ shape that MDC007 and MDC064 also stall on. MDC085 is the same claim asked of
 one named condition, and proves in 0.6 seconds; the universal pair is kept
 because the claim is the one worth asking, and what it records is a limit of the
 provers, not of the content.
+
+MDC105 is the fifth, and it was expected. It asks the general axiom of
+`diseaseCytopenia`, which counts the cells in equal volumes of blood with
+`CardinalityFn` over a `KappaFn`; the second argument of `KappaFn` is a
+`Formula`, so the axiom is higher-order and a translation to first-order logic
+need not carry it. It is in the file because it is what the condition consists
+in, and the test is in the suite to record that no prover here reaches it.
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \
