@@ -27,20 +27,25 @@ Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
 | MDC047-MDC048 | coding | that a residual ICD-10 category is mapped to no term, and that cholera is A00 |
 | MDC049-MDC060 | definitions | the rules written for the terms that had none: the three routes of transmission that only had a `subAttribute`, `Pathogen`, the toxins, `Scarring`, `BodyLouse` and `Shigella` |
 | MDC061-MDC067 | chapterB | the helminth framework, shingles as reactivation, the skin eruption, and the corrected cause of valley fever |
+| MDC068-MDC087 | chapterC | the neoplasm framework: that a condition needs only a `diseaseNeoplasm` and a `diseaseSite`, that a neoplasm is a population that divided, that a leukemia is a neoplasm and not a `Tumor`, that `neoplasmOrigin` puts the right cell in the growth, the viruses that cause cancer, and the secondary growth defined by `Metastasizing` |
 
-Seven are negative controls that must not prove: MDC020 (cholera is not
+Nine are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
-A04) and MDC059 (a food-borne disease need not have come from excrement, which
-is what keeps the routes apart).
+A04), MDC059 (a food-borne disease need not have come from excrement, which
+is what keeps the routes apart), MDC082 (nothing is mapped to C80) and MDC083
+(a melanoma is not a carcinoma).
 
 **Higher-order axioms are in the file and will not appear in FOF or TFF proofs.**
 `holdsDuring` is dropped by those translations, so the axioms that say a sequela
-follows its disease, that shingles follows chickenpox, and that panencephalitis
-follows measles are present in the ontology and absent from any proof fed by
-them. No test asserts them; a test that did would fail for a reason that is not
-about the content.
+follows its disease, that shingles follows chickenpox, that panencephalitis
+follows measles, that a carcinogen was taken in at an earlier time
+(`diseaseCarcinogen`) and that a herpesvirus stays in a living host are present
+in the ontology and absent from any proof fed by them. No test asserts them;
+MDC079 and MDC087 ask only for the facts those axioms act on, and say so in
+their own derivation notes. A test that asked for the consequence would fail
+for a reason that is not about the content.
 
 **MDC007 is fragile.** It asks that a vector carries the pathogen of the disease
 it carries, of every disease having both a `diseaseVector` and a
@@ -58,7 +63,11 @@ Vampire proves it in 7 seconds and the native backend times out. MDC062, the
 negative control, is confirmed on the native backend at 60 seconds. If a test
 fails, try the other backend before concluding anything.
 
-45 of the 67 prove with the native backend. Of the 22 it does not close, 20
+The 20 chapter C tests split the same way: 11 prove natively, seven more under
+Vampire (MDC068 1.1s, MDC069 2.0s, MDC074 3.5s, MDC075 2.4s, MDC078 0.7s,
+MDC080 0.7s, MDC085 0.6s), and two close in neither.
+
+56 of the 87 prove with the native backend. Of the 31 it does not close, 27
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
@@ -79,10 +88,30 @@ out is not the one that breathed it in. It was dropped; the term's documentation
 says so. Re-run MDC007 after touching any axiom that concludes or triggers on
 `located`.
 
-MDC017 and MDC046 do not close in any prover tried, although each needs a single
-resolution step against an axiom asserted in the file. Both ask for an
+**The embedded backend does not honour `(time 60)`.** The native backend stops
+at the limit the test file names and reports a timeout; the embedded Vampire
+runs unbounded. A chapter C run of nine tests proved four in under nine seconds
+and then sat on the fifth for ten hours. Run the embedded backend one test at a
+time under an external wall-clock cap, or a single hard query will hide every
+result behind it:
+
+```bash
+for t in MDC076 MDC077; do
+  timeout -s KILL 300 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif \
+    -f Medicine.kif -f WMD.kif -f MedicalConditions.kif test --backend embedded dir/$t
+done
+```
+
+Four tests do not close in any prover tried. MDC017 and MDC046 each need a
+single resolution step against an axiom asserted in the file; both ask for an
 existential whose witness is typed only by membership of a heavily axiomatized
-process class.
+process class. MDC076 and MDC077 ask the `neoplasmOrigin` claim of every
+`Carcinoma` and every `Adenocarcinoma`, which needs a class variable
+instantiated in `instance` position over a universally quantified set -- the
+shape that MDC007 and MDC064 also stall on. MDC085 is the same claim asked of
+one named condition, and proves in 0.6 seconds; the universal pair is kept
+because the claim is the one worth asking, and what it records is a limit of the
+provers, not of the content.
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \

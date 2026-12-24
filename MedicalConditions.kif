@@ -5261,3 +5261,2403 @@ than of the organism, which is why treating the infection does not reverse it.")
 (codeMapping ICD10CM "B950" StreptococcusA)
 (codeMapping ICD10CM "B956" StaphylococcusAureus)
 (codeMapping ICD10CM "B962" EscherichiaColi)
+
+;; ===========================================================================
+;; 16.  ICD-10 chapter II, C00-C96: what a neoplasm is
+;;
+;;      Chapter C is not built like chapters A and B.  There the categories
+;;      named conditions and the sites varied under them; here all 91
+;;      categories name the same kind of thing, and what varies is where it
+;;      is and which cell it came from.  So the chapter needs a class for the
+;;      thing in the body, a few subclasses for the cell it arose from, and
+;;      a relation tying a condition to the kind of neoplasm it consists in,
+;;      in the manner of &%diseasePathogen.
+;;
+;;      SUMO already has &%Cancer, an attribute, and &%Tumor, a mass of
+;;      &%Tissue.  Neither is the general class this chapter needs: leukemia
+;;      is a neoplasm and forms no mass, so &%Tumor is too narrow, and
+;;      &%Cancer is a condition rather than the growth that condition
+;;      consists in.  &%Neoplasm is added above &%Tumor, and the conditions
+;;      of this chapter are &%subAttributes of &%Cancer.
+;; ===========================================================================
+
+;; ---- The growth itself ----------------------------------------------------
+
+(subclass Neoplasm AbnormalAnatomicalStructure)
+(documentation
+  Neoplasm
+  EnglishWrittenLanguage
+  "A population of &%Cells within an &%Organism, descended by division from a
+&%Cell of that &%Organism, which goes on dividing after the growth of the
+&%Organism that would normally stop it has stopped.  A &%Neoplasm need not be a
+mass: in leukemia the population circulates in the &%Blood, which is why
+&%Neoplasm is more general than &%Tumor.  A &%Neoplasm is either a
+&%MalignantNeoplasm or a &%BenignNeoplasm according to whether it gives rise to
+&%Metastasizing.")
+(termFormat EnglishWrittenLanguage Neoplasm "neoplasm")
+
+(=>
+  (instance ?NEO Neoplasm)
+  (exists (?ORG)
+    (and
+      (instance ?ORG Organism)
+      (part ?NEO ?ORG))))
+
+(=>
+  (instance ?NEO Neoplasm)
+  (exists (?PARENT ?CHILD ?DIV)
+    (and
+      (instance ?PARENT Cell)
+      (part ?PARENT ?NEO)
+      (instance ?CHILD Cell)
+      (part ?CHILD ?NEO)
+      (instance ?DIV Replication)
+      (agent ?DIV ?PARENT)
+      (result ?DIV ?CHILD))))
+
+(=>
+  (instance ?NEO Neoplasm)
+  (exists (?GROWTH)
+    (and
+      (instance ?GROWTH Growth)
+      (experiencer ?GROWTH ?NEO))))
+
+;; &%Tumor, which SUMO already has, is the &%Neoplasm that forms a mass.  Its
+;; own axiom in Mid-level-ontology.kif gives it &%Tissue as a part; this says
+;; what it is a kind of.
+
+(subclass Tumor Neoplasm)
+
+(subclass MalignantNeoplasm Neoplasm)
+(documentation
+  MalignantNeoplasm
+  EnglishWrittenLanguage
+  "A &%Neoplasm whose cells leave it: it both destroys the &%BodyPart it grows
+in and is the &%origin of &%Metastasizing, by which a second &%Neoplasm of the
+same kind appears in a &%BodyPart that is not connected to the first.  The
+distinction from a &%BenignNeoplasm is this spread and not the size or the
+situation of the growth.")
+(termFormat EnglishWrittenLanguage MalignantNeoplasm "malignant neoplasm")
+
+(=>
+  (instance ?NEO MalignantNeoplasm)
+  (exists (?BP ?PROC)
+    (and
+      (instance ?BP BodyPart)
+      (part ?NEO ?BP)
+      (instance ?PROC PathologicProcess)
+      (located ?PROC ?BP)
+      (agent ?PROC ?NEO))))
+
+(subclass BenignNeoplasm Neoplasm)
+(documentation
+  BenignNeoplasm
+  EnglishWrittenLanguage
+  "A &%Neoplasm that gives rise to no &%Metastasizing: its cells stay where
+they arose.  A &%BenignNeoplasm may still harm the &%Organism, by occupying the
+room another &%BodyPart needs, but it does not appear elsewhere.  ICD-10 codes
+these in D10-D36 rather than in chapter C.")
+(termFormat EnglishWrittenLanguage BenignNeoplasm "benign neoplasm")
+
+(=>
+  (instance ?NEO BenignNeoplasm)
+  (not
+    (exists (?MET)
+      (and
+        (instance ?MET Metastasizing)
+        (origin ?MET ?NEO)))))
+
+(disjoint MalignantNeoplasm BenignNeoplasm)
+
+(subclass Metastasizing BiologicalProcess)
+(documentation
+  Metastasizing
+  EnglishWrittenLanguage
+  "The &%BiologicalProcess in which cells of a &%MalignantNeoplasm reach a
+&%BodyPart that is not connected to the one the &%Neoplasm grew in, and there
+become a second &%MalignantNeoplasm.  This is what ICD-10 calls a secondary
+neoplasm and codes in C77-C79, where the code names the &%BodyPart reached and
+not the one departed.")
+(termFormat EnglishWrittenLanguage Metastasizing "metastasizing")
+
+(=>
+  (instance ?MET Metastasizing)
+  (exists (?PRIMARY ?SECONDARY ?BP1 ?BP2)
+    (and
+      (instance ?PRIMARY MalignantNeoplasm)
+      (instance ?SECONDARY MalignantNeoplasm)
+      (origin ?MET ?PRIMARY)
+      (result ?MET ?SECONDARY)
+      (instance ?BP1 BodyPart)
+      (instance ?BP2 BodyPart)
+      (part ?PRIMARY ?BP1)
+      (part ?SECONDARY ?BP2)
+      (not
+        (connected ?BP1 ?BP2)))))
+
+;; ---- Relations ------------------------------------------------------------
+
+(instance diseaseNeoplasm BinaryPredicate)
+(domain diseaseNeoplasm 1 DiseaseOrSyndrome)
+(domainSubclass diseaseNeoplasm 2 Neoplasm)
+(documentation diseaseNeoplasm EnglishWrittenLanguage "(&%diseaseNeoplasm
+?DISEASE ?KIND) means that the &%DiseaseOrSyndrome ?DISEASE consists in the
+presence of a &%Neoplasm of the &%subclass ?KIND: every &%Organism that has
+?DISEASE has an instance of ?KIND as a part.  It stands to chapter C as
+&%diseasePathogen stands to chapter A, and it is independent of &%diseaseSite:
+an adenocarcinoma of the &%Stomach and one of the &%Lung share a
+&%diseaseNeoplasm and differ in site, while a small cell carcinoma and an
+adenocarcinoma of the same &%Lung differ in &%diseaseNeoplasm and share a
+site.")
+(termFormat EnglishWrittenLanguage diseaseNeoplasm "disease neoplasm")
+(format EnglishWrittenLanguage diseaseNeoplasm "%1 %n{doesn't} consist%p{s} of a neoplasm of the kind %2")
+(relatedInternalConcept diseaseNeoplasm diseasePathogen)
+
+(=>
+  (and
+    (diseaseNeoplasm ?DISEASE ?KIND)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?NEO)
+    (and
+      (instance ?NEO ?KIND)
+      (part ?NEO ?ORGANISM))))
+
+;; A condition whose neoplasm is malignant is a &%Cancer.  This is the rule
+;; that saves every condition in the chapter from having to say so.
+
+(=>
+  (and
+    (diseaseNeoplasm ?DISEASE ?KIND)
+    (subclass ?KIND MalignantNeoplasm))
+  (subAttribute ?DISEASE Cancer))
+
+(instance neoplasmOrigin BinaryPredicate)
+(domainSubclass neoplasmOrigin 1 Neoplasm)
+(domainSubclass neoplasmOrigin 2 Cell)
+(documentation neoplasmOrigin EnglishWrittenLanguage "(&%neoplasmOrigin ?KIND
+?CELL) means that a &%Neoplasm of the &%subclass ?KIND is a population of
+&%Cells of the &%subclass ?CELL: the cell it arose from was one of those, and so
+are its descendants.  This is the histological classification, and it is what
+divides a &%Carcinoma from a &%Sarcoma or a &%Melanoma irrespective of where
+either grows.")
+(termFormat EnglishWrittenLanguage neoplasmOrigin "neoplasm origin")
+(format EnglishWrittenLanguage neoplasmOrigin "a %1 %n{isn't} a population of %2")
+
+(=>
+  (and
+    (neoplasmOrigin ?KIND ?CELLKIND)
+    (instance ?NEO ?KIND))
+  (exists (?CELL)
+    (and
+      (instance ?CELL ?CELLKIND)
+      (part ?CELL ?NEO))))
+
+(=>
+  (neoplasmOrigin ?KIND ?CELLKIND)
+  (subclass ?CELLKIND Cell))
+
+;; ===========================================================================
+;; 17.  The anatomy chapter C needs
+;;
+;;      Sixty of the ninety-one categories in chapter C are named by a site
+;;      and nothing else, so the chapter cannot be written at all until the
+;;      sites exist.  About thirty did not.  Each is given a parent, a
+;;      documentation string and one axiom saying what it is connected to or
+;;      what it does, because a &%BodyPart with only a parent and a gloss has
+;;      no formal definition.
+;; ===========================================================================
+
+;; ---- Mouth and pharynx ----------------------------------------------------
+
+(subclass Gum BodyPart)
+(subclass Gum AnimalAnatomicalStructure)
+(documentation
+  Gum
+  EnglishWrittenLanguage
+  "The &%Tissue that covers the jaw and surrounds the base of each &%Tooth.
+The gingiva.  ICD-10 gives it C03 and separates it from the rest of the
+&%Mouth.")
+(termFormat EnglishWrittenLanguage Gum "gum")
+
+(=>
+  (instance ?GUM Gum)
+  (exists (?TOOTH)
+    (and
+      (instance ?TOOTH Tooth)
+      (connected ?GUM ?TOOTH))))
+
+(subclass Palate BodyPart)
+(subclass Palate AnimalAnatomicalStructure)
+(documentation
+  Palate
+  EnglishWrittenLanguage
+  "The roof of the &%Mouth, which separates it from the &%NasalCavity.  Its
+forward part is the &%HardPalate and its rear part the &%SoftPalate.")
+(termFormat EnglishWrittenLanguage Palate "palate")
+
+(subclass HardPalate Palate)
+
+(subclass SoftPalate Palate)
+(documentation
+  SoftPalate
+  EnglishWrittenLanguage
+  "The muscular rear portion of the &%Palate, which closes the
+&%Nasopharynx during &%Swallowing.")
+(termFormat EnglishWrittenLanguage SoftPalate "soft palate")
+
+(=>
+  (instance ?PAL Palate)
+  (exists (?MOUTH ?NC)
+    (and
+      (instance ?MOUTH Mouth)
+      (instance ?NC NasalCavity)
+      (connected ?PAL ?MOUTH)
+      (connected ?PAL ?NC))))
+
+(subclass FloorOfMouth BodyPart)
+(subclass FloorOfMouth AnimalAnatomicalStructure)
+(documentation
+  FloorOfMouth
+  EnglishWrittenLanguage
+  "The &%Tissue beneath the &%Tongue, between it and the jaw.  ICD-10 gives it
+C04, which is why it is a term here and not merely a region of the &%Mouth.")
+(termFormat EnglishWrittenLanguage FloorOfMouth "floor of mouth")
+
+(=>
+  (instance ?FOM FloorOfMouth)
+  (exists (?TONGUE)
+    (and
+      (instance ?TONGUE Tongue)
+      (connected ?FOM ?TONGUE))))
+
+(subclass Pharynx BodyVessel)
+(subclass Pharynx AnimalAnatomicalStructure)
+(documentation
+  Pharynx
+  EnglishWrittenLanguage
+  "The &%BodyVessel behind the &%Mouth and the &%NasalCavity through which both
+&%Air and &%Food pass: it leads to the &%Larynx on one side and the &%Esophagus
+on the other, which is why &%Swallowing and &%Breathing have to be kept apart
+there.  Its three parts are the &%Nasopharynx, the &%Oropharynx and the
+&%Hypopharynx.")
+(termFormat EnglishWrittenLanguage Pharynx "pharynx")
+
+(=>
+  (instance ?PH Pharynx)
+  (exists (?ESO ?LAR ?MOUTH ?NC)
+    (and
+      (instance ?ESO Esophagus)
+      (connected ?PH ?ESO)
+      (instance ?LAR Larynx)
+      (connected ?PH ?LAR)
+      (instance ?MOUTH Mouth)
+      (connected ?PH ?MOUTH)
+      (instance ?NC NasalCavity)
+      (connected ?PH ?NC))))
+
+(subclass Nasopharynx Pharynx)
+(documentation
+  Nasopharynx
+  EnglishWrittenLanguage
+  "The upper part of the &%Pharynx, behind the &%NasalCavity and above the
+&%SoftPalate.  ICD-10 gives it C11; the carcinoma that arises there is the one
+associated with &%EpsteinBarrVirus.")
+(termFormat EnglishWrittenLanguage Nasopharynx "nasopharynx")
+
+(=>
+  (instance ?NP Nasopharynx)
+  (exists (?NC)
+    (and
+      (instance ?NC NasalCavity)
+      (connected ?NP ?NC))))
+
+(subclass Oropharynx Pharynx)
+(documentation
+  Oropharynx
+  EnglishWrittenLanguage
+  "The middle part of the &%Pharynx, behind the &%Mouth, containing the
+&%Tonsils and the base of the &%Tongue.  ICD-10 gives it C10.")
+(termFormat EnglishWrittenLanguage Oropharynx "oropharynx")
+
+(=>
+  (instance ?OP Oropharynx)
+  (exists (?MOUTH)
+    (and
+      (instance ?MOUTH Mouth)
+      (connected ?OP ?MOUTH))))
+
+(subclass Hypopharynx Pharynx)
+(documentation
+  Hypopharynx
+  EnglishWrittenLanguage
+  "The lowest part of the &%Pharynx, where it divides into the &%Larynx and the
+&%Esophagus.  The &%PyriformSinus is part of it.  ICD-10 gives it C13.")
+(termFormat EnglishWrittenLanguage Hypopharynx "hypopharynx")
+
+(=>
+  (instance ?HP Hypopharynx)
+  (exists (?LAR)
+    (and
+      (instance ?LAR Larynx)
+      (connected ?HP ?LAR))))
+
+(subclass PyriformSinus BodyCavity)
+(subclass PyriformSinus AnimalAnatomicalStructure)
+(documentation
+  PyriformSinus
+  EnglishWrittenLanguage
+  "A recess in the &%Hypopharynx on either side of the opening of the
+&%Larynx, down which swallowed material passes.  ICD-10 gives it C12, a
+category of its own.")
+(termFormat EnglishWrittenLanguage PyriformSinus "pyriform sinus")
+
+(=>
+  (instance ?PS PyriformSinus)
+  (exists (?HP)
+    (and
+      (instance ?HP Hypopharynx)
+      (part ?PS ?HP))))
+
+(subclass Tonsil Organ)
+(subclass Tonsil AnimalAnatomicalStructure)
+(documentation
+  Tonsil
+  EnglishWrittenLanguage
+  "A mass of lymphoid &%Tissue at the back of the &%Oropharynx, part of the
+body's defence against &%Pathogens that arrive by &%Mouth: it holds
+&%Lymphocytes where swallowed and inhaled material passes.  ICD-10 gives it
+C09.")
+(termFormat EnglishWrittenLanguage Tonsil "tonsil")
+
+(=>
+  (instance ?TON Tonsil)
+  (exists (?OP ?LYM)
+    (and
+      (instance ?OP Oropharynx)
+      (part ?TON ?OP)
+      (instance ?LYM Lymphocyte)
+      (part ?LYM ?TON))))
+
+;; ---- Airway and chest -----------------------------------------------------
+
+(subclass Larynx Airway)
+(subclass Larynx AnimalAnatomicalStructure)
+(documentation
+  Larynx
+  EnglishWrittenLanguage
+  "The &%Airway between the &%Pharynx and the &%Trachea, which holds the vocal
+folds and so is the organ of &%Vocalizing in &%Humans.  ICD-10 gives it C32.")
+(termFormat EnglishWrittenLanguage Larynx "larynx")
+
+(=>
+  (instance ?LAR Larynx)
+  (exists (?TR)
+    (and
+      (instance ?TR Trachea)
+      (connected ?LAR ?TR))))
+
+(subclass Bronchus Airway)
+(subclass Bronchus AnimalAnatomicalStructure)
+(documentation
+  Bronchus
+  EnglishWrittenLanguage
+  "One of the two &%Airways into which the &%Trachea divides, each leading to a
+&%Lung.  ICD-10 codes it with the &%Lung under C34, because the carcinoma that
+begins in a bronchus is what is ordinarily called lung cancer.")
+(termFormat EnglishWrittenLanguage Bronchus "bronchus")
+
+(=>
+  (instance ?BR Bronchus)
+  (exists (?LUNG ?TR)
+    (and
+      (instance ?LUNG Lung)
+      (connected ?BR ?LUNG)
+      (instance ?TR Trachea)
+      (connected ?BR ?TR))))
+
+(subclass AccessorySinus BodyCavity)
+(subclass AccessorySinus AnimalAnatomicalStructure)
+(documentation
+  AccessorySinus
+  EnglishWrittenLanguage
+  "One of the air-filled cavities in the bones of the face that open into the
+&%NasalCavity: the paranasal sinuses.  ICD-10 gives them C31.")
+(termFormat EnglishWrittenLanguage AccessorySinus "accessory sinus")
+
+(=>
+  (instance ?AS AccessorySinus)
+  (exists (?NC)
+    (and
+      (instance ?NC NasalCavity)
+      (connected ?AS ?NC))))
+
+(subclass MiddleEar BodyCavity)
+(subclass MiddleEar AnimalAnatomicalStructure)
+(documentation
+  MiddleEar
+  EnglishWrittenLanguage
+  "The air-filled cavity behind the eardrum, which carries vibration from the
+eardrum to the inner &%Ear and is connected to the &%Pharynx.  ICD-10 codes it
+with the &%NasalCavity under C30.")
+(termFormat EnglishWrittenLanguage MiddleEar "middle ear")
+
+(=>
+  (instance ?ME MiddleEar)
+  (exists (?EAR ?PH)
+    (and
+      (instance ?EAR Ear)
+      (part ?ME ?EAR)
+      (instance ?PH Pharynx)
+      (connected ?ME ?PH))))
+
+(subclass Thymus Organ)
+(subclass Thymus AnimalAnatomicalStructure)
+(documentation
+  Thymus
+  EnglishWrittenLanguage
+  "A &%Organ in the upper chest in which &%Lymphocytes mature.  It is largest
+in childhood and shrinks thereafter.  ICD-10 gives it C37.")
+(termFormat EnglishWrittenLanguage Thymus "thymus")
+
+(=>
+  (instance ?TH Thymus)
+  (exists (?LYM)
+    (and
+      (instance ?LYM Lymphocyte)
+      (part ?LYM ?TH))))
+
+(subclass Mediastinum BodyCavity)
+(subclass Mediastinum AnimalAnatomicalStructure)
+(documentation
+  Mediastinum
+  EnglishWrittenLanguage
+  "The space in the middle of the chest between the two &%Lungs, which holds
+the &%Heart, the &%Esophagus, the &%Trachea and the &%Thymus.  ICD-10 codes it
+with the &%Heart and the &%Pleura under C38.")
+(termFormat EnglishWrittenLanguage Mediastinum "mediastinum")
+
+(=>
+  (instance ?MED Mediastinum)
+  (exists (?HEART ?ESO ?TR ?TH ?L1 ?L2)
+    (and
+      (instance ?HEART Heart)
+      (part ?HEART ?MED)
+      (instance ?ESO Esophagus)
+      (part ?ESO ?MED)
+      (instance ?TR Trachea)
+      (part ?TR ?MED)
+      (instance ?TH Thymus)
+      (part ?TH ?MED)
+      (instance ?L1 Lung)
+      (instance ?L2 Lung)
+      (not
+        (equal ?L1 ?L2))
+      (connected ?MED ?L1)
+      (connected ?MED ?L2))))
+
+;; ---- Serous membranes -----------------------------------------------------
+
+(subclass Mesothelium Tissue)
+(documentation
+  Mesothelium
+  EnglishWrittenLanguage
+  "The single layer of cells lining the body's closed cavities -- the
+&%Pleura around each &%Lung, the &%Peritoneum around the abdominal organs and
+the sac around the &%Heart -- which secretes the fluid that lets those organs
+move against their surroundings.  &%Mesothelioma arises from it.")
+(termFormat EnglishWrittenLanguage Mesothelium "mesothelium")
+
+(=>
+  (instance ?MESO Mesothelium)
+  (exists (?CAV)
+    (and
+      (instance ?CAV BodyCavity)
+      (connected ?MESO ?CAV))))
+
+(subclass Pleura BodyPart)
+(subclass Pleura AnimalAnatomicalStructure)
+(documentation
+  Pleura
+  EnglishWrittenLanguage
+  "The membrane, lined with &%Mesothelium, that surrounds each &%Lung and lines
+the
+chest wall, so that the &%Lung slides rather than drags as it fills.  ICD-10
+codes it under C38, and the &%Mesothelioma caused by asbestos arises here more
+often than anywhere else.")
+(termFormat EnglishWrittenLanguage Pleura "pleura")
+
+(=>
+  (instance ?PL Pleura)
+  (exists (?LUNG ?MESO)
+    (and
+      (instance ?LUNG Lung)
+      (connected ?PL ?LUNG)
+      (instance ?MESO Mesothelium)
+      (part ?MESO ?PL))))
+
+(subclass Peritoneum BodyPart)
+(subclass Peritoneum AnimalAnatomicalStructure)
+(documentation
+  Peritoneum
+  EnglishWrittenLanguage
+  "The membrane, lined with &%Mesothelium, that lines the abdominal cavity and
+covers
+the organs within it.  ICD-10 codes it with the &%Retroperitoneum under C48.")
+(termFormat EnglishWrittenLanguage Peritoneum "peritoneum")
+
+(=>
+  (instance ?PER Peritoneum)
+  (exists (?MESO)
+    (and
+      (instance ?MESO Mesothelium)
+      (part ?MESO ?PER))))
+
+(subclass Retroperitoneum BodyCavity)
+(subclass Retroperitoneum AnimalAnatomicalStructure)
+(documentation
+  Retroperitoneum
+  EnglishWrittenLanguage
+  "The space behind the &%Peritoneum, in which the &%Kidneys, the &%Pancreas
+and the large vessels lie.  A growth there is out of reach of examination and
+is usually large before it is found, which is why ICD-10 codes it with the
+&%Peritoneum under C48.")
+(termFormat EnglishWrittenLanguage Retroperitoneum "retroperitoneum")
+
+(=>
+  (instance ?RP Retroperitoneum)
+  (exists (?KID)
+    (and
+      (instance ?KID Kidney)
+      (part ?KID ?RP))))
+
+;; ---- Digestive and urinary ------------------------------------------------
+
+(subclass BileDuct BodyVessel)
+(subclass BileDuct AnimalAnatomicalStructure)
+(documentation
+  BileDuct
+  EnglishWrittenLanguage
+  "A &%BodyVessel that carries bile from the &%Liver towards the
+&%SmallIntestine.  The ducts inside the &%Liver are coded with it under C22 and
+those outside it under C24.")
+(termFormat EnglishWrittenLanguage BileDuct "bile duct")
+
+(=>
+  (instance ?BD BileDuct)
+  (exists (?LIV)
+    (and
+      (instance ?LIV Liver)
+      (connected ?BD ?LIV))))
+
+(subclass RenalPelvis BodyCavity)
+(subclass RenalPelvis AnimalAnatomicalStructure)
+(documentation
+  RenalPelvis
+  EnglishWrittenLanguage
+  "The funnel inside a &%Kidney where &%Urine collects before entering the
+&%Ureter.  ICD-10 gives it C65 and excludes it from the &%Kidney's own category
+C64, because the growth that arises there is of the kind that arises in the
+&%Bladder and not of the kind that arises in the body of the &%Kidney.")
+(termFormat EnglishWrittenLanguage RenalPelvis "renal pelvis")
+
+(=>
+  (instance ?RP RenalPelvis)
+  (exists (?KID ?UR)
+    (and
+      (instance ?KID Kidney)
+      (part ?RP ?KID)
+      (instance ?UR Ureter)
+      (connected ?RP ?UR))))
+
+(subclass Ureter BodyVessel)
+(subclass Ureter AnimalAnatomicalStructure)
+(documentation
+  Ureter
+  EnglishWrittenLanguage
+  "The &%BodyVessel that carries &%Urine from a &%Kidney to the &%Bladder.
+ICD-10 gives it C66.")
+(termFormat EnglishWrittenLanguage Ureter "ureter")
+
+(=>
+  (instance ?UR Ureter)
+  (exists (?BL)
+    (and
+      (instance ?BL Bladder)
+      (connected ?UR ?BL))))
+
+;; ---- Reproductive organs --------------------------------------------------
+
+(subclass Ovary Organ)
+(subclass Ovary AnimalAnatomicalStructure)
+(documentation
+  Ovary
+  EnglishWrittenLanguage
+  "The &%Organ of a female &%Animal in which &%Eggs are produced.  ICD-10 gives
+it C56; a growth there gives no symptom until it is large, which is why it is
+found late.")
+(termFormat EnglishWrittenLanguage Ovary "ovary")
+
+(=>
+  (instance ?OV Ovary)
+  (exists (?ORG)
+    (and
+      (instance ?ORG Organism)
+      (part ?OV ?ORG)
+      (attribute ?ORG Female))))
+
+(subclass CervixUteri BodyPart)
+(subclass CervixUteri AnimalAnatomicalStructure)
+(documentation
+  CervixUteri
+  EnglishWrittenLanguage
+  "The lower neck of the &%Uterus, where it opens into the &%Vagina.  ICD-10
+gives it C53.  Almost every malignant growth there follows infection with
+&%HumanPapillomavirus, which is the reason the infection is worth preventing.")
+(termFormat EnglishWrittenLanguage CervixUteri "cervix uteri")
+
+(=>
+  (instance ?CX CervixUteri)
+  (exists (?UT ?VAG)
+    (and
+      (instance ?UT Uterus)
+      (part ?CX ?UT)
+      (instance ?VAG Vagina)
+      (connected ?CX ?VAG))))
+
+(subclass Vulva BodyPart)
+(subclass Vulva AnimalAnatomicalStructure)
+(documentation
+  Vulva
+  EnglishWrittenLanguage
+  "The external genital structures of a female &%Animal, outside the
+&%Vagina.  ICD-10 gives it C51.")
+(termFormat EnglishWrittenLanguage Vulva "vulva")
+
+(=>
+  (instance ?VU Vulva)
+  (exists (?VAG)
+    (and
+      (instance ?VAG Vagina)
+      (connected ?VU ?VAG))))
+
+(subclass Testis Organ)
+(subclass Testis AnimalAnatomicalStructure)
+(documentation
+  Testis
+  EnglishWrittenLanguage
+  "The &%Organ of a male &%Animal in which &%Sperm are produced.  ICD-10 gives
+it C62; the growth that arises there is the commonest malignancy of young men
+and among the most curable.")
+(termFormat EnglishWrittenLanguage Testis "testis")
+
+(=>
+  (instance ?TE Testis)
+  (exists (?ORG)
+    (and
+      (instance ?ORG Organism)
+      (part ?TE ?ORG)
+      (attribute ?ORG Male))))
+
+(subclass Prostate Gland)
+(subclass Prostate AnimalAnatomicalStructure)
+(documentation
+  Prostate
+  EnglishWrittenLanguage
+  "A &%Gland of a male &%Animal, below the &%Bladder and surrounding the
+&%Urethra, whose secretion forms part of semen.  ICD-10 gives it C61.  Because
+it surrounds the &%Urethra, a growth there obstructs &%Urination.")
+(termFormat EnglishWrittenLanguage Prostate "prostate")
+
+(=>
+  (instance ?PR Prostate)
+  (exists (?UR ?ORG)
+    (and
+      (instance ?UR Urethra)
+      (connected ?PR ?UR)
+      (instance ?ORG Organism)
+      (part ?PR ?ORG)
+      (attribute ?ORG Male))))
+
+(subclass Penis BodyPart)
+(subclass Penis AnimalAnatomicalStructure)
+(documentation
+  Penis
+  EnglishWrittenLanguage
+  "The external genital organ of a male &%Animal, through which the &%Urethra
+passes.  ICD-10 gives it C60.")
+(termFormat EnglishWrittenLanguage Penis "penis")
+
+(=>
+  (instance ?PE Penis)
+  (exists (?UR)
+    (and
+      (instance ?UR Urethra)
+      (part ?UR ?PE))))
+
+;; ---- Nerve and soft tissue ------------------------------------------------
+
+(subclass CranialNerve Nerve)
+(documentation
+  CranialNerve
+  EnglishWrittenLanguage
+  "A &%Nerve that leaves the &%Brain directly rather than by way of the
+&%SpinalCord.  ICD-10 codes these with the &%SpinalCord under C72.")
+(termFormat EnglishWrittenLanguage CranialNerve "cranial nerve")
+
+(=>
+  (instance ?CN CranialNerve)
+  (exists (?BRAIN)
+    (and
+      (instance ?BRAIN Brain)
+      (connected ?CN ?BRAIN))))
+
+(subclass SoftTissue Tissue)
+(documentation
+  SoftTissue
+  EnglishWrittenLanguage
+  "&%Tissue that supports and connects the organs without being &%Bone or
+&%Cartilage: &%Muscle, fat, &%ConnectiveTissue and the walls of vessels.
+ICD-10 gathers malignant growths in it under C49, and they are the
+&%Sarcomas.")
+(termFormat EnglishWrittenLanguage SoftTissue "soft tissue")
+
+(=>
+  (instance ?ST SoftTissue)
+  (exists (?ORG)
+    (and
+      (instance ?ORG Organism)
+      (part ?ST ?ORG))))
+
+(=>
+  (and
+    (instance ?ST SoftTissue)
+    (instance ?B Bone))
+  (not
+    (equal ?ST ?B)))
+
+;; ---- The cells a neoplasm can arise from ----------------------------------
+
+(subclass EpithelialCell SomaticCell)
+(documentation
+  EpithelialCell
+  EnglishWrittenLanguage
+  "A &%Cell of the kind that forms a covering or lining: the surface of the
+&%Skin, the inside of the &%Stomach, the lining of a &%BileDuct.  These cells
+divide throughout life to replace what is shed, which is why most malignant
+growths -- the &%Carcinomas -- arise from them.")
+(termFormat EnglishWrittenLanguage EpithelialCell "epithelial cell")
+
+(=>
+  (instance ?EC EpithelialCell)
+  (exists (?ET)
+    (and
+      (instance ?ET EpithelialTissue)
+      (part ?EC ?ET))))
+
+(subclass GlandularCell EpithelialCell)
+(documentation
+  GlandularCell
+  EnglishWrittenLanguage
+  "An &%EpithelialCell that secretes: the cells of a &%Gland and of the linings
+that produce mucus.  An &%Adenocarcinoma is a &%Neoplasm of these.")
+(termFormat EnglishWrittenLanguage GlandularCell "glandular cell")
+
+(secretesSubstance GlandularCell BodySubstance)
+
+(subclass SquamousCell EpithelialCell)
+(documentation
+  SquamousCell
+  EnglishWrittenLanguage
+  "A flat &%EpithelialCell of the kind that forms the surface of the &%Skin,
+the &%Mouth, the &%Esophagus and the &%CervixUteri.  A
+&%SquamousCellCarcinoma is a &%Neoplasm of these.")
+(termFormat EnglishWrittenLanguage SquamousCell "squamous cell")
+
+(subclass Melanocyte SomaticCell)
+(documentation
+  Melanocyte
+  EnglishWrittenLanguage
+  "The &%Cell in the &%Skin that makes the dark pigment which absorbs
+ultraviolet light.  &%Melanoma is a &%Neoplasm of these, and the ultraviolet
+light they exist to absorb is what damages them.")
+(termFormat EnglishWrittenLanguage Melanocyte "melanocyte")
+
+(=>
+  (instance ?MC Melanocyte)
+  (exists (?SKIN)
+    (and
+      (instance ?SKIN Skin)
+      (part ?MC ?SKIN))))
+
+(subclass Lymphocyte WhiteBloodCell)
+(documentation
+  Lymphocyte
+  EnglishWrittenLanguage
+  "A &%WhiteBloodCell of the kind that recognizes a particular &%Pathogen: the
+cell the immune response is built from.  It matures in the &%Thymus or the
+&%BoneMarrow, collects in the &%LymphNodes and the &%Tonsils, and circulates
+between them.  &%Lymphoma and lymphoid leukemia are &%Neoplasms of these.")
+(termFormat EnglishWrittenLanguage Lymphocyte "lymphocyte")
+
+(=>
+  (instance ?LY Lymphocyte)
+  (exists (?BLOOD)
+    (and
+      (instance ?BLOOD Blood)
+      (located ?LY ?BLOOD)))) 
+
+(subclass PlasmaCell Lymphocyte)
+(documentation
+  PlasmaCell
+  EnglishWrittenLanguage
+  "The &%Lymphocyte that has committed to making one antibody and does nothing
+else.  It lives in the &%BoneMarrow.  Multiple myeloma, ICD-10 C90, is a
+&%Neoplasm of these, which is why it both fills the marrow and floods the
+&%Blood with a single antibody.")
+(termFormat EnglishWrittenLanguage PlasmaCell "plasma cell")
+
+(=>
+  (instance ?PC PlasmaCell)
+  (exists (?BM)
+    (and
+      (instance ?BM BoneMarrow)
+      (located ?PC ?BM))))
+
+(subclass MyeloidCell BloodCell)
+(documentation
+  MyeloidCell
+  EnglishWrittenLanguage
+  "A &%BloodCell of the line that gives rise to the &%RedBloodCells, the
+&%Platelets and every &%WhiteBloodCell that is not a &%Lymphocyte.  Myeloid
+leukemia, ICD-10 C92, is a &%Neoplasm of these.")
+(termFormat EnglishWrittenLanguage MyeloidCell "myeloid cell")
+
+(=>
+  (instance ?MY MyeloidCell)
+  (exists (?BM)
+    (and
+      (instance ?BM BoneMarrow)
+      (located ?MY ?BM))))
+
+(subclass GlialCell SomaticCell)
+(documentation
+  GlialCell
+  EnglishWrittenLanguage
+  "A &%Cell of the &%Brain or &%SpinalCord that is not a &%NerveCell: it
+supports, insulates and feeds the nerve cells.  Unlike a &%NerveCell it goes on
+dividing in the adult, which is why nearly every malignant growth that begins
+in the &%Brain -- the &%GlialNeoplasm -- is a &%Neoplasm of these and not of the nerve
+cells themselves.")
+(termFormat EnglishWrittenLanguage GlialCell "glial cell")
+
+(=>
+  (instance ?GL GlialCell)
+  (exists (?NC)
+    (and
+      (instance ?NC NerveCell)
+      (connected ?GL ?NC))))
+
+(subclass NeuroendocrineCell SomaticCell)
+(documentation
+  NeuroendocrineCell
+  EnglishWrittenLanguage
+  "A &%Cell that sits in the lining of an organ and releases a &%Hormone into
+the &%Blood in response to a nerve signal: part nerve cell, part gland.  They
+are scattered through the gut, the &%Lung and the &%Pancreas, which is why
+ICD-10 needed C7A, a category defined by a cell rather than by a site.")
+(termFormat EnglishWrittenLanguage NeuroendocrineCell "neuroendocrine cell")
+
+(secretesSubstance NeuroendocrineCell Hormone)
+
+;; ===========================================================================
+;; 18.  The kinds of neoplasm, by the cell they came from
+;;
+;;      This is the axis ICD-10 does not use at the three-character level and
+;;      that medicine uses first.  A growth is named for its cell of origin,
+;;      not for where it sits: an adenocarcinoma is an adenocarcinoma in the
+;;      &%Stomach, the &%Lung or the &%Prostate, and what differs between
+;;      those three is a &%diseaseSite and not a &%diseaseNeoplasm.  Three
+;;      cell classes the chapter needs and SUMO lacked are added here with
+;;      the growths that arise from them.
+;;
+;;      A naming convention is forced by the clash between a growth and the
+;;      condition of having one.  Where ICD-10 names a category after a
+;;      growth -- C43 melanoma, C45 mesothelioma, C81 Hodgkin lymphoma -- the
+;;      plain name is given to the condition, which is what a &%codeMapping
+;;      must point at, and the growth takes a name ending in &%Neoplasm.
+;;      Where there is no clash, as with &%Carcinoma and &%Sarcoma, the
+;;      growth keeps the plain name.
+;; ===========================================================================
+
+;; ---- Three more cells -----------------------------------------------------
+
+(subclass MesenchymalCell SomaticCell)
+(documentation
+  MesenchymalCell
+  EnglishWrittenLanguage
+  "A &%Cell of the kind that forms the body's supporting structures rather
+than its linings: the cells of &%Bone, &%Cartilage, &%Muscle, fat and
+&%ConnectiveTissue.  A &%Sarcoma is a &%Neoplasm of these, which is why a
+sarcoma can appear anywhere in the body and a &%Carcinoma cannot.")
+(termFormat EnglishWrittenLanguage MesenchymalCell "mesenchymal cell")
+
+(=>
+  (instance ?MC MesenchymalCell)
+  (exists (?CT)
+    (and
+      (instance ?CT ConnectiveTissue)
+      (part ?MC ?CT))))
+
+(subclass MesothelialCell EpithelialCell)
+(documentation
+  MesothelialCell
+  EnglishWrittenLanguage
+  "The &%EpithelialCell that lines a &%BodyCavity, forming the
+&%Mesothelium.")
+(termFormat EnglishWrittenLanguage MesothelialCell "mesothelial cell")
+
+(=>
+  (instance ?MC MesothelialCell)
+  (exists (?MESO)
+    (and
+      (instance ?MESO Mesothelium)
+      (part ?MC ?MESO))))
+
+(subclass GermCell Cell)
+(documentation
+  GermCell
+  EnglishWrittenLanguage
+  "A &%Cell of the line that gives rise to the &%Egg or the &%Sperm, as
+distinct from a &%SomaticCell.  Because these cells retain the capacity to
+become any tissue, the &%Neoplasm that arises from one can contain &%Tissue of
+several kinds at once, which is what distinguishes the growths of the &%Testis
+and the &%Ovary from those of other organs.")
+(termFormat EnglishWrittenLanguage GermCell "germ cell")
+
+(=>
+  (instance ?GC GermCell)
+  (not
+    (instance ?GC SomaticCell)))
+
+;; ---- Carcinoma: the growths of the linings ---------------------------------
+
+(subclass Carcinoma MalignantNeoplasm)
+(subclass Carcinoma Tumor)
+(documentation
+  Carcinoma
+  EnglishWrittenLanguage
+  "A &%MalignantNeoplasm of &%EpithelialCells: of the cells that line and
+cover.  These are the cells that go on dividing through life to replace what is
+shed, and a cell that is not dividing cannot divide wrongly, which is why more
+of the growths in this chapter are carcinomas than are anything else.")
+(termFormat EnglishWrittenLanguage Carcinoma "carcinoma")
+(neoplasmOrigin Carcinoma EpithelialCell)
+
+(subclass Adenocarcinoma Carcinoma)
+(documentation
+  Adenocarcinoma
+  EnglishWrittenLanguage
+  "A &%Carcinoma of &%GlandularCells: of the cells that secrete.  Wherever a
+condition of this chapter carries &%Adenocarcinoma as its &%diseaseNeoplasm,
+the organ named by its &%diseaseSite is one whose lining secretes.")
+(termFormat EnglishWrittenLanguage Adenocarcinoma "adenocarcinoma")
+(neoplasmOrigin Adenocarcinoma GlandularCell)
+
+(subclass SquamousCellCarcinoma Carcinoma)
+(documentation
+  SquamousCellCarcinoma
+  EnglishWrittenLanguage
+  "A &%Carcinoma of &%SquamousCells.  Those cells surface what is exposed to
+the outside, so the conditions that carry this as their &%diseaseNeoplasm are
+the ones whose &%diseaseSite is a surface reached by what is breathed,
+swallowed or shone on it.")
+(termFormat EnglishWrittenLanguage SquamousCellCarcinoma "squamous cell carcinoma")
+(neoplasmOrigin SquamousCellCarcinoma SquamousCell)
+
+(subclass BasalCellCarcinoma Carcinoma)
+(documentation
+  BasalCellCarcinoma
+  EnglishWrittenLanguage
+  "A &%Carcinoma of the deepest layer of the &%Skin's &%EpithelialTissue.  It
+is the commonest malignant growth of all and almost never the cause of death,
+because it destroys what it grows into and yet gives rise to no
+&%Metastasizing worth the name.  ICD-10 files it under C44 with the other
+non-melanoma skin cancers.")
+(termFormat EnglishWrittenLanguage BasalCellCarcinoma "basal cell carcinoma")
+(neoplasmOrigin BasalCellCarcinoma EpithelialCell)
+
+(subclass TransitionalCellCarcinoma Carcinoma)
+(documentation
+  TransitionalCellCarcinoma
+  EnglishWrittenLanguage
+  "A &%Carcinoma of the stretching lining that runs from the &%RenalPelvis
+through the &%Ureter to the &%Bladder.  Because one lining covers all three,
+the same growth appears at any point along it, and that is why ICD-10 separates
+the &%RenalPelvis (C65) from the &%Kidney (C64) and groups it with the
+&%Ureter (C66) and the &%Bladder (C67).")
+(termFormat EnglishWrittenLanguage TransitionalCellCarcinoma "transitional cell carcinoma")
+(neoplasmOrigin TransitionalCellCarcinoma EpithelialCell)
+
+(subclass MerkelCellNeoplasm Carcinoma)
+(documentation
+  MerkelCellNeoplasm
+  EnglishWrittenLanguage
+  "The growth that constitutes &%MerkelCellCarcinoma: a &%Carcinoma of the
+&%NeuroendocrineCells of the &%Skin, which sense touch.  It is rare,
+aggressive, and was given its own ICD-10 category C4A in 2015 rather than being
+left under C44.")
+(termFormat EnglishWrittenLanguage MerkelCellNeoplasm "Merkel cell neoplasm")
+(neoplasmOrigin MerkelCellNeoplasm NeuroendocrineCell)
+
+;; ---- Sarcoma: the growths of the supporting tissue -------------------------
+
+(subclass Sarcoma MalignantNeoplasm)
+(subclass Sarcoma Tumor)
+(documentation
+  Sarcoma
+  EnglishWrittenLanguage
+  "A &%MalignantNeoplasm of &%MesenchymalCells: of &%Bone, &%Cartilage,
+&%Muscle, fat or &%ConnectiveTissue.  Sarcomas are rare where carcinomas are
+common, and they are the growths of childhood and of &%SoftTissue, which is why
+ICD-10 needs C40, C41 and C49 for them.")
+(termFormat EnglishWrittenLanguage Sarcoma "sarcoma")
+(neoplasmOrigin Sarcoma MesenchymalCell)
+
+(subclass Osteosarcoma Sarcoma)
+(documentation
+  Osteosarcoma
+  EnglishWrittenLanguage
+  "A &%Sarcoma that makes &%Bone: the growth itself lays down bone where bone
+should not be.  It arises in the growing ends of the long bones, and so in
+adolescence, which is ICD-10 C40.")
+(termFormat EnglishWrittenLanguage Osteosarcoma "osteosarcoma")
+
+(=>
+  (instance ?OS Osteosarcoma)
+  (exists (?BONE)
+    (and
+      (instance ?BONE Bone)
+      (part ?BONE ?OS))))
+
+(subclass KaposiSarcomaLesion Sarcoma)
+(documentation
+  KaposiSarcomaLesion
+  EnglishWrittenLanguage
+  "The growth that constitutes &%KaposiSarcoma: a &%Sarcoma of the cells
+lining small blood vessels, which appears as dark patches in the &%Skin and
+in the lining of the gut.  Unlike other sarcomas it has an infectious cause,
+and it appears in many places at once rather than spreading from one, which is
+why ICD-10 gives it a category of its own, C46.")
+(termFormat EnglishWrittenLanguage KaposiSarcomaLesion "Kaposi sarcoma lesion")
+(neoplasmOrigin KaposiSarcomaLesion MesenchymalCell)
+
+;; ---- The remaining lines ---------------------------------------------------
+
+(subclass MalignantMelanocyticNeoplasm MalignantNeoplasm)
+(subclass MalignantMelanocyticNeoplasm Tumor)
+(documentation
+  MalignantMelanocyticNeoplasm
+  EnglishWrittenLanguage
+  "The growth that constitutes &%Melanoma: a &%MalignantNeoplasm of
+&%Melanocytes.  It accounts for a small part of skin cancer and for most of the
+deaths from it, because it gives rise to &%Metastasizing while it is still thin
+enough to be mistaken for a mole.")
+(termFormat EnglishWrittenLanguage MalignantMelanocyticNeoplasm "malignant melanocytic neoplasm")
+(neoplasmOrigin MalignantMelanocyticNeoplasm Melanocyte)
+
+(subclass MesothelialNeoplasm MalignantNeoplasm)
+(subclass MesothelialNeoplasm Tumor)
+(documentation
+  MesothelialNeoplasm
+  EnglishWrittenLanguage
+  "The growth that constitutes &%Mesothelioma: a &%MalignantNeoplasm of
+&%MesothelialCells, arising in the &%Pleura or the &%Peritoneum.  It spreads as
+a sheet over the surface it lines rather than as a lump, which is why it is
+found late and why removing it is seldom possible.")
+(termFormat EnglishWrittenLanguage MesothelialNeoplasm "mesothelial neoplasm")
+(neoplasmOrigin MesothelialNeoplasm MesothelialCell)
+
+(subclass GlialNeoplasm MalignantNeoplasm)
+(subclass GlialNeoplasm Tumor)
+(documentation
+  GlialNeoplasm
+  EnglishWrittenLanguage
+  "A &%MalignantNeoplasm of &%GlialCells, and so the growth of nearly every
+malignancy that begins in the &%Brain (ICD-10 C71).  It infiltrates the brain
+rather than displacing it, and it almost never gives rise to &%Metastasizing
+outside the skull, so the harm it does is all done where it grows.")
+(termFormat EnglishWrittenLanguage GlialNeoplasm "glial neoplasm")
+(neoplasmOrigin GlialNeoplasm GlialCell)
+
+(subclass NeuroendocrineNeoplasm MalignantNeoplasm)
+(subclass NeuroendocrineNeoplasm Tumor)
+(documentation
+  NeuroendocrineNeoplasm
+  EnglishWrittenLanguage
+  "A &%MalignantNeoplasm of &%NeuroendocrineCells.  Because those cells are
+scattered through the gut, the &%Lung and the &%Pancreas rather than gathered
+into an organ, this is a growth defined by a cell and not by a site, and
+ICD-10 had to give it a category across sites, C7A.  It secretes the &%Hormone
+its cell of origin secretes, and so declares itself by what that hormone does
+rather than by its bulk.")
+(termFormat EnglishWrittenLanguage NeuroendocrineNeoplasm "neuroendocrine neoplasm")
+(neoplasmOrigin NeuroendocrineNeoplasm NeuroendocrineCell)
+(secretesSubstance NeuroendocrineNeoplasm Hormone)
+
+(subclass GermCellNeoplasm MalignantNeoplasm)
+(subclass GermCellNeoplasm Tumor)
+(documentation
+  GermCellNeoplasm
+  EnglishWrittenLanguage
+  "A &%MalignantNeoplasm of &%GermCells, and so the growth of the &%Testis
+(C62) and of some of the &%Ovary (C56).  It is the commonest malignancy of
+young men and among the few that are reliably curable once spread.")
+(termFormat EnglishWrittenLanguage GermCellNeoplasm "germ cell neoplasm")
+(neoplasmOrigin GermCellNeoplasm GermCell)
+
+;; ---- The growths of blood and lymph ----------------------------------------
+
+(subclass HematologicNeoplasm MalignantNeoplasm)
+(documentation
+  HematologicNeoplasm
+  EnglishWrittenLanguage
+  "A &%MalignantNeoplasm of &%BloodCells.  These are the growths of a tissue
+that is already dispersed, so the distinction between a primary growth and its
+spread does not apply to them in the way it applies elsewhere: ICD-10 codes
+them in C81-C96 by the cell and never by the site.")
+(termFormat EnglishWrittenLanguage HematologicNeoplasm "hematologic neoplasm")
+(neoplasmOrigin HematologicNeoplasm BloodCell)
+
+(subclass LymphoidNeoplasm HematologicNeoplasm)
+(subclass LymphoidNeoplasm Tumor)
+(documentation
+  LymphoidNeoplasm
+  EnglishWrittenLanguage
+  "The growth that constitutes a lymphoma: a &%HematologicNeoplasm of
+&%Lymphocytes that forms a mass, in a &%LymphNode, a &%Tonsil, the &%Thymus or
+the &%Spleen.  That it is a mass is what separates a lymphoma from a lymphoid
+leukemia of the same cell.")
+(termFormat EnglishWrittenLanguage LymphoidNeoplasm "lymphoid neoplasm")
+(neoplasmOrigin LymphoidNeoplasm Lymphocyte)
+
+(subclass PlasmaCellNeoplasm HematologicNeoplasm)
+(documentation
+  PlasmaCellNeoplasm
+  EnglishWrittenLanguage
+  "The growth that constitutes &%MultipleMyeloma: a &%HematologicNeoplasm of
+&%PlasmaCells in the &%BoneMarrow.  Because the cell it comes from makes one
+antibody and nothing else, the growth floods the &%Blood with that one
+antibody, and because it grows inside &%Bone it dissolves the bone around
+it.")
+(termFormat EnglishWrittenLanguage PlasmaCellNeoplasm "plasma cell neoplasm")
+(neoplasmOrigin PlasmaCellNeoplasm PlasmaCell)
+
+(=>
+  (instance ?PCN PlasmaCellNeoplasm)
+  (exists (?BM)
+    (and
+      (instance ?BM BoneMarrow)
+      (located ?PCN ?BM))))
+
+(subclass LeukemicCellPopulation HematologicNeoplasm)
+(documentation
+  LeukemicCellPopulation
+  EnglishWrittenLanguage
+  "The growth that constitutes a leukemia: a &%HematologicNeoplasm whose cells
+fill the &%BoneMarrow and circulate in the &%Blood instead of gathering into a
+mass.  It is the case that shows why &%Neoplasm had to be more general than
+&%Tumor: everything true of a neoplasm is true of this, and it is no mass of
+&%Tissue, so it is not a &%Tumor.")
+(termFormat EnglishWrittenLanguage LeukemicCellPopulation "leukemic cell population")
+
+(disjoint LeukemicCellPopulation Tumor)
+
+(=>
+  (instance ?LCP LeukemicCellPopulation)
+  (exists (?BM ?BLOOD)
+    (and
+      (instance ?BM BoneMarrow)
+      (located ?LCP ?BM)
+      (instance ?BLOOD Blood)
+      (located ?LCP ?BLOOD))))
+
+;; ---- What causes one ------------------------------------------------------
+
+(instance diseaseCarcinogen BinaryPredicate)
+(domain diseaseCarcinogen 1 DiseaseOrSyndrome)
+(domainSubclass diseaseCarcinogen 2 Substance)
+(documentation diseaseCarcinogen EnglishWrittenLanguage "(&%diseaseCarcinogen
+?DISEASE ?STUFF) means that an &%Organism acquires the &%DiseaseOrSyndrome
+?DISEASE by having taken in a &%Substance of the &%subclass ?STUFF at some
+earlier time.  The gap is the point of the relation: unlike a
+&%diseaseTransmission, which puts the cause and the condition together, a
+carcinogen does its work decades before the growth appears, so the exposure is
+asserted to hold at an &%earlier &%TimeInterval and need not hold when the
+condition does.")
+(termFormat EnglishWrittenLanguage diseaseCarcinogen "disease carcinogen")
+(format EnglishWrittenLanguage diseaseCarcinogen "%1 %n{isn't} caused by exposure to %2")
+
+(=>
+  (and
+    (diseaseCarcinogen ?DISEASE ?STUFF)
+    (instance ?NOW TimeInterval)
+    (holdsDuring ?NOW
+      (attribute ?ORGANISM ?DISEASE)))
+  (exists (?EARLIER ?EXPOSURE ?STUFFINST)
+    (and
+      (instance ?EARLIER TimeInterval)
+      (earlier ?EARLIER ?NOW)
+      (holdsDuring ?EARLIER
+        (and
+          (instance ?STUFFINST ?STUFF)
+          (instance ?EXPOSURE Process)
+          (patient ?EXPOSURE ?STUFFINST)
+          (experiencer ?EXPOSURE ?ORGANISM))))))
+
+(subclass TobaccoSmoke Smoke)
+(documentation
+  TobaccoSmoke
+  EnglishWrittenLanguage
+  "The &%Smoke given off by burning &%Tobacco.  It appears in this file as the
+&%diseaseCarcinogen of more conditions than any other substance.  It acts both
+where it is breathed and, by what is absorbed and then concentrated in the
+&%Urine, where that is held.")
+(termFormat EnglishWrittenLanguage TobaccoSmoke "tobacco smoke")
+
+(=>
+  (instance ?TS TobaccoSmoke)
+  (exists (?TOB ?BURN)
+    (and
+      (instance ?TOB Tobacco)
+      (instance ?BURN Combustion)
+      (patient ?BURN ?TOB)
+      (result ?BURN ?TS))))
+
+;; ---- Two causes the chapter needs and the knowledge base lacked -----------
+
+(subclass HelicobacterPylori Bacterium)
+(documentation
+  HelicobacterPylori
+  EnglishWrittenLanguage
+  "A &%Bacterium that lives in the lining of the &%Stomach, which it survives
+by neutralizing the acid immediately around itself.  It is carried by about
+half the world's people, usually without symptom; in some it causes an ulcer,
+and in a few, after decades, &%StomachCancer.  It is the reason a malignancy
+appears in this ontology with a &%diseasePathogen.")
+(termFormat EnglishWrittenLanguage HelicobacterPylori "Helicobacter pylori")
+
+(=>
+  (and
+    (instance ?HP HelicobacterPylori)
+    (located ?HP ?ORG))
+  (exists (?ST)
+    (and
+      (instance ?ST Stomach)
+      (part ?ST ?ORG))))
+
+(subclass HumanHerpesvirus8 HerpesVirus)
+(documentation
+  HumanHerpesvirus8
+  EnglishWrittenLanguage
+  "The &%HerpesVirus that causes &%KaposiSarcoma.  Like the other
+&%HerpesViruses it stays in the host for life after the first infection, and
+the growth appears only when the immune response that holds it down fails.")
+(termFormat EnglishWrittenLanguage HumanHerpesvirus8 "human herpesvirus 8")
+
+;; That a herpesvirus stays for life is the fact the condition turns on, and
+;; saying it needs &%holdsDuring: once the virus is in a living host it is in
+;; that host at every later time the host is alive.
+
+(=>
+  (and
+    (instance ?V HumanHerpesvirus8)
+    (instance ?T1 TimeInterval)
+    (instance ?T2 TimeInterval)
+    (earlier ?T1 ?T2)
+    (holdsDuring ?T1
+      (located ?V ?ORG))
+    (holdsDuring ?T2
+      (attribute ?ORG Living)))
+  (holdsDuring ?T2
+    (located ?V ?ORG)))
+
+;; ---- A site that is not a structure ---------------------------------------
+
+;; &%diseaseSite takes a &%subclass of &%AnatomicalStructure, and three of the
+;; sites this chapter needs are not of that kind: SUMO makes &%Tissue a
+;; &%BodySubstance, and Merge.kif makes &%Substance disjoint from
+;; &%CorpuscularObject, under which &%AnatomicalStructure falls.  So the marrow
+;; a myeloma grows in, the &%Blood a leukemia circulates in and the
+;; &%SoftTissue a sarcoma arises in cannot be given as &%diseaseSites.  Rather
+;; than weaken that relation's domain, which chapters A and B rely on, a sister
+;; relation is added for the substance case.  The two have the same shape and
+;; the same general axiom.
+
+(instance diseaseTissue BinaryPredicate)
+(domain diseaseTissue 1 DiseaseOrSyndrome)
+(domainSubclass diseaseTissue 2 BodySubstance)
+(documentation diseaseTissue EnglishWrittenLanguage "(&%diseaseTissue ?DISEASE
+?STUFF) means that the &%DiseaseOrSyndrome ?DISEASE damages &%BodySubstance of
+the &%subclass ?STUFF: every &%Organism that has ?DISEASE has such substance in
+it, and a &%PathologicProcess is &%located in it.  It is &%diseaseSite for the
+cases where what is damaged is a &%Tissue, &%Blood or &%BoneMarrow rather than
+an &%AnatomicalStructure, a distinction forced by SUMO's placing of &%Tissue
+under &%Substance.")
+(termFormat EnglishWrittenLanguage diseaseTissue "disease tissue")
+(format EnglishWrittenLanguage diseaseTissue "%1 %n{doesn't} damage%p{s} the %2")
+(relatedInternalConcept diseaseTissue diseaseSite)
+
+(=>
+  (and
+    (diseaseTissue ?DISEASE ?STUFFTYPE)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?STUFF ?PROC)
+    (and
+      (instance ?STUFF ?STUFFTYPE)
+      (located ?STUFF ?ORGANISM)
+      (instance ?PROC PathologicProcess)
+      (located ?PROC ?STUFF))))
+
+
+;; ===========================================================================
+;; 19.  ICD-10 chapter II, C00-C49: the solid growths, from lip to soft tissue
+;;
+;;      Each condition here carries a &%diseaseNeoplasm and one or more
+;;      &%diseaseSites and nothing else, because the general axioms on those
+;;      two relations already say what having it consists in.  Where a cause
+;;      is known it is given as a &%diseaseCarcinogen or a &%diseasePathogen,
+;;      the same relations chapters A and B use.
+;; ===========================================================================
+
+
+
+(instance LipCancer DiseaseOrSyndrome)
+(documentation
+  LipCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Lip, which is a &%SquamousCellCarcinoma of the exposed
+vermilion surface.  Being a surface that is both sunlit and in contact with
+what is smoked, it carries the risks of the skin and of the mouth at once,
+and &%TobaccoSmoke is among its causes.")
+(termFormat EnglishWrittenLanguage LipCancer "cancer of the lip")
+(codeMapping ICD10CM "C00" LipCancer)
+(diseaseNeoplasm LipCancer SquamousCellCarcinoma)
+(subAttribute LipCancer Cancer)
+(diseaseSite LipCancer Lip)
+(diseaseCarcinogen LipCancer TobaccoSmoke)
+
+(instance TongueCancer DiseaseOrSyndrome)
+(documentation
+  TongueCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Tongue: a &%SquamousCellCarcinoma of its surface.
+&%TobaccoSmoke is among its causes.  ICD-10 separates the base of the tongue
+(C01) from the rest of it (C02) because the base belongs with the
+&%Oropharynx in how it behaves and how it is reached.")
+(termFormat EnglishWrittenLanguage TongueCancer "cancer of the tongue")
+(codeMapping ICD10CM "C01" TongueCancer)
+(diseaseNeoplasm TongueCancer SquamousCellCarcinoma)
+(subAttribute TongueCancer Cancer)
+(diseaseSite TongueCancer Tongue)
+(diseaseCarcinogen TongueCancer TobaccoSmoke)
+
+(instance GumCancer DiseaseOrSyndrome)
+(documentation
+  GumCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Gum: a &%SquamousCellCarcinoma of the gingiva, which
+invades the jaw beneath it and loosens the &%Tooth structures it holds.
+&%TobaccoSmoke is among its causes.")
+(termFormat EnglishWrittenLanguage GumCancer "cancer of the gum")
+(codeMapping ICD10CM "C03" GumCancer)
+(diseaseNeoplasm GumCancer SquamousCellCarcinoma)
+(subAttribute GumCancer Cancer)
+(diseaseSite GumCancer Gum)
+(diseaseCarcinogen GumCancer TobaccoSmoke)
+
+(instance FloorOfMouthCancer DiseaseOrSyndrome)
+(documentation
+  FloorOfMouthCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%FloorOfMouth: a &%SquamousCellCarcinoma beneath the
+&%Tongue.  &%TobaccoSmoke is among its causes.")
+(termFormat EnglishWrittenLanguage FloorOfMouthCancer "cancer of the floor of the mouth")
+(codeMapping ICD10CM "C04" FloorOfMouthCancer)
+(diseaseNeoplasm FloorOfMouthCancer SquamousCellCarcinoma)
+(subAttribute FloorOfMouthCancer Cancer)
+(diseaseSite FloorOfMouthCancer FloorOfMouth)
+(diseaseCarcinogen FloorOfMouthCancer TobaccoSmoke)
+
+(instance PalateCancer DiseaseOrSyndrome)
+(documentation
+  PalateCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Palate, the roof of the &%Mouth: a
+&%SquamousCellCarcinoma.  &%TobaccoSmoke is among its causes.")
+(termFormat EnglishWrittenLanguage PalateCancer "cancer of the palate")
+(codeMapping ICD10CM "C05" PalateCancer)
+(diseaseNeoplasm PalateCancer SquamousCellCarcinoma)
+(subAttribute PalateCancer Cancer)
+(diseaseSite PalateCancer Palate)
+(diseaseCarcinogen PalateCancer TobaccoSmoke)
+
+(instance SalivaryGlandCancer DiseaseOrSyndrome)
+(documentation
+  SalivaryGlandCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of a &%SalivaryGland.  ICD-10 gives the parotid gland, the
+largest of them, its own category C07 and gathers the others under C08.  The
+growth is an &%Adenocarcinoma, since the cells of a &%Gland are
+&%GlandularCells.")
+(termFormat EnglishWrittenLanguage SalivaryGlandCancer "cancer of the salivary gland")
+(codeMapping ICD10CM "C07" SalivaryGlandCancer)
+(diseaseNeoplasm SalivaryGlandCancer Adenocarcinoma)
+(subAttribute SalivaryGlandCancer Cancer)
+(diseaseSite SalivaryGlandCancer SalivaryGland)
+
+(instance TonsilCancer DiseaseOrSyndrome)
+(documentation
+  TonsilCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Tonsil: a &%SquamousCellCarcinoma of the surface that
+covers it.  Infection with &%HumanPapillomavirus is among its causes, which
+is why it occurs in people who have never smoked.")
+(termFormat EnglishWrittenLanguage TonsilCancer "cancer of the tonsil")
+(codeMapping ICD10CM "C09" TonsilCancer)
+(diseaseNeoplasm TonsilCancer SquamousCellCarcinoma)
+(subAttribute TonsilCancer Cancer)
+(diseaseSite TonsilCancer Tonsil)
+(diseasePathogen TonsilCancer HumanPapillomavirus)
+
+(instance OropharyngealCancer DiseaseOrSyndrome)
+(documentation
+  OropharyngealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Oropharynx: a &%SquamousCellCarcinoma.  Infection with
+&%HumanPapillomavirus is among its causes, and so is &%TobaccoSmoke; the two
+produce the same growth in the same place with markedly different outcomes.")
+(termFormat EnglishWrittenLanguage OropharyngealCancer "cancer of the oropharynx")
+(codeMapping ICD10CM "C10" OropharyngealCancer)
+(diseaseNeoplasm OropharyngealCancer SquamousCellCarcinoma)
+(subAttribute OropharyngealCancer Cancer)
+(diseaseSite OropharyngealCancer Oropharynx)
+(diseaseCarcinogen OropharyngealCancer TobaccoSmoke)
+(diseasePathogen OropharyngealCancer HumanPapillomavirus)
+
+(instance NasopharyngealCancer DiseaseOrSyndrome)
+(documentation
+  NasopharyngealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Nasopharynx.  Infection with &%EpsteinBarrVirus is among
+its causes; it is a &%Carcinoma, and it is common in southern China and rare
+elsewhere.")
+(termFormat EnglishWrittenLanguage NasopharyngealCancer "cancer of the nasopharynx")
+(codeMapping ICD10CM "C11" NasopharyngealCancer)
+(diseaseNeoplasm NasopharyngealCancer Carcinoma)
+(subAttribute NasopharyngealCancer Cancer)
+(diseaseSite NasopharyngealCancer Nasopharynx)
+(diseasePathogen NasopharyngealCancer EpsteinBarrVirus)
+
+(instance PyriformSinusCancer DiseaseOrSyndrome)
+(documentation
+  PyriformSinusCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%PyriformSinus: a &%SquamousCellCarcinoma in the recess
+beside the opening of the &%Larynx.  It gives no symptom until it is large,
+because nothing passing through that recess is obstructed by it.
+&%TobaccoSmoke is among its causes.")
+(termFormat EnglishWrittenLanguage PyriformSinusCancer "cancer of the pyriform sinus")
+(codeMapping ICD10CM "C12" PyriformSinusCancer)
+(diseaseNeoplasm PyriformSinusCancer SquamousCellCarcinoma)
+(subAttribute PyriformSinusCancer Cancer)
+(diseaseSite PyriformSinusCancer PyriformSinus)
+(diseaseCarcinogen PyriformSinusCancer TobaccoSmoke)
+
+(instance HypopharyngealCancer DiseaseOrSyndrome)
+(documentation
+  HypopharyngealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Hypopharynx: a &%SquamousCellCarcinoma where the
+&%Pharynx divides.  &%TobaccoSmoke is among its causes.")
+(termFormat EnglishWrittenLanguage HypopharyngealCancer "cancer of the hypopharynx")
+(codeMapping ICD10CM "C13" HypopharyngealCancer)
+(diseaseNeoplasm HypopharyngealCancer SquamousCellCarcinoma)
+(subAttribute HypopharyngealCancer Cancer)
+(diseaseSite HypopharyngealCancer Hypopharynx)
+(diseaseCarcinogen HypopharyngealCancer TobaccoSmoke)
+
+(instance EsophagealCancer DiseaseOrSyndrome)
+(documentation
+  EsophagealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Esophagus.  Where it arises in the upper two thirds it
+is a &%SquamousCellCarcinoma and &%TobaccoSmoke is among its causes.
+Because the &%Esophagus has no serous covering, the growth reaches the
+&%Mediastinum early.")
+(termFormat EnglishWrittenLanguage EsophagealCancer "cancer of the esophagus")
+(codeMapping ICD10CM "C15" EsophagealCancer)
+(diseaseNeoplasm EsophagealCancer SquamousCellCarcinoma)
+(subAttribute EsophagealCancer Cancer)
+(diseaseSite EsophagealCancer Esophagus)
+(diseaseCarcinogen EsophagealCancer TobaccoSmoke)
+
+(instance StomachCancer DiseaseOrSyndrome)
+(documentation
+  StomachCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Stomach: an &%Adenocarcinoma of its lining.  Long
+infection with &%HelicobacterPylori is among its causes, which makes this
+one of the few malignancies that an antibiotic can prevent.")
+(termFormat EnglishWrittenLanguage StomachCancer "cancer of the stomach")
+(codeMapping ICD10CM "C16" StomachCancer)
+(diseaseNeoplasm StomachCancer Adenocarcinoma)
+(subAttribute StomachCancer Cancer)
+(diseaseSite StomachCancer Stomach)
+(diseasePathogen StomachCancer HelicobacterPylori)
+
+(instance SmallIntestineCancer DiseaseOrSyndrome)
+(documentation
+  SmallIntestineCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%SmallIntestine: an &%Adenocarcinoma.  It is rare in
+proportion to the &%Colon despite the greater length and surface, and no
+account of why is settled.")
+(termFormat EnglishWrittenLanguage SmallIntestineCancer "cancer of the small intestine")
+(codeMapping ICD10CM "C17" SmallIntestineCancer)
+(diseaseNeoplasm SmallIntestineCancer Adenocarcinoma)
+(subAttribute SmallIntestineCancer Cancer)
+(diseaseSite SmallIntestineCancer SmallIntestine)
+
+(instance ColonCancer DiseaseOrSyndrome)
+(documentation
+  ColonCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Colon: an &%Adenocarcinoma, which arises from a
+&%BenignNeoplasm of the lining over years.  That the benign stage is both
+long and reachable is what makes screening worth doing.")
+(termFormat EnglishWrittenLanguage ColonCancer "cancer of the colon")
+(codeMapping ICD10CM "C18" ColonCancer)
+(diseaseNeoplasm ColonCancer Adenocarcinoma)
+(subAttribute ColonCancer Cancer)
+(diseaseSite ColonCancer Colon)
+
+(instance RectalCancer DiseaseOrSyndrome)
+(documentation
+  RectalCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Rectum: an &%Adenocarcinoma, the same growth as
+&%ColonCancer in a part that is harder to remove.  ICD-10 gives the
+rectosigmoid junction C19 and the rectum C20; the two are one condition
+differing in how far down it sits.")
+(termFormat EnglishWrittenLanguage RectalCancer "cancer of the rectum")
+(codeMapping ICD10CM "C20" RectalCancer)
+(diseaseNeoplasm RectalCancer Adenocarcinoma)
+(subAttribute RectalCancer Cancer)
+(diseaseSite RectalCancer Rectum)
+
+(instance AnalCancer DiseaseOrSyndrome)
+(documentation
+  AnalCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Anus: a &%SquamousCellCarcinoma and not an
+&%Adenocarcinoma, because the lining there is skin-like rather than
+glandular.  Infection with &%HumanPapillomavirus is among its causes.")
+(termFormat EnglishWrittenLanguage AnalCancer "cancer of the anus")
+(codeMapping ICD10CM "C21" AnalCancer)
+(diseaseNeoplasm AnalCancer SquamousCellCarcinoma)
+(subAttribute AnalCancer Cancer)
+(diseaseSite AnalCancer Anus)
+(diseasePathogen AnalCancer HumanPapillomavirus)
+
+(instance LiverCancer DiseaseOrSyndrome)
+(documentation
+  LiverCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Liver: a &%Carcinoma of the liver cells, coded with the
+cancers of the &%BileDucts within the organ.  Long infection with
+&%HepatitisBVirus or &%HepatitisCVirus is among its causes, which is what
+ties this chapter to chapter B: a vaccine against a virus is a vaccine
+against a cancer.")
+(termFormat EnglishWrittenLanguage LiverCancer "cancer of the liver")
+(codeMapping ICD10CM "C22" LiverCancer)
+(diseaseNeoplasm LiverCancer Carcinoma)
+(subAttribute LiverCancer Cancer)
+(diseaseSite LiverCancer Liver)
+(diseaseSite LiverCancer BileDuct)
+(diseasePathogen LiverCancer HepatitisBVirus)
+(diseasePathogen LiverCancer HepatitisCVirus)
+
+(instance GallbladderCancer DiseaseOrSyndrome)
+(documentation
+  GallbladderCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Gallbladder: an &%Adenocarcinoma.  It is usually found
+by accident, in a &%Gallbladder removed for stones.")
+(termFormat EnglishWrittenLanguage GallbladderCancer "cancer of the gallbladder")
+(codeMapping ICD10CM "C23" GallbladderCancer)
+(diseaseNeoplasm GallbladderCancer Adenocarcinoma)
+(subAttribute GallbladderCancer Cancer)
+(diseaseSite GallbladderCancer Gallbladder)
+
+(instance PancreaticCancer DiseaseOrSyndrome)
+(documentation
+  PancreaticCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Pancreas: an &%Adenocarcinoma of the ducts that carry
+its secretion.  &%TobaccoSmoke is among its causes.  Lying in the
+&%Retroperitoneum, it gives no symptom while it is small, and it is the
+malignancy with the shortest survival of any in this chapter.")
+(termFormat EnglishWrittenLanguage PancreaticCancer "cancer of the pancreas")
+(codeMapping ICD10CM "C25" PancreaticCancer)
+(diseaseNeoplasm PancreaticCancer Adenocarcinoma)
+(subAttribute PancreaticCancer Cancer)
+(diseaseSite PancreaticCancer Pancreas)
+(diseaseCarcinogen PancreaticCancer TobaccoSmoke)
+
+(instance NasalCavityCancer DiseaseOrSyndrome)
+(documentation
+  NasalCavityCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%NasalCavity, coded with that of the &%MiddleEar: a
+&%SquamousCellCarcinoma of the lining that air passes over first.")
+(termFormat EnglishWrittenLanguage NasalCavityCancer "cancer of the nasal cavity")
+(codeMapping ICD10CM "C30" NasalCavityCancer)
+(diseaseNeoplasm NasalCavityCancer SquamousCellCarcinoma)
+(subAttribute NasalCavityCancer Cancer)
+(diseaseSite NasalCavityCancer NasalCavity)
+(diseaseSite NasalCavityCancer MiddleEar)
+
+(instance AccessorySinusCancer DiseaseOrSyndrome)
+(documentation
+  AccessorySinusCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of an &%AccessorySinus: a &%SquamousCellCarcinoma within one of
+the air cavities of the face.  Being enclosed by bone, it is large before it
+declares itself.")
+(termFormat EnglishWrittenLanguage AccessorySinusCancer "cancer of the accessory sinuses")
+(codeMapping ICD10CM "C31" AccessorySinusCancer)
+(diseaseNeoplasm AccessorySinusCancer SquamousCellCarcinoma)
+(subAttribute AccessorySinusCancer Cancer)
+(diseaseSite AccessorySinusCancer AccessorySinus)
+
+(instance LaryngealCancer DiseaseOrSyndrome)
+(documentation
+  LaryngealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Larynx: a &%SquamousCellCarcinoma on or near the vocal
+folds.  &%TobaccoSmoke is among its causes.  Because it sits on the organ of
+&%Vocalizing it changes the voice while it is still small, and so is among
+the cancers of this chapter found earliest.")
+(termFormat EnglishWrittenLanguage LaryngealCancer "cancer of the larynx")
+(codeMapping ICD10CM "C32" LaryngealCancer)
+(diseaseNeoplasm LaryngealCancer SquamousCellCarcinoma)
+(subAttribute LaryngealCancer Cancer)
+(diseaseSite LaryngealCancer Larynx)
+(diseaseCarcinogen LaryngealCancer TobaccoSmoke)
+
+(instance TrachealCancer DiseaseOrSyndrome)
+(documentation
+  TrachealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Trachea: a &%SquamousCellCarcinoma.  &%TobaccoSmoke is
+among its causes.  It is rare, and ICD-10 gives it a category of its own
+rather than joining it to C34.")
+(termFormat EnglishWrittenLanguage TrachealCancer "cancer of the trachea")
+(codeMapping ICD10CM "C33" TrachealCancer)
+(diseaseNeoplasm TrachealCancer SquamousCellCarcinoma)
+(subAttribute TrachealCancer Cancer)
+(diseaseSite TrachealCancer Trachea)
+(diseaseCarcinogen TrachealCancer TobaccoSmoke)
+
+(instance LungCancer DiseaseOrSyndrome)
+(documentation
+  LungCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Lung and the &%Bronchus, which ICD-10 codes together
+because the growth ordinarily called lung cancer begins in the lining of a
+&%Bronchus.  It is a &%Carcinoma, and &%TobaccoSmoke is among its causes.
+It kills more people than any other malignancy.")
+(termFormat EnglishWrittenLanguage LungCancer "cancer of the lung")
+(codeMapping ICD10CM "C34" LungCancer)
+(diseaseNeoplasm LungCancer Carcinoma)
+(subAttribute LungCancer Cancer)
+(diseaseSite LungCancer Lung)
+(diseaseSite LungCancer Bronchus)
+(diseaseCarcinogen LungCancer TobaccoSmoke)
+
+(instance ThymicCancer DiseaseOrSyndrome)
+(documentation
+  ThymicCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Thymus: a &%Carcinoma of the organ in which
+&%Lymphocytes mature.  ICD-10 gives it C37.")
+(termFormat EnglishWrittenLanguage ThymicCancer "cancer of the thymus")
+(codeMapping ICD10CM "C37" ThymicCancer)
+(diseaseNeoplasm ThymicCancer Carcinoma)
+(subAttribute ThymicCancer Cancer)
+(diseaseSite ThymicCancer Thymus)
+
+(instance MediastinalCancer DiseaseOrSyndrome)
+(documentation
+  MediastinalCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Mediastinum, the &%Heart or the &%Pleura, which ICD-10
+gathers in C38.  The three are coded together because each is rare as a
+primary site and they lie side by side in the chest.")
+(termFormat EnglishWrittenLanguage MediastinalCancer "cancer of the mediastinum")
+(codeMapping ICD10CM "C38" MediastinalCancer)
+(diseaseNeoplasm MediastinalCancer MalignantNeoplasm)
+(subAttribute MediastinalCancer Cancer)
+(diseaseSite MediastinalCancer Mediastinum)
+(diseaseSite MediastinalCancer Heart)
+(diseaseSite MediastinalCancer Pleura)
+
+(instance BoneCancer DiseaseOrSyndrome)
+(documentation
+  BoneCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of &%Bone or of &%Cartilage: an &%Osteosarcoma, which lays down
+bone where none belongs.  It arises in the growing ends of the long bones
+and so in adolescence.  ICD-10 gives the limbs C40 and other sites C41.")
+(termFormat EnglishWrittenLanguage BoneCancer "cancer of the bone")
+(codeMapping ICD10CM "C40" BoneCancer)
+(diseaseNeoplasm BoneCancer Osteosarcoma)
+(subAttribute BoneCancer Cancer)
+(diseaseSite BoneCancer Bone)
+(diseaseTissue BoneCancer Cartilage)
+
+(instance Melanoma DiseaseOrSyndrome)
+(documentation
+  Melanoma
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Skin consisting in a &%MalignantMelanocyticNeoplasm: a
+growth of the &%Melanocytes whose pigment exists to absorb the light that
+damages them.  It gives rise to &%Metastasizing while it is still thin,
+which is why it accounts for a small part of skin cancer and most of the
+deaths from it.")
+(termFormat EnglishWrittenLanguage Melanoma "melanoma")
+(codeMapping ICD10CM "C43" Melanoma)
+(diseaseNeoplasm Melanoma MalignantMelanocyticNeoplasm)
+(subAttribute Melanoma Cancer)
+(diseaseSite Melanoma Skin)
+
+(instance MerkelCellCarcinoma DiseaseOrSyndrome)
+(documentation
+  MerkelCellCarcinoma
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Skin consisting in a &%MerkelCellNeoplasm, a growth of
+the &%NeuroendocrineCells that sense touch.  ICD-10 gave it C4A in 2015,
+having previously left it under C44.")
+(termFormat EnglishWrittenLanguage MerkelCellCarcinoma "Merkel cell carcinoma")
+(codeMapping ICD10CM "C4A" MerkelCellCarcinoma)
+(diseaseNeoplasm MerkelCellCarcinoma MerkelCellNeoplasm)
+(subAttribute MerkelCellCarcinoma Cancer)
+(diseaseSite MerkelCellCarcinoma Skin)
+
+(instance SkinCarcinoma DiseaseOrSyndrome)
+(documentation
+  SkinCarcinoma
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Skin that is not a &%Melanoma: a &%BasalCellCarcinoma or
+a &%SquamousCellCarcinoma of the covering itself.  ICD-10 gathers these
+under C44, a category that is residual in name and is in fact the commonest
+malignancy there is.")
+(termFormat EnglishWrittenLanguage SkinCarcinoma "skin carcinoma")
+(codeMapping ICD10CM "C44" SkinCarcinoma)
+(diseaseNeoplasm SkinCarcinoma Carcinoma)
+(subAttribute SkinCarcinoma Cancer)
+(diseaseSite SkinCarcinoma Skin)
+
+(instance Mesothelioma DiseaseOrSyndrome)
+(documentation
+  Mesothelioma
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in a &%MesothelialNeoplasm of the &%Pleura or the
+&%Peritoneum.  Exposure to &%Asbestos is its cause, decades before it
+appears, which is what the &%diseaseCarcinogen relation is for: the fibre
+and the growth are never present together.")
+(termFormat EnglishWrittenLanguage Mesothelioma "mesothelioma")
+(codeMapping ICD10CM "C45" Mesothelioma)
+(diseaseNeoplasm Mesothelioma MesothelialNeoplasm)
+(subAttribute Mesothelioma Cancer)
+(diseaseSite Mesothelioma Pleura)
+(diseaseSite Mesothelioma Peritoneum)
+(diseaseCarcinogen Mesothelioma Asbestos)
+
+(instance KaposiSarcoma DiseaseOrSyndrome)
+(documentation
+  KaposiSarcoma
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in &%KaposiSarcomaLesions in the &%Skin: dark patches
+arising in many places at once rather than spreading from one.  Infection
+with &%HumanHerpesvirus8 is its cause, and it appears when the immune
+response that ordinarily holds that virus in check fails, which is why it
+became the sign of advanced &%HIVVirus infection.")
+(termFormat EnglishWrittenLanguage KaposiSarcoma "Kaposi sarcoma")
+(codeMapping ICD10CM "C46" KaposiSarcoma)
+(diseaseNeoplasm KaposiSarcoma KaposiSarcomaLesion)
+(subAttribute KaposiSarcoma Cancer)
+(diseaseSite KaposiSarcoma Skin)
+(diseasePathogen KaposiSarcoma HumanHerpesvirus8)
+
+(instance PeripheralNerveCancer DiseaseOrSyndrome)
+(documentation
+  PeripheralNerveCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of a &%Nerve outside the &%Brain and &%SpinalCord: a &%Sarcoma of
+the sheath rather than a growth of the nerve cells, which do not divide.
+ICD-10 gives it C47.")
+(termFormat EnglishWrittenLanguage PeripheralNerveCancer "cancer of the peripheral nerves")
+(codeMapping ICD10CM "C47" PeripheralNerveCancer)
+(diseaseNeoplasm PeripheralNerveCancer Sarcoma)
+(subAttribute PeripheralNerveCancer Cancer)
+(diseaseSite PeripheralNerveCancer Nerve)
+
+(instance PeritonealCancer DiseaseOrSyndrome)
+(documentation
+  PeritonealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Peritoneum or the &%Retroperitoneum.  ICD-10 gives them
+C48.  A growth in the &%Retroperitoneum is out of reach of examination and
+is large before it is found.")
+(termFormat EnglishWrittenLanguage PeritonealCancer "cancer of the peritoneum")
+(codeMapping ICD10CM "C48" PeritonealCancer)
+(diseaseNeoplasm PeritonealCancer MalignantNeoplasm)
+(subAttribute PeritonealCancer Cancer)
+(diseaseSite PeritonealCancer Peritoneum)
+(diseaseSite PeritonealCancer Retroperitoneum)
+
+(instance SoftTissueSarcoma DiseaseOrSyndrome)
+(documentation
+  SoftTissueSarcoma
+  EnglishWrittenLanguage
+  "A &%Cancer of &%SoftTissue consisting in a &%Sarcoma: a growth of
+&%MesenchymalCells in muscle, fat or &%ConnectiveTissue.  Because those
+cells are everywhere, this is the one category of the chapter that answers
+to no particular place, and ICD-10 reaches it only as C49, the category of
+other connective and soft tissue.")
+(termFormat EnglishWrittenLanguage SoftTissueSarcoma "soft tissue sarcoma")
+(codeMapping ICD10CM "C49" SoftTissueSarcoma)
+(diseaseNeoplasm SoftTissueSarcoma Sarcoma)
+(subAttribute SoftTissueSarcoma Cancer)
+(diseaseTissue SoftTissueSarcoma SoftTissue)
+
+;; ---- The three leukemic populations ---------------------------------------
+
+;; A leukemia is named for the cell, so the growth needs one subclass per
+;; cell line.  Each is a &%LeukemicCellPopulation and so is not a &%Tumor.
+
+(subclass LymphoidLeukemicPopulation LeukemicCellPopulation)
+(documentation
+  LymphoidLeukemicPopulation
+  EnglishWrittenLanguage
+  "The &%LeukemicCellPopulation of &%Lymphocytes: the growth that constitutes
+&%LymphoidLeukemia.  It is the same cell as a &%LymphoidNeoplasm and differs in
+forming no mass.")
+(termFormat EnglishWrittenLanguage LymphoidLeukemicPopulation "lymphoid leukemic population")
+(neoplasmOrigin LymphoidLeukemicPopulation Lymphocyte)
+
+(subclass MyeloidLeukemicPopulation LeukemicCellPopulation)
+(documentation
+  MyeloidLeukemicPopulation
+  EnglishWrittenLanguage
+  "The &%LeukemicCellPopulation of &%MyeloidCells: the growth that constitutes
+&%MyeloidLeukemia.")
+(termFormat EnglishWrittenLanguage MyeloidLeukemicPopulation "myeloid leukemic population")
+(neoplasmOrigin MyeloidLeukemicPopulation MyeloidCell)
+
+(subclass MonocyticLeukemicPopulation LeukemicCellPopulation)
+(documentation
+  MonocyticLeukemicPopulation
+  EnglishWrittenLanguage
+  "The &%LeukemicCellPopulation of &%Monocytes: the growth that constitutes
+&%MonocyticLeukemia.")
+(termFormat EnglishWrittenLanguage MonocyticLeukemicPopulation "monocytic leukemic population")
+(neoplasmOrigin MonocyticLeukemicPopulation Monocyte)
+
+;; ===========================================================================
+;; 20.  ICD-10 chapter II, C50-C7B: breast, genital, urinary, nervous and
+;;      endocrine sites, and the secondary growths
+;;
+;;      The pattern of section 19 continues.  Two things are new here.  The
+;;      first is that &%HumanPapillomavirus accounts for a whole block of
+;;      categories -- C51, C52, C53 and C60 -- so one infection, already in
+;;      the ontology from chapter B, is the cause of five of this chapter's
+;;      conditions.  The second is C77, which is not a growth of the
+;;      &%LymphNode at all but a growth that arrived there, and so is the
+;;      first condition in the chapter to be defined by &%Metastasizing.
+;; ===========================================================================
+
+
+
+(instance BreastCancer DiseaseOrSyndrome)
+(documentation
+  BreastCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Breast: an &%Adenocarcinoma of the ducts or the lobules
+of the gland.  It is the commonest malignancy of women, and because the
+&%Breast lies on the surface it is among the few that can be found by
+examination before it is felt as illness.")
+(termFormat EnglishWrittenLanguage BreastCancer "breast cancer")
+(codeMapping ICD10CM "C50" BreastCancer)
+(diseaseNeoplasm BreastCancer Adenocarcinoma)
+(subAttribute BreastCancer Cancer)
+(diseaseSite BreastCancer Breast)
+
+(instance VulvarCancer DiseaseOrSyndrome)
+(documentation
+  VulvarCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Vulva: a &%SquamousCellCarcinoma.  Infection with
+&%HumanPapillomavirus is among its causes.")
+(termFormat EnglishWrittenLanguage VulvarCancer "cancer of the vulva")
+(codeMapping ICD10CM "C51" VulvarCancer)
+(diseaseNeoplasm VulvarCancer SquamousCellCarcinoma)
+(subAttribute VulvarCancer Cancer)
+(diseaseSite VulvarCancer Vulva)
+(diseasePathogen VulvarCancer HumanPapillomavirus)
+
+(instance VaginalCancer DiseaseOrSyndrome)
+(documentation
+  VaginalCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Vagina: a &%SquamousCellCarcinoma.  Infection with
+&%HumanPapillomavirus is among its causes.")
+(termFormat EnglishWrittenLanguage VaginalCancer "cancer of the vagina")
+(codeMapping ICD10CM "C52" VaginalCancer)
+(diseaseNeoplasm VaginalCancer SquamousCellCarcinoma)
+(subAttribute VaginalCancer Cancer)
+(diseaseSite VaginalCancer Vagina)
+(diseasePathogen VaginalCancer HumanPapillomavirus)
+
+(instance CervicalCancer DiseaseOrSyndrome)
+(documentation
+  CervicalCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%CervixUteri: a &%SquamousCellCarcinoma.  Infection with
+&%HumanPapillomavirus is its cause, in almost every case.  It is therefore
+the clearest instance in this chapter of a malignancy that vaccination
+prevents, and the reason the &%diseasePathogen relation of chapter A is
+needed in chapter C at all.")
+(termFormat EnglishWrittenLanguage CervicalCancer "cancer of the cervix")
+(codeMapping ICD10CM "C53" CervicalCancer)
+(diseaseNeoplasm CervicalCancer SquamousCellCarcinoma)
+(subAttribute CervicalCancer Cancer)
+(diseaseSite CervicalCancer CervixUteri)
+(diseasePathogen CervicalCancer HumanPapillomavirus)
+
+(instance UterineCancer DiseaseOrSyndrome)
+(documentation
+  UterineCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the body of the &%Uterus: an &%Adenocarcinoma of its lining.
+It causes bleeding early, which is why it is usually found while it is still
+confined to the organ.  ICD-10 gives the body of the uterus C54 and an
+unspecified part of it C55.")
+(termFormat EnglishWrittenLanguage UterineCancer "cancer of the uterus")
+(codeMapping ICD10CM "C54" UterineCancer)
+(diseaseNeoplasm UterineCancer Adenocarcinoma)
+(subAttribute UterineCancer Cancer)
+(diseaseSite UterineCancer Uterus)
+
+(instance OvarianCancer DiseaseOrSyndrome)
+(documentation
+  OvarianCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Ovary: an &%Adenocarcinoma.  Lying free in the abdomen,
+it sheds cells onto the &%Peritoneum before it obstructs or presses on
+anything, and so gives no symptom until it is widespread.")
+(termFormat EnglishWrittenLanguage OvarianCancer "cancer of the ovary")
+(codeMapping ICD10CM "C56" OvarianCancer)
+(diseaseNeoplasm OvarianCancer Adenocarcinoma)
+(subAttribute OvarianCancer Cancer)
+(diseaseSite OvarianCancer Ovary)
+
+(instance PlacentalCancer DiseaseOrSyndrome)
+(documentation
+  PlacentalCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Placenta.  It is the one malignancy of this chapter that
+arises from the cells of one organism within the body of another, since the
+&%Placenta grows from the embryo and not from the mother.  ICD-10 gives it
+C58.")
+(termFormat EnglishWrittenLanguage PlacentalCancer "cancer of the placenta")
+(codeMapping ICD10CM "C58" PlacentalCancer)
+(diseaseNeoplasm PlacentalCancer Carcinoma)
+(subAttribute PlacentalCancer Cancer)
+(diseaseSite PlacentalCancer Placenta)
+
+(instance PenileCancer DiseaseOrSyndrome)
+(documentation
+  PenileCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Penis: a &%SquamousCellCarcinoma.  Infection with
+&%HumanPapillomavirus is among its causes.")
+(termFormat EnglishWrittenLanguage PenileCancer "cancer of the penis")
+(codeMapping ICD10CM "C60" PenileCancer)
+(diseaseNeoplasm PenileCancer SquamousCellCarcinoma)
+(subAttribute PenileCancer Cancer)
+(diseaseSite PenileCancer Penis)
+(diseasePathogen PenileCancer HumanPapillomavirus)
+
+(instance ProstateCancer DiseaseOrSyndrome)
+(documentation
+  ProstateCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Prostate: an &%Adenocarcinoma.  It is the commonest
+malignancy of men.  Most instances of it grow so slowly that they never
+become the illness that ends a life, and telling those from the rest is the
+central difficulty of the disease.")
+(termFormat EnglishWrittenLanguage ProstateCancer "prostate cancer")
+(codeMapping ICD10CM "C61" ProstateCancer)
+(diseaseNeoplasm ProstateCancer Adenocarcinoma)
+(subAttribute ProstateCancer Cancer)
+(diseaseSite ProstateCancer Prostate)
+
+(instance TesticularCancer DiseaseOrSyndrome)
+(documentation
+  TesticularCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Testis consisting in a &%GermCellNeoplasm.  It is the
+commonest malignancy of young men, and because the cells it comes from
+divide readily it answers to treatment that kills dividing cells, so that it
+is curable even once it has spread.")
+(termFormat EnglishWrittenLanguage TesticularCancer "cancer of the testis")
+(codeMapping ICD10CM "C62" TesticularCancer)
+(diseaseNeoplasm TesticularCancer GermCellNeoplasm)
+(subAttribute TesticularCancer Cancer)
+(diseaseSite TesticularCancer Testis)
+
+(instance KidneyCancer DiseaseOrSyndrome)
+(documentation
+  KidneyCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the body of the &%Kidney: an &%Adenocarcinoma of the tubules
+that make &%Urine.  &%TobaccoSmoke is among its causes.  ICD-10 keeps it
+apart from the &%RenalPelvis, which is C65, because the two are different
+growths of different cells in one organ.")
+(termFormat EnglishWrittenLanguage KidneyCancer "cancer of the kidney")
+(codeMapping ICD10CM "C64" KidneyCancer)
+(diseaseNeoplasm KidneyCancer Adenocarcinoma)
+(subAttribute KidneyCancer Cancer)
+(diseaseSite KidneyCancer Kidney)
+(diseaseCarcinogen KidneyCancer TobaccoSmoke)
+
+(instance RenalPelvisCancer DiseaseOrSyndrome)
+(documentation
+  RenalPelvisCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%RenalPelvis: a &%TransitionalCellCarcinoma of the lining
+where &%Urine collects.  It is the same growth as &%BladderCancer because it
+is the same lining, which is why ICD-10 separates it from &%KidneyCancer
+although it sits inside the &%Kidney.")
+(termFormat EnglishWrittenLanguage RenalPelvisCancer "cancer of the renal pelvis")
+(codeMapping ICD10CM "C65" RenalPelvisCancer)
+(diseaseNeoplasm RenalPelvisCancer TransitionalCellCarcinoma)
+(subAttribute RenalPelvisCancer Cancer)
+(diseaseSite RenalPelvisCancer RenalPelvis)
+(diseaseCarcinogen RenalPelvisCancer TobaccoSmoke)
+
+(instance UreteralCancer DiseaseOrSyndrome)
+(documentation
+  UreteralCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Ureter: a &%TransitionalCellCarcinoma of the same lining
+as &%RenalPelvisCancer and &%BladderCancer.")
+(termFormat EnglishWrittenLanguage UreteralCancer "cancer of the ureter")
+(codeMapping ICD10CM "C66" UreteralCancer)
+(diseaseNeoplasm UreteralCancer TransitionalCellCarcinoma)
+(subAttribute UreteralCancer Cancer)
+(diseaseSite UreteralCancer Ureter)
+(diseaseCarcinogen UreteralCancer TobaccoSmoke)
+
+(instance BladderCancer DiseaseOrSyndrome)
+(documentation
+  BladderCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Bladder: a &%TransitionalCellCarcinoma.  &%TobaccoSmoke
+is among its causes, by a route that shows why a carcinogen need not touch
+the organ it harms: what is absorbed from the &%Lung is concentrated in the
+&%Urine and held against the lining of the &%Bladder until it is passed.")
+(termFormat EnglishWrittenLanguage BladderCancer "bladder cancer")
+(codeMapping ICD10CM "C67" BladderCancer)
+(diseaseNeoplasm BladderCancer TransitionalCellCarcinoma)
+(subAttribute BladderCancer Cancer)
+(diseaseSite BladderCancer Bladder)
+(diseaseCarcinogen BladderCancer TobaccoSmoke)
+
+(instance EyeCancer DiseaseOrSyndrome)
+(documentation
+  EyeCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Eye and the structures around it.  In adults it is most
+often a &%MalignantMelanocyticNeoplasm of the pigmented layer within the
+eye, the same growth as &%Melanoma in a place the sun does not reach, which
+is one reason sunlight cannot be the whole account of that growth.")
+(termFormat EnglishWrittenLanguage EyeCancer "cancer of the eye")
+(codeMapping ICD10CM "C69" EyeCancer)
+(diseaseNeoplasm EyeCancer MalignantMelanocyticNeoplasm)
+(subAttribute EyeCancer Cancer)
+(diseaseSite EyeCancer Eye)
+
+(instance MeningealCancer DiseaseOrSyndrome)
+(documentation
+  MeningealCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Meninges, the coverings of the &%Brain and the
+&%SpinalCord.  ICD-10 gives it C70.  A growth there harms by pressing on
+what it covers rather than by invading it.")
+(termFormat EnglishWrittenLanguage MeningealCancer "cancer of the meninges")
+(codeMapping ICD10CM "C70" MeningealCancer)
+(diseaseNeoplasm MeningealCancer MalignantNeoplasm)
+(subAttribute MeningealCancer Cancer)
+(diseaseSite MeningealCancer Meninges)
+
+(instance BrainCancer DiseaseOrSyndrome)
+(documentation
+  BrainCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%Brain consisting in a &%GlialNeoplasm: a growth of the
+supporting &%GlialCells and not of the &%NerveCells, which do not divide in
+the adult and so cannot divide wrongly.  It infiltrates the brain rather
+than displacing it, and almost never gives rise to &%Metastasizing beyond
+the skull.")
+(termFormat EnglishWrittenLanguage BrainCancer "cancer of the brain")
+(codeMapping ICD10CM "C71" BrainCancer)
+(diseaseNeoplasm BrainCancer GlialNeoplasm)
+(subAttribute BrainCancer Cancer)
+(diseaseSite BrainCancer Brain)
+
+(instance SpinalCordCancer DiseaseOrSyndrome)
+(documentation
+  SpinalCordCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%SpinalCord or of a &%CranialNerve, which ICD-10 codes
+together in C72 as the parts of the central nervous system that are not the
+&%Brain.")
+(termFormat EnglishWrittenLanguage SpinalCordCancer "cancer of the spinal cord")
+(codeMapping ICD10CM "C72" SpinalCordCancer)
+(diseaseNeoplasm SpinalCordCancer MalignantNeoplasm)
+(subAttribute SpinalCordCancer Cancer)
+(diseaseSite SpinalCordCancer SpinalCord)
+(diseaseSite SpinalCordCancer CranialNerve)
+
+(instance ThyroidCancer DiseaseOrSyndrome)
+(documentation
+  ThyroidCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%ThyroidGland: an &%Adenocarcinoma.  Most instances grow
+slowly and are compatible with a normal life expectancy, so that the number
+diagnosed depends more on how hard the gland is looked at than on how often
+the growth occurs.")
+(termFormat EnglishWrittenLanguage ThyroidCancer "cancer of the thyroid")
+(codeMapping ICD10CM "C73" ThyroidCancer)
+(diseaseNeoplasm ThyroidCancer Adenocarcinoma)
+(subAttribute ThyroidCancer Cancer)
+(diseaseSite ThyroidCancer ThyroidGland)
+
+(instance AdrenalCancer DiseaseOrSyndrome)
+(documentation
+  AdrenalCancer
+  EnglishWrittenLanguage
+  "A &%Cancer of the &%AdrenalGland: a &%Carcinoma.  Because the gland secretes
+&%Hormones, the growth declares itself by what those hormones do rather than
+by its size.")
+(termFormat EnglishWrittenLanguage AdrenalCancer "cancer of the adrenal gland")
+(codeMapping ICD10CM "C74" AdrenalCancer)
+(diseaseNeoplasm AdrenalCancer Carcinoma)
+(subAttribute AdrenalCancer Cancer)
+(diseaseSite AdrenalCancer AdrenalGland)
+
+(instance MalignantNeuroendocrineTumor DiseaseOrSyndrome)
+(documentation
+  MalignantNeuroendocrineTumor
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in a &%NeuroendocrineNeoplasm, a growth of the
+&%NeuroendocrineCells scattered through the &%SmallIntestine, the &%Lung and
+the &%Pancreas.  ICD-10 gave it C7A because it is defined by a cell and not
+by a site, which is the organising principle of section 18 of this file
+rather than of the chapter it belongs to.  It secretes the &%Hormone its
+cell of origin secretes.")
+(termFormat EnglishWrittenLanguage MalignantNeuroendocrineTumor "malignant neuroendocrine tumor")
+(codeMapping ICD10CM "C7A" MalignantNeuroendocrineTumor)
+(diseaseNeoplasm MalignantNeuroendocrineTumor NeuroendocrineNeoplasm)
+(subAttribute MalignantNeuroendocrineTumor Cancer)
+(diseaseSite MalignantNeuroendocrineTumor SmallIntestine)
+(diseaseSite MalignantNeuroendocrineTumor Lung)
+(diseaseSite MalignantNeuroendocrineTumor Pancreas)
+
+(instance SecondaryLymphNodeNeoplasm DiseaseOrSyndrome)
+(documentation
+  SecondaryLymphNodeNeoplasm
+  EnglishWrittenLanguage
+  "A &%Cancer in a &%LymphNode that began elsewhere: the growth reached the
+node by &%Metastasizing, and the code records where it arrived and not where
+it set out.  It is therefore the one condition of this chapter whose
+definition is about the history of the growth rather than about the cell or
+the place, and ICD-10 needs C77, C78 and C79 for exactly that reason.")
+(termFormat EnglishWrittenLanguage SecondaryLymphNodeNeoplasm "secondary neoplasm of a lymph node")
+(codeMapping ICD10CM "C77" SecondaryLymphNodeNeoplasm)
+(diseaseNeoplasm SecondaryLymphNodeNeoplasm MalignantNeoplasm)
+(subAttribute SecondaryLymphNodeNeoplasm Cancer)
+(diseaseSite SecondaryLymphNodeNeoplasm LymphNode)
+(=>
+  (attribute ?ORGANISM SecondaryLymphNodeNeoplasm)
+  (exists (?MET ?NEO ?NODE)
+    (and
+      (instance ?MET Metastasizing)
+      (result ?MET ?NEO)
+      (instance ?NODE LymphNode)
+      (part ?NODE ?ORGANISM)
+      (part ?NEO ?NODE))))
+
+
+;; ===========================================================================
+;; 21.  ICD-10 chapter II, C81-C96: the growths of blood and lymph
+;;
+;;      These categories are the one part of the chapter ICD-10 codes by cell
+;;      rather than by site, and so the one part where &%diseaseNeoplasm does
+;;      all the work and &%diseaseSite little or none.  A lymphoma and a
+;;      lymphoid leukemia can be the same cell: what separates them is that
+;;      one gathers into a mass and the other does not, which is the
+;;      distinction between &%Tumor and the rest of &%Neoplasm that section 16
+;;      was written to allow.
+;; ===========================================================================
+
+
+
+(instance Lymphoma DiseaseOrSyndrome)
+(documentation
+  Lymphoma
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in a &%LymphoidNeoplasm: a growth of &%Lymphocytes
+that forms a mass, in a &%LymphNode, a &%Tonsil, the &%Thymus or the
+&%Spleen.  ICD-10 divides lymphomas across C81 to C86 by the cell and the
+pattern of growth; this is the general term those are kinds of, and C85, the
+residual category for a lymphoma not otherwise specified, is where one that
+answers to no more than this is coded.  The general term itself gets no
+&%codeMapping, since no ICD-10 category means it.")
+(termFormat EnglishWrittenLanguage Lymphoma "lymphoma")
+(diseaseNeoplasm Lymphoma LymphoidNeoplasm)
+(subAttribute Lymphoma Cancer)
+(diseaseSite Lymphoma LymphNode)
+
+(instance HodgkinLymphoma DiseaseOrSyndrome)
+(documentation
+  HodgkinLymphoma
+  EnglishWrittenLanguage
+  "A &%Lymphoma that spreads from one &%LymphNode to the next in order rather
+than appearing in several places at once.  That orderliness is why it was
+the first malignancy of this kind to be cured by treatment directed at where
+it would go next.  Infection with &%EpsteinBarrVirus is among its causes.")
+(termFormat EnglishWrittenLanguage HodgkinLymphoma "Hodgkin lymphoma")
+(codeMapping ICD10CM "C81" HodgkinLymphoma)
+(diseaseNeoplasm HodgkinLymphoma LymphoidNeoplasm)
+(subAttribute HodgkinLymphoma Cancer)
+(diseaseSite HodgkinLymphoma LymphNode)
+(diseasePathogen HodgkinLymphoma EpsteinBarrVirus)
+(subAttribute HodgkinLymphoma Lymphoma)
+
+(instance FollicularLymphoma DiseaseOrSyndrome)
+(documentation
+  FollicularLymphoma
+  EnglishWrittenLanguage
+  "A &%Lymphoma in which the growth keeps the pattern of the follicles of a
+normal &%LymphNode.  It grows slowly, answers to treatment, and returns, so
+that it is managed over years rather than cured.  ICD-10 gives it C82.")
+(termFormat EnglishWrittenLanguage FollicularLymphoma "follicular lymphoma")
+(codeMapping ICD10CM "C82" FollicularLymphoma)
+(diseaseNeoplasm FollicularLymphoma LymphoidNeoplasm)
+(subAttribute FollicularLymphoma Cancer)
+(diseaseSite FollicularLymphoma LymphNode)
+(subAttribute FollicularLymphoma Lymphoma)
+
+(instance NonFollicularLymphoma DiseaseOrSyndrome)
+(documentation
+  NonFollicularLymphoma
+  EnglishWrittenLanguage
+  "A &%Lymphoma that does not keep the follicular pattern, which ICD-10 gathers
+in C83.  These grow fast, and because they grow fast they are the lymphomas
+that treatment cures outright rather than holds.")
+(termFormat EnglishWrittenLanguage NonFollicularLymphoma "non-follicular lymphoma")
+(codeMapping ICD10CM "C83" NonFollicularLymphoma)
+(diseaseNeoplasm NonFollicularLymphoma LymphoidNeoplasm)
+(subAttribute NonFollicularLymphoma Cancer)
+(diseaseSite NonFollicularLymphoma LymphNode)
+(subAttribute NonFollicularLymphoma Lymphoma)
+
+(instance MatureTCellLymphoma DiseaseOrSyndrome)
+(documentation
+  MatureTCellLymphoma
+  EnglishWrittenLanguage
+  "A &%Lymphoma of the &%Lymphocytes that act directly on infected cells, as
+distinct from those that make antibody.  ICD-10 gives these C84 and C86.
+Several of them appear in the &%Skin rather than in a &%LymphNode.")
+(termFormat EnglishWrittenLanguage MatureTCellLymphoma "mature T-cell lymphoma")
+(codeMapping ICD10CM "C84" MatureTCellLymphoma)
+(diseaseNeoplasm MatureTCellLymphoma LymphoidNeoplasm)
+(subAttribute MatureTCellLymphoma Cancer)
+(diseaseSite MatureTCellLymphoma LymphNode)
+(diseaseSite MatureTCellLymphoma Skin)
+(subAttribute MatureTCellLymphoma Lymphoma)
+
+(instance MultipleMyeloma DiseaseOrSyndrome)
+(documentation
+  MultipleMyeloma
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in a &%PlasmaCellNeoplasm in the &%BoneMarrow.
+Because the &%PlasmaCell it comes from makes one antibody and nothing else,
+the growth floods the &%Blood with that one antibody; and because it grows
+inside &%Bone, it dissolves the bone around it, so that the first sign is
+often a fracture through a place that should not have broken.")
+(termFormat EnglishWrittenLanguage MultipleMyeloma "multiple myeloma")
+(codeMapping ICD10CM "C90" MultipleMyeloma)
+(diseaseNeoplasm MultipleMyeloma PlasmaCellNeoplasm)
+(subAttribute MultipleMyeloma Cancer)
+(diseaseTissue MultipleMyeloma BoneMarrow)
+(diseaseSite MultipleMyeloma Bone)
+
+(instance LymphoidLeukemia DiseaseOrSyndrome)
+(documentation
+  LymphoidLeukemia
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in a &%LeukemicCellPopulation of &%Lymphocytes: the
+same cell as a &%Lymphoma, filling the &%BoneMarrow and circulating in the
+&%Blood instead of gathering into a mass.  Its acute form is the commonest
+malignancy of childhood and among the most curable.")
+(termFormat EnglishWrittenLanguage LymphoidLeukemia "lymphoid leukemia")
+(codeMapping ICD10CM "C91" LymphoidLeukemia)
+(diseaseNeoplasm LymphoidLeukemia LymphoidLeukemicPopulation)
+(subAttribute LymphoidLeukemia Cancer)
+(diseaseTissue LymphoidLeukemia BoneMarrow)
+(diseaseTissue LymphoidLeukemia Blood)
+
+(instance MyeloidLeukemia DiseaseOrSyndrome)
+(documentation
+  MyeloidLeukemia
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in a &%LeukemicCellPopulation of &%MyeloidCells, the
+line that gives rise to the &%RedBloodCells, the &%Platelets and every
+&%WhiteBloodCell that is not a &%Lymphocyte.  Filling the &%BoneMarrow, it
+crowds out the production of all three, so that the illness is as much a
+failure of what the marrow should be making as a growth of what it is.")
+(termFormat EnglishWrittenLanguage MyeloidLeukemia "myeloid leukemia")
+(codeMapping ICD10CM "C92" MyeloidLeukemia)
+(diseaseNeoplasm MyeloidLeukemia MyeloidLeukemicPopulation)
+(subAttribute MyeloidLeukemia Cancer)
+(diseaseTissue MyeloidLeukemia BoneMarrow)
+(diseaseTissue MyeloidLeukemia Blood)
+
+(instance MonocyticLeukemia DiseaseOrSyndrome)
+(documentation
+  MonocyticLeukemia
+  EnglishWrittenLanguage
+  "A &%Cancer consisting in a &%LeukemicCellPopulation of &%Monocytes.  ICD-10
+gives it C93, a category of its own alongside the lymphoid and the myeloid
+leukemias.")
+(termFormat EnglishWrittenLanguage MonocyticLeukemia "monocytic leukemia")
+(codeMapping ICD10CM "C93" MonocyticLeukemia)
+(diseaseNeoplasm MonocyticLeukemia MonocyticLeukemicPopulation)
+(subAttribute MonocyticLeukemia Cancer)
+(diseaseTissue MonocyticLeukemia BoneMarrow)
+(diseaseTissue MonocyticLeukemia Blood)
