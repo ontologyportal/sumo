@@ -69,7 +69,11 @@
 (documentation DiseaseCodeMap EnglishWrittenLanguage "An &%instance of
 &%DiseaseCodeMap is a &%CodeMap that states correspondences between tokens
 identifying diseases, injuries and other reasons for a clinical encounter, and
-SUMO terms.")
+SUMO terms.  The axiom below admits a &%subclass of &%Organism among those
+terms, because not every such token denotes a condition: the ICD-10 block
+B95-B97 is headed 'as the cause of diseases classified elsewhere' and the
+referent of a code in it is a pathogen.  B95.0 denotes &%StreptococcusA and
+nothing else.")
 (termFormat EnglishWrittenLanguage DiseaseCodeMap "disease code map")
 
 (=>
@@ -79,7 +83,8 @@ SUMO terms.")
   (or
     (instance ?TERM DiseaseOrSyndrome)
     (subclass ?TERM DiseaseOrSyndrome)
-    (subclass ?TERM PathologicProcess)))
+    (subclass ?TERM PathologicProcess)
+    (subclass ?TERM Organism)))
 
 (instance ICD10CM DiseaseCodeMap)
 (documentation ICD10CM EnglishWrittenLanguage "The Clinical Modification of the
@@ -5043,10 +5048,104 @@ damages.")
 (diseaseTransmission Diphyllobothriasis FoodborneTransmission)
 (diseaseTransmission Diphyllobothriasis IngestionTransmission)
 
-;; What remains of chapter B is structural and is left for a later pass:
-;; B18 chronic viral hepatitis, which is the same virus in the same organ after
-;; six months and so a duration rather than a condition; and B90-B94, the
-;; sequelae, which are states indexed by what caused them and need a relation
-;; rather than a term apiece, and B95-B97, where the referent of a code is an
-;; organism and not a condition at all, and which will not satisfy the axiom on
-;; &%DiseaseCodeMap as it stands.
+;; ===========================================================================
+;; 15.  ICD-10 chapter I, B90-B97: the sequelae and the cause codes
+;;
+;;      The tail of chapter B is not a set of conditions.  B90-B94 are states
+;;      that remain after a condition has gone, indexed by what caused them,
+;;      and B95-B97 are the causes themselves.  Neither can be coded the way
+;;      the rest of the chapter has been, and between them they needed a
+;;      relation and a widening of the axiom on &%DiseaseCodeMap.
+;; ===========================================================================
+
+;; ---- B18: a duration, and so no term -------------------------------------
+
+;; B18 is chronic viral hepatitis.  It is &%HepatitisB or &%HepatitisC in the
+;; &%Liver after six months, which is the same virus in the same organ for
+;; longer: a duration and not a condition.  It gets no term, and the decision is
+;; recorded in tools/coverage.py so that the coverage table shows it as a
+;; decision rather than as a gap.
+
+;; ---- B90-B94: what a disease leaves behind --------------------------------
+
+(instance diseaseSequela BinaryPredicate)
+(domain diseaseSequela 1 DiseaseOrSyndrome)
+(domain diseaseSequela 2 DiseaseOrSyndrome)
+(documentation diseaseSequela EnglishWrittenLanguage "(&%diseaseSequela ?SEQUELA
+?ORIGINAL) means that the &%DiseaseOrSyndrome ?SEQUELA is what the
+&%DiseaseOrSyndrome ?ORIGINAL leaves behind in an &%Organism after the original
+has resolved: the damage outlives the disease, and the organism that has the
+sequela no longer has the disease that caused it.  ICD-10 devotes B90-B94 to
+these, and codes them by their cause rather than by what they are, so that a
+scarred &%Lung is 'sequelae of tuberculosis' and a withered limb is 'sequelae of
+poliomyelitis'.")
+(termFormat EnglishWrittenLanguage diseaseSequela "disease sequela")
+(format EnglishWrittenLanguage diseaseSequela "%1 %n{isn't} what %2 leaves behind")
+
+;; That the original disease held at an earlier time, and holds no longer, is
+;; the heart of what a sequela is, and it is deliberately NOT asserted here.
+;; Saying it needs &%holdsDuring, which sigma-rs drops when it translates to FOF
+;; and TFF, so the axiom would be silently absent from every proof while
+;; appearing to be present in the file.  What is asserted is the part that
+;; survives translation: the damage is there now.
+
+(=>
+  (and
+    (diseaseSequela ?SEQUELA ?ORIGINAL)
+    (attribute ?ORGANISM ?SEQUELA))
+  (exists (?DAMAGE)
+    (and
+      (instance ?DAMAGE AbnormalAnatomicalStructure)
+      (part ?DAMAGE ?ORGANISM))))
+
+(instance TuberculosisSequela DiseaseOrSyndrome)
+(documentation TuberculosisSequela EnglishWrittenLanguage "What &%Tuberculosis
+leaves behind once the organism is dead: a &%Lung scarred and shrunken, with
+cavities that other organisms such as &%Aspergillus later colonize, and a chest
+that cannot expand.  The person is cured and still disabled, which is why
+ICD-10 needs B90 at all.")
+(termFormat EnglishWrittenLanguage TuberculosisSequela "sequelae of tuberculosis")
+(codeMapping ICD10CM "B90" TuberculosisSequela)
+(diseaseSequela TuberculosisSequela Tuberculosis)
+(diseaseSite TuberculosisSequela Lung)
+(diseaseProcess TuberculosisSequela Scarring)
+
+(instance PoliomyelitisSequela DiseaseOrSyndrome)
+(documentation PoliomyelitisSequela EnglishWrittenLanguage "What
+&%Poliomyelitis leaves behind: the &%MotorNeurons it destroyed do not grow back,
+so the &%Muscles they served stay wasted and the limb stops growing with the
+child.  The virus has been gone for decades by the time most of these codes are
+used.")
+(termFormat EnglishWrittenLanguage PoliomyelitisSequela "sequelae of poliomyelitis")
+(codeMapping ICD10CM "B91" PoliomyelitisSequela)
+(diseaseSequela PoliomyelitisSequela Poliomyelitis)
+(diseaseSite PoliomyelitisSequela Muscle)
+(diseaseSite PoliomyelitisSequela MotorNeuron)
+
+(instance LeprosySequela DiseaseOrSyndrome)
+(documentation LeprosySequela EnglishWrittenLanguage "What &%Leprosy leaves
+behind: &%Nerves that no longer feel, and the injuries that follow from not
+feeling them.  The deformity is the result of unnoticed burns and wounds rather
+than of the organism, which is why treating the infection does not reverse it.")
+(termFormat EnglishWrittenLanguage LeprosySequela "sequelae of leprosy")
+(codeMapping ICD10CM "B92" LeprosySequela)
+(diseaseSequela LeprosySequela Leprosy)
+(diseaseSite LeprosySequela Nerve)
+(diseaseSite LeprosySequela Skin)
+
+;; B94 is "sequelae of other and unspecified infectious and parasitic
+;; diseases": residual.
+
+;; ---- B95-B97: codes whose referent is an organism -------------------------
+
+;; These categories are not conditions and are not coded as such.  A code here
+;; is attached to another diagnosis to record what grew, so its referent is the
+;; pathogen: B95.0 is &%StreptococcusA.  The categories themselves, at three
+;; characters, each stand for a disjunction of genera and answer to no single
+;; term; the codes that do denote something are at the fourth character, so
+;; B95, B96 and B97 are formalized under their children in the manner of A24
+;; and A81.  Mapping them is what the widened axiom on &%DiseaseCodeMap is for.
+
+(codeMapping ICD10CM "B950" StreptococcusA)
+(codeMapping ICD10CM "B956" StaphylococcusAureus)
+(codeMapping ICD10CM "B962" EscherichiaColi)
