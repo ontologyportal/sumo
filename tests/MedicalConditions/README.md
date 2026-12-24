@@ -13,9 +13,14 @@ Test questions for `MedicalConditions.kif`, the SUMO ontology of medical
 conditions built from ICD-10-CM. Like COLREG, ROE and Pharmacology, the suite
 has its own directory so it can be run with its own ontology.
 
-Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
-`Mid-level-ontology.kif`, `Anatomy.kif`, `Medicine.kif`, `WMD.kif` and
-`MedicalConditions.kif`.
+Each test names its knowledge base with `(file F)` lines. MDC001-MDC087 name
+six files: `Merge.kif`, `Mid-level-ontology.kif`, `Anatomy.kif`,
+`Medicine.kif`, `WMD.kif` and `MedicalConditions.kif`. MDC088 onwards name
+eight, adding `VirusProteinAndCellPart.kif`, which declares `Gene` and
+`Lipoprotein`, and `Pharmacology.kif`, which declares `ClottingFactor` and
+`Hypercholesterolemia`. The two extra files are not what makes those tests
+hard: two chapter D failures were rerun against the old six-file knowledge
+base and failed identically.
 
 | Tests | Topic | What the prover must establish |
 | --- | --- | --- |
@@ -29,16 +34,25 @@ Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
 | MDC061-MDC067 | chapterB | the helminth framework, shingles as reactivation, the skin eruption, and the corrected cause of valley fever |
 | MDC068-MDC087 | chapterC | the neoplasm framework: that a condition needs only a `diseaseNeoplasm` and a `diseaseSite`, that a neoplasm is a population that divided, that a leukemia is a neoplasm and not a `Tumor`, that `neoplasmOrigin` puts the right cell in the growth, the viruses that cause cancer, and the secondary growth defined by `Metastasizing` |
 | MDC088-MDC107 | chapterD | the third behaviour of a growth: that a carcinoma in situ is confined to its epithelium, seeds nothing and is not a carcinoma; the benign growths and the cells they come from; and then the relations of ICD-10 chapter III, which say what a condition consists in lacking -- less of a substance than a well person has, fewer of a cell, or a gene got from a parent |
+| MDC108-MDC127 | chapterE | that a condition of a gland is one fact: the ternary `diseaseHyposecretion` and `diseaseHypersecretion` entail the gland, the hormone and the comparison; that `diseaseDysregulation` declines to say which direction; that one `diseaseEnzymeDefect` fact yields both the substrate piling up and the product running out, so that what phenylketonuria leaves short is what albinism has too much of; and that chapter III's `diseaseGene` carries cystic fibrosis unchanged |
 
-Twelve are negative controls that must not prove: MDC020 (cholera is not
+Fifteen are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
 A04), MDC059 (a food-borne disease need not have come from excrement, which
 is what keeps the routes apart), MDC082 (nothing is mapped to C80), MDC083
 (a melanoma is not a carcinoma), MDC090 (a carcinoma in situ of the breast is
-not a cancer), MDC097 (nothing is mapped to D49) and MDC107 (sarcoidosis has
-no pathogen).
+not a cancer), MDC097 (nothing is mapped to D49), MDC107 (sarcoidosis has
+no pathogen), MDC112 (hyperthyroidism is not a shortage of thyroid hormone),
+MDC116 (type 2 diabetes is not a shortage of insulin) and MDC127 (nothing is
+mapped to E07).
+
+MDC116 is the only negative control in the suite whose negative is *asserted*
+rather than merely absent: in type 2 diabetes the pancreas is working, often
+harder than usual, so `MedicalConditions.kif` carries the negated secretion
+fact outright. The test still asks the positive and still requires it not to
+prove, because that is what a negative control can check.
 
 A negative control checks that nothing in the knowledge base asserts the
 claim. It never establishes the negative itself: no open-world prover can do
@@ -59,8 +73,24 @@ for a reason that is not about the content.
 it carries, of every disease having both a `diseaseVector` and a
 `diseasePathogen`, so its cost grows with the number of such diseases. It proved
 in 3 seconds under Vampire, stopped closing within two minutes once chapter B
-added `Onchocerciasis` and `Filariasis`, and closes again in 26 seconds now that
-the rest of the chapter is in. Nothing is wrong with the axiom or the content:
+added `Onchocerciasis` and `Filariasis`, and closed again in 26 seconds once
+the rest of the chapter was in.
+
+**It does not close now, and it is not chapter E that broke it.** Chapter E
+added `ThyroidInflammation`, whose axiom concludes `located`, which obliges a
+re-run; MDC007 was killed at 300 seconds under Vampire and timed out at 15
+seconds on the native backend. The same test was then run against the chapter D
+file, with every line of chapter E removed, and was killed at 300 seconds
+**there too**. So the proof was already gone before chapter E was written: it
+was last confirmed at the end of chapter B, and chapters C and D never re-ran
+it, because neither added a rule that concludes or triggers on `located` and
+nothing else prompted the check.
+
+The axiom and the content are not in question -- bisecting the rules cleared
+every one of them when this happened before. What the test asks grows with the
+knowledge base, and the knowledge base has grown by two chapters. Do not read a
+failure of MDC007 as a fault in whatever was added last, and re-run it against
+the previous commit before concluding anything. Nothing is wrong with the axiom or the content:
 bisecting the rules cleared every one of them. Treat its timing as unstable, and
 prefer MDC060's shape -- the same claim about one named disease, 2.5 seconds --
 for a framework claim asked of a growing set.
@@ -75,19 +105,27 @@ The 20 chapter C tests split the same way: 11 prove natively, seven more under
 Vampire (MDC068 1.1s, MDC069 2.0s, MDC074 3.5s, MDC075 2.4s, MDC078 0.7s,
 MDC080 0.7s, MDC085 0.6s), and two close in neither.
 
-Chapter D is the sharpest split of the four. Eight of its 20 prove natively,
+Chapter D is the sharpest split of the five. Eight of its 20 prove natively,
 and the other twelve do not time out: the native backend gives up after four to
 twenty seconds. Eleven of those twelve then prove under Vampire in **under
 three quarters of a second each**, which is as plain a statement as this suite
 makes that a native failure says nothing about the content.
 
-64 of the 107 prove with the native backend. Of the 43 it does not close, 38
+Chapter E is the only block where every test is confirmed. Twelve of its 20
+prove natively, nine of them in under a second, and all eight of the rest
+prove under Vampire. Its MDC116 is the one negative control in the suite that
+a prover can settle rather than merely fail to refute: it returns
+`CounterSatisfiable` in 0.61 seconds, because the file asserts the negated
+fact outright instead of leaving the claim unstated.
+
+76 of the 127 prove with the native backend. Of the 51 it does not close, 46
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \
-  -f WMD.kif -f MedicalConditions.kif test --backend embedded tests/MedicalConditions
+  -f WMD.kif -f VirusProteinAndCellPart.kif -f Pharmacology.kif \
+  -f MedicalConditions.kif test --backend embedded tests/MedicalConditions
 ```
 
 The four route tests MDC049-MDC052 are the slow ones: each asks for the large
