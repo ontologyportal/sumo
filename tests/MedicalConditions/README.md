@@ -20,7 +20,10 @@ eight, adding `VirusProteinAndCellPart.kif`, which declares `Gene` and
 `Lipoprotein`, and `Pharmacology.kif`, which declares `ClottingFactor` and
 `Hypercholesterolemia`. The two extra files are not what makes those tests
 hard: two chapter D failures were rerun against the old six-file knowledge
-base and failed identically.
+base and failed identically. MDC128 onwards name nine, adding `emotion.kif`,
+which declares `Depression` and the `EmotionalState`s -- `Sadness`, `Fear`,
+`Anxiety`, `Worry`, `Euphoria` -- that the mood and anxiety disorders of
+ICD-10 chapter V are about.
 
 | Tests | Topic | What the prover must establish |
 | --- | --- | --- |
@@ -35,8 +38,9 @@ base and failed identically.
 | MDC068-MDC087 | chapterC | the neoplasm framework: that a condition needs only a `diseaseNeoplasm` and a `diseaseSite`, that a neoplasm is a population that divided, that a leukemia is a neoplasm and not a `Tumor`, that `neoplasmOrigin` puts the right cell in the growth, the viruses that cause cancer, and the secondary growth defined by `Metastasizing` |
 | MDC088-MDC107 | chapterD | the third behaviour of a growth: that a carcinoma in situ is confined to its epithelium, seeds nothing and is not a carcinoma; the benign growths and the cells they come from; and then the relations of ICD-10 chapter III, which say what a condition consists in lacking -- less of a substance than a well person has, fewer of a cell, or a gene got from a parent |
 | MDC108-MDC127 | chapterE | that a condition of a gland is one fact: the ternary `diseaseHyposecretion` and `diseaseHypersecretion` entail the gland, the hormone and the comparison; that `diseaseDysregulation` declines to say which direction; that one `diseaseEnzymeDefect` fact yields both the substrate piling up and the product running out, so that what phenylketonuria leaves short is what albinism has too much of; and that chapter III's `diseaseGene` carries cystic fibrosis unchanged |
+| MDC128-MDC147 | chapterF | that a mental disorder needed almost no new machinery: `PsychologicalDysfunction` is already a `DiseaseOrSyndrome` in `Merge.kif`, so the relations of chapters I to IV apply to it unchanged, and `(ImpairmentFn Remembering)` was already what a dementia consists in. Also the two relations that were needed -- `diseaseSubstance` for the ten substance blocks, `diseaseEmotion` for the moods -- the delusion that is believed rather than perceived, the delusion that is shared with another person, and a regression test for a quantifier bug in `Mid-level-ontology.kif` |
 
-Fifteen are negative controls that must not prove: MDC020 (cholera is not
+Eighteen are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -45,14 +49,20 @@ is what keeps the routes apart), MDC082 (nothing is mapped to C80), MDC083
 (a melanoma is not a carcinoma), MDC090 (a carcinoma in situ of the breast is
 not a cancer), MDC097 (nothing is mapped to D49), MDC107 (sarcoidosis has
 no pathogen), MDC112 (hyperthyroidism is not a shortage of thyroid hormone),
-MDC116 (type 2 diabetes is not a shortage of insulin) and MDC127 (nothing is
-mapped to E07).
+MDC116 (type 2 diabetes is not a shortage of insulin), MDC127 (nothing is
+mapped to E07), MDC132 (a patient with a delusional disorder does not
+hallucinate), MDC146 (a hallucination does not confer nicotine dependence) and
+MDC147 (nothing is mapped to F99).
 
-MDC116 is the only negative control in the suite whose negative is *asserted*
-rather than merely absent: in type 2 diabetes the pancreas is working, often
-harder than usual, so `MedicalConditions.kif` carries the negated secretion
-fact outright. The test still asks the positive and still requires it not to
-prove, because that is what a negative control can check.
+MDC116 and MDC132 are the two negative controls in the suite whose negative is
+*asserted* rather than merely absent: in type 2 diabetes the pancreas is
+working, often harder than usual, and F22 is by definition the psychosis
+without hallucinations, so `MedicalConditions.kif` carries both negated facts
+outright. Each test still asks the positive and still requires it not to prove,
+because that is what a negative control can check -- but a prover that can use
+the asserted negative refutes it instead of giving up, which is why these two
+return `CounterSatisfiable` in under a second where the others run out their
+sixty.
 
 A negative control checks that nothing in the knowledge base asserts the
 claim. It never establishes the negative itself: no open-world prover can do
@@ -111,14 +121,30 @@ twenty seconds. Eleven of those twelve then prove under Vampire in **under
 three quarters of a second each**, which is as plain a statement as this suite
 makes that a native failure says nothing about the content.
 
-Chapter E is the only block where every test is confirmed. Twelve of its 20
-prove natively, nine of them in under a second, and all eight of the rest
-prove under Vampire. Its MDC116 is the one negative control in the suite that
-a prover can settle rather than merely fail to refute: it returns
-`CounterSatisfiable` in 0.61 seconds, because the file asserts the negated
-fact outright instead of leaving the claim unstated.
+Chapters E and F are the two blocks where every test is confirmed. Twelve of
+chapter E's 20 prove natively, nine of them in under a second, and all eight of
+the rest prove under Vampire. Chapter F is better still: 14 of its 20 prove
+natively, eleven of those in under a second, and all six of the rest prove
+under Vampire in three to five seconds each.
 
-76 of the 127 prove with the native backend. Of the 51 it does not close, 46
+Two negative controls in the suite can be settled by a prover rather than
+merely left unproven, and both are in these two chapters: MDC116 returns
+`CounterSatisfiable` in 0.61 seconds and MDC132 in 0.28, because in each case
+the file asserts the negated fact outright instead of leaving the claim
+unstated. Every other negative control returns `GaveUp` after its full 60
+seconds, which is all an open-world prover can offer when the claim is simply
+absent. That is the argument for asserting known negatives, stated in
+measurements.
+
+**MDC146 is a regression test, not a content test.** It asks whether a
+hallucinating patient thereby has nicotine dependence. Until chapter F was
+written, `Mid-level-ontology.kif`'s axiom on `Hallucination` had its second
+variable quantified in the antecedent only, so it entailed that anybody who
+hallucinates has *every* `PsychologicalDysfunction` -- and the query proved.
+The axiom now carries the existential that was meant. If MDC146 ever proves
+again, that axiom has been reverted.
+
+90 of the 147 prove with the native backend. Of the 57 it does not close, 52
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
