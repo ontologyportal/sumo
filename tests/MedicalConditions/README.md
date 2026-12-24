@@ -35,6 +35,13 @@ pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
 A04) and MDC059 (a food-borne disease need not have come from excrement, which
 is what keeps the routes apart).
 
+**Higher-order axioms are in the file and will not appear in FOF or TFF proofs.**
+`holdsDuring` is dropped by those translations, so the axioms that say a sequela
+follows its disease, that shingles follows chickenpox, and that panencephalitis
+follows measles are present in the ontology and absent from any proof fed by
+them. No test asserts them; a test that did would fail for a reason that is not
+about the content.
+
 **MDC007 is fragile.** It asks that a vector carries the pathogen of the disease
 it carries, of every disease having both a `diseaseVector` and a
 `diseasePathogen`, so its cost grows with the number of such diseases. It proved
@@ -51,9 +58,9 @@ Vampire proves it in 7 seconds and the native backend times out. MDC062, the
 negative control, is confirmed on the native backend at 60 seconds. If a test
 fails, try the other backend before concluding anything.
 
-41 of the 59 prove with the native backend. Of the 18 it does not close, 16
-prove with the embedded Vampire in two or three seconds each, so run that
-backend before concluding anything from a native failure:
+45 of the 67 prove with the native backend. Of the 22 it does not close, 20
+prove with the embedded Vampire, so run that backend before concluding anything
+from a native failure:
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \

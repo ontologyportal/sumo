@@ -254,11 +254,17 @@ by &%VectorBorneTransmission, by &%DirectContactTransmission, by
 (format EnglishWrittenLanguage diseaseTransmission "%1 %n{isn't} acquired by %2")
 
 ;; A disease acquired by a specific route is acquired by the general one.
-;; This is NOT stated as a rule over &%subAttribute: &%subAttribute is a
-;; &%PartialOrderingRelation and so reflexive, which would make such a rule
-;; derive each fact from itself and leave a saturating prover churning.  The
-;; general route is asserted alongside the specific one for each disease
-;; instead.
+;; &%subAttribute is a &%PartialOrderingRelation and so reflexive, which makes
+;; this rule derive each fact from itself and leaves a saturating prover
+;; churning; it is stated anyway, because it is what the ontology knows.  The
+;; general route is also asserted alongside the specific one for each disease,
+;; which makes those 29 facts redundant with this rule but cheap to use.
+
+(=>
+  (and
+    (diseaseTransmission ?DISEASE ?ROUTE)
+    (subAttribute ?ROUTE ?GENERAL))
+  (diseaseTransmission ?DISEASE ?GENERAL))
 
 ;; ===========================================================================
 ;; 3.  Routes of transmission
@@ -419,11 +425,12 @@ performed a &%Breathing whose &%patient was an instance of the
 host in the droplets it expels when it coughs, sneezes or speaks, and is breathed
 in by the next.  Coughing, sneezing and speaking all drive air out of the
 &%Throat, so each of them includes an &%Exhaling, and that is what the axiom
-below requires.  The axiom does not require the &%Organism that breathed the
-pathogen out to be a different one from the host that breathed it in, although
-in a transmission it is: stating that as a disequality over the two cost Vampire
-a proof of the &%diseaseVector axiom that it had been closing in three seconds,
-and the route is worth less than that proof.  It is the route of &%Tuberculosis,
+below requires.  The &%Organism that breathed the pathogen out is a different one
+from the host that breathed it in, and the axiom says so: that disequality once
+cost Vampire a proof of the &%diseaseVector axiom that it had been closing in
+three seconds, which is a reason to watch the suite and not a reason to leave a
+transmission route saying something weaker than transmission.  It is the route
+of &%Tuberculosis,
 &%Diphtheria, &%Pertussis and &%MeningococcalDisease.")
 (termFormat EnglishWrittenLanguage RespiratoryDropletTransmission "respiratory droplet transmission")
 
@@ -441,7 +448,9 @@ and the route is worth less than that proof.  It is the route of &%Tuberculosis,
       (instance ?EX Exhaling)
       (instance ?SOURCE Organism)
       (agent ?EX ?SOURCE)
-      (patient ?EX ?P))))
+      (patient ?EX ?P)
+      (not
+        (equal ?SOURCE ?ORGANISM)))))
 
 (instance SexualTransmission DiseaseTransmissionAttribute)
 (documentation SexualTransmission EnglishWrittenLanguage "The
@@ -1517,11 +1526,13 @@ multiplying.  The class is a &%subclass of &%SelfConnectedObject and not of
 &%Substance &%disjoint, so a class that has both &%Bacterium and &%Toxin among
 its subclasses can be neither.  The axiom below idealizes: it treats carriage
 without illness as absence of the pathogen rather than as a pathogen that
-happens to do no harm.  Nothing states that the second argument of
-&%diseasePathogen or of &%diseaseToxin is a &%subclass of &%Pathogen, although
-it is: such a rule fires on a query's own premises and adds a &%subclass fact
-for a class that is still a variable, and &%subclass is transitive, which cost
-Vampire a proof it had been closing in a second.")
+happens to do no harm.  Whatever a disease's &%diseasePathogen or
+&%diseaseToxin is, is a &%subclass of &%Pathogen.  The two rules below say so.
+They quantify over classes, they fire on a query's own premises while the class
+is still a variable, and &%subclass is transitive, so they are expensive and
+have cost Vampire a proof it had been closing in a second; they are stated
+because they are true, and a prover's difficulty with a class variable is not a
+reason to leave what the ontology knows unsaid.")
 (termFormat EnglishWrittenLanguage Pathogen "pathogen")
 
 (=>
@@ -1534,6 +1545,14 @@ Vampire a proof it had been closing in a second.")
       (instance ?PROC PathologicProcess)
       (agent ?PROC ?PATHOGEN)
       (experiencer ?PROC ?ORGANISM))))
+
+(=>
+  (diseasePathogen ?DISEASE ?PATHOGEN)
+  (subclass ?PATHOGEN Pathogen))
+
+(=>
+  (diseaseToxin ?DISEASE ?TOXIN)
+  (subclass ?TOXIN Pathogen))
 
 ;; ===========================================================================
 ;; 8.  Vectors and reservoirs
@@ -3794,12 +3813,32 @@ has never had &%Varicella can catch that from the blisters.")
 (diseaseSite HerpesZoster Skin)
 (diseaseProcess HerpesZoster SkinEruption)
 
+(not
+  (exists (?ROUTE)
+    (diseaseTransmission HerpesZoster ?ROUTE)))
+
 (=>
   (attribute ?ORGANISM HerpesZoster)
+  (exists (?VIRUS)
+    (and
+      (instance ?VIRUS VaricellaZosterVirus)
+      (located ?VIRUS ?ORGANISM))))
+
+;; And the episode that put it there came first.  &%HerpesZoster is
+;; reactivation: the host had &%Varicella at an earlier time, which is why the
+;; condition has no &%diseaseTransmission of its own.
+
+(=>
+  (and
+    (instance ?NOW TimeInterval)
+    (holdsDuring ?NOW
+      (attribute ?ORGANISM HerpesZoster)))
   (exists (?EARLIER)
     (and
-      (instance ?EARLIER VaricellaZosterVirus)
-      (located ?EARLIER ?ORGANISM))))
+      (instance ?EARLIER TimeInterval)
+      (earlier ?EARLIER ?NOW)
+      (holdsDuring ?EARLIER
+        (attribute ?ORGANISM Varicella)))))
 
 ;; ---- B03, B04 smallpox and mpox, already in SUMO --------------------------
 
@@ -3835,6 +3874,23 @@ few of those it infects years later.")
 (diseaseTransmission Measles InhalationTransmission)
 (diseaseSymptom Measles Fever)
 (relatedInternalConcept Measles SubacuteSclerosingPanencephalitis)
+
+;; &%SubacuteSclerosingPanencephalitis is what &%Measles does to a few of those
+;; it infects, years afterwards.  The interval is the whole point of the
+;; condition, so it is stated with &%holdsDuring even though the FOF and TFF
+;; translations drop it.
+
+(=>
+  (and
+    (instance ?NOW TimeInterval)
+    (holdsDuring ?NOW
+      (attribute ?ORGANISM SubacuteSclerosingPanencephalitis)))
+  (exists (?EARLIER)
+    (and
+      (instance ?EARLIER TimeInterval)
+      (earlier ?EARLIER ?NOW)
+      (holdsDuring ?EARLIER
+        (attribute ?ORGANISM Measles)))))
 
 ;; ---- B06 rubella ----------------------------------------------------------
 
@@ -4073,6 +4129,14 @@ organism.")
 (diseasePathogen Candidiasis Candida)
 (diseaseSite Candidiasis Mouth)
 (diseaseProcess Candidiasis Inflammation)
+
+;; The documentation says it is not caught at all, and that is worth asserting
+;; rather than merely leaving no &%diseaseTransmission fact: the absence of a
+;; fact says nothing, while this says what is known.
+
+(not
+  (exists (?ROUTE)
+    (diseaseTransmission Candidiasis ?ROUTE)))
 
 (instance Coccidioidomycosis DiseaseOrSyndrome)
 (instance Coccidioidomycosis FungalDisease)
@@ -4352,6 +4416,24 @@ that it no longer moves what is in it.  The organism is long gone from the
 (diseaseSite ChagasDisease Heart)
 (diseaseVector ChagasDisease TriatomineBug)
 
+;; The acute illness comes first and the damage to the &%Heart decades later,
+;; which is why ICD-10 codes the chronic forms by the organ: anyone with the
+;; chronic disease was infected at an earlier time and the organism is gone
+;; from the &%Blood by then.
+
+(=>
+  (and
+    (instance ?NOW TimeInterval)
+    (holdsDuring ?NOW
+      (attribute ?ORGANISM ChagasDisease)))
+  (exists (?EARLIER ?PARASITE)
+    (and
+      (instance ?EARLIER TimeInterval)
+      (earlier ?EARLIER ?NOW)
+      (instance ?PARASITE Trypanosoma)
+      (holdsDuring ?EARLIER
+        (located ?PARASITE ?ORGANISM)))))
+
 ;; ---- B58 toxoplasmosis ----------------------------------------------------
 
 (subclass ToxoplasmaGondii Protozoa)
@@ -4446,12 +4528,16 @@ in which &%Helminths live in or on a host.  It is distinguished from an
 multiplies in the host: a worm infestation is as heavy as the number of worms
 acquired, and the harm is mechanical and nutritional -- blood taken, gut
 blocked, vessels obstructed -- rather than a response to a multiplying
-organism.  That the &%diseasePathogen of such a disease is a &%subclass of
-&%Helminth is true but is not asserted as a rule: deriving &%subclass facts from
-a relation's arguments fires on a query's own premises while the class is still
-a variable, and &%subclass is transitive, which cost this file a proof once
-already.")
+organism.  The &%diseasePathogen of such a disease is a &%subclass of
+&%Helminth, and the rule below says so.  Like the two on &%Pathogen it derives a
+&%subclass fact from a relation's argument and is expensive for that reason.")
 (termFormat EnglishWrittenLanguage HelminthInfestation "helminth infestation")
+
+(=>
+  (and
+    (instance ?DISEASE HelminthInfestation)
+    (diseasePathogen ?DISEASE ?WORMTYPE))
+  (subclass ?WORMTYPE Helminth))
 
 (=>
   (and
@@ -4937,6 +5023,9 @@ elsewhere in the chapter, where one cause is split across categories.")
 (codeMapping ICD10CM "B47" Mycetoma)
 (diseaseSite Mycetoma Skin)
 (diseaseTransmission Mycetoma WoundTransmission)
+
+(not
+  (instance Mycetoma FungalDisease))
 (relatedInternalConcept Mycetoma Nocardiosis)
 
 ;; ---- B66, B70, B87 the last infestations ----------------------------------
@@ -5083,11 +5172,34 @@ poliomyelitis'.")
 (format EnglishWrittenLanguage diseaseSequela "%1 %n{isn't} what %2 leaves behind")
 
 ;; That the original disease held at an earlier time, and holds no longer, is
-;; the heart of what a sequela is, and it is deliberately NOT asserted here.
-;; Saying it needs &%holdsDuring, which sigma-rs drops when it translates to FOF
-;; and TFF, so the axiom would be silently absent from every proof while
-;; appearing to be present in the file.  What is asserted is the part that
-;; survives translation: the damage is there now.
+;; the heart of what a sequela is.  Saying it needs &%holdsDuring, which sigma-rs
+;; drops when it translates to FOF and TFF, so the two axioms below will be
+;; absent from any proof those translations feed.  They are stated regardless:
+;; a sequela without them is just damage of unknown provenance, which is not
+;; what B90-B94 mean.
+
+(=>
+  (and
+    (diseaseSequela ?SEQUELA ?ORIGINAL)
+    (instance ?NOW TimeInterval)
+    (holdsDuring ?NOW
+      (attribute ?ORGANISM ?SEQUELA)))
+  (exists (?EARLIER)
+    (and
+      (instance ?EARLIER TimeInterval)
+      (earlier ?EARLIER ?NOW)
+      (holdsDuring ?EARLIER
+        (attribute ?ORGANISM ?ORIGINAL)))))
+
+(=>
+  (and
+    (diseaseSequela ?SEQUELA ?ORIGINAL)
+    (instance ?NOW TimeInterval)
+    (holdsDuring ?NOW
+      (attribute ?ORGANISM ?SEQUELA)))
+  (not
+    (holdsDuring ?NOW
+      (attribute ?ORGANISM ?ORIGINAL))))
 
 (=>
   (and
