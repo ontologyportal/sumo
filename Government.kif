@@ -74,20 +74,20 @@
 (instance dependentAreaOfType TernaryPredicate)
 (domain dependentAreaOfType 1 GeopoliticalArea)
 (domain dependentAreaOfType 2 GeopoliticalArea)
-(domainSubclass dependentAreaOfType 3 GeopoliticalArea)
+(domain dependentAreaOfType 3 SovereigntyAttribute)
 
 (documentation
   dependentAreaOfType
   EnglishWrittenLanguage
   "(&%dependentAreaOfType ?AREA ?COUNTRY 
 ?TYPE) means that the &%GeopoliticalArea ?AREA is a dependency of the 
-independent &%Nation ?COUNTRY, administered as a unit of ?TYPE.  For 
-example, (&%dependentAreaOfType &%SaintHelena 
-&%UnitedKingdom &%OverseasArea).")
+independent &%Nation ?COUNTRY, administered as a unit with the
+&%SovereigntyAttribute ?TYPE.  For example, (&%dependentAreaOfType
+&%SaintHelena &%UnitedKingdom &%OverseasArea).")
 
 (=>
   (dependentAreaOfType ?AREA ?COUNTRY ?TYPE)
-  (instance ?AREA ?TYPE))
+  (attribute ?AREA ?TYPE))
 
 ; ;-------------------------------------------------------------------------
 
@@ -437,7 +437,7 @@ the larger &%GeopoliticalArea ?REGION is administered.")
 
 (=>
   (geopoliticalSubdivision ?SUB ?AREA)
-  (not (instance ?SUB IndependentState)))
+  (not (attribute ?SUB IndependentState)))
 
 (instance cardinality BinaryPredicate)
 (domain cardinality 1 Entity)
@@ -501,17 +501,19 @@ U.S. states.  Contrast &%primaryGeopoliticalSubdivision.")
   (geopoliticalSubdivision ?AREA ?COUNTRY)
   (not (dependentGeopoliticalArea ?AREA ?COUNTRY)))
 
-(subclass OverseasArea GeopoliticalArea)
-
 (documentation
   OverseasArea
   EnglishWrittenLanguage
-  "&%OverseasArea is the class of 
-&%GeopoliticalAreas that are related to a &%Nation as overseas 
-territories, possessions, protectorates, or departments.")
+  "&%OverseasArea is the &%SovereigntyAttribute of a
+&%GeopoliticalArea that is related to a &%Nation as an overseas territory,
+possession, protectorate, or department.")
 
 (=>
-  (instance ?AREA OverseasArea)
+  (attribute ?AREA OverseasArea)
+  (attribute ?AREA DependencyOrSpecialSovereigntyArea))
+
+(=>
+  (attribute ?AREA OverseasArea)
   (exists (?COUNTRY)
     (and
       (instance ?COUNTRY Nation)
@@ -519,43 +521,77 @@ territories, possessions, protectorates, or departments.")
 
 (instance OverseasAreaFn UnaryFunction)
 (domain OverseasAreaFn 1 GeopoliticalArea)
-(rangeSubclass OverseasAreaFn OverseasArea)
+(range OverseasAreaFn SovereigntyAttribute)
 
 (documentation
   OverseasAreaFn
   EnglishWrittenLanguage
-  "(&%OverseasAreaFn ?AREA) denotes the class 
-of &%OverseasAreas that belong to the &%GeopoliticalArea ?AREA.")
+  "(&%OverseasAreaFn ?AREA) denotes the
+&%SovereigntyAttribute of being an &%OverseasArea that belongs to the
+&%GeopoliticalArea ?AREA.")
 
 (=>
   (and
     (instance ?COUNTRY Nation)
-    (instance
-      ?AREA
+    (attribute ?AREA
       (OverseasAreaFn ?COUNTRY)))
   (dependentAreaOfType ?AREA ?COUNTRY OverseasArea))
 
-(subclass UnincorporatedUnitedStatesTerritory OverseasArea)
+(instance UnincorporatedUnitedStatesTerritory SovereigntyAttribute)
+(subAttribute UnincorporatedUnitedStatesTerritory OverseasArea)
+(documentation
+  UnincorporatedUnitedStatesTerritory
+  EnglishWrittenLanguage
+  "The &%OverseasArea status of a
+&%GeopoliticalArea that is an unincorporated territory of the
+&%UnitedStates.")
 
 (=>
-  (instance ?AREA UnincorporatedUnitedStatesTerritory)
-  (dependentAreaOfType ?AREA UnitedStates OverseasArea))
+  (attribute ?AREA UnincorporatedUnitedStatesTerritory)
+  (and
+    (attribute ?AREA OverseasArea)
+    (dependentAreaOfType ?AREA UnitedStates OverseasArea)))
 
-(subclass BritishCrownColony OverseasArea)
+(instance BritishCrownColony SovereigntyAttribute)
+(subAttribute BritishCrownColony OverseasArea)
+(documentation
+  BritishCrownColony
+  EnglishWrittenLanguage
+  "The &%OverseasArea status of a &%GeopoliticalArea
+that is a crown colony of the &%UnitedKingdom.")
 
 (=>
-  (instance ?AREA BritishCrownColony)
-  (dependentAreaOfType ?AREA UnitedKingdom BritishCrownColony))
+  (attribute ?AREA BritishCrownColony)
+  (and
+    (attribute ?AREA OverseasArea)
+    (dependentAreaOfType ?AREA UnitedKingdom BritishCrownColony)))
 
-(subclass ParliamentaryTerritory GeopoliticalArea)
+(instance ParliamentaryTerritory RelationalAttribute)
+(documentation
+  ParliamentaryTerritory
+  EnglishWrittenLanguage
+  "The &%Attribute of a &%GeopoliticalArea whose
+&%Government is a &%ParliamentaryGovernment. It is an attribute because an
+area's form of government can change while it remains the same area.")
 
 (=>
-  (instance ?AREA ParliamentaryTerritory)
-  (governmentType
-    (GovernmentFn ?AREA)
-    ParliamentaryGovernment))
+  (attribute ?AREA ParliamentaryTerritory)
+  (and
+    (instance ?AREA GeopoliticalArea)
+    (governmentType
+      (GovernmentFn ?AREA)
+      ParliamentaryGovernment)))
 
-(subclass SelfGoverningTerritory GeopoliticalArea)
+(instance SelfGoverningTerritory SovereigntyAttribute)
+(documentation
+  SelfGoverningTerritory
+  EnglishWrittenLanguage
+  "The &%SovereigntyAttribute of a &%GeopoliticalArea
+that is classified as a self-governing territory.")
+
+(=>
+  (attribute ?AREA SelfGoverningTerritory)
+  (instance ?AREA GeopoliticalArea))
 
 ; ;-------------------------------------------------------------------------
 
@@ -1798,16 +1834,21 @@ who holds the &%Position ?ROLE in the organization.")
 (documentation
   ExecutiveResidence
   EnglishWrittenLanguage
-  "A &%Residence of a &%chiefOfState, e.g. 
-the White House, a state governor's mansion, Buckingham Palace, etc.")
+  "A &%Residence made to be the &%home of
+the &%chiefOfState of the area where it is located, e.g. the White House, a
+state governor's mansion, Buckingham Palace, etc. It remains an
+&%ExecutiveResidence between occupants.")
 
 (=>
   (instance ?RESIDENCE ExecutiveResidence)
-  (exists (?AREA ?POSITION ?PERSON)
+  (exists (?AREA ?POSITION)
     (and
       (located ?RESIDENCE ?AREA)
-      (home ?PERSON ?RESIDENCE)
-      (chiefOfState ?AREA ?POSITION ?PERSON))))
+      (hasPurpose ?RESIDENCE
+        (exists (?PERSON)
+          (and
+            (home ?PERSON ?RESIDENCE)
+            (chiefOfState ?AREA ?POSITION ?PERSON)))))))
 
 (instance chiefOfState TernaryPredicate)
 (domain chiefOfState 1 GeopoliticalArea)
@@ -2869,14 +2910,16 @@ American Civil Liberties Union (ACLU).")
     (organizationalObjective ?ORG ?AIM))
   (inScopeOfInterest ?GROUP ?ORG))
 
-(subclass ForeignTerroristOrganization TerroristOrganization)
+(instance ForeignTerroristOrganization NormativeAttribute)
 (documentation
   ForeignTerroristOrganization
   EnglishWrittenLanguage
-  "A Foreign Terrorist Organization
-  is an &%Organization designated by the &%USStateDeparment as one which
-  conducts acts of terrorism.  This designation makes it subject to the
-  &%AntiterrorismAndEffectiveDeathPenaltyAct.")
+  "The &%Attribute of an &%Organization designated by
+  the &%USStateDepartment as one which conducts acts of terrorism.  This
+  designation makes it subject to the
+  &%AntiterrorismAndEffectiveDeathPenaltyAct.  It is an attribute rather than
+  a class because designations are made and revoked while the organization
+  remains the same.")
 
 (instance USStateDepartment Government)
 (documentation
@@ -2892,7 +2935,11 @@ American Civil Liberties Union (ACLU).")
   (GovernmentFn UnitedStates))
 
 (=>
-  (instance ?X ForeignTerroristOrganization)
+  (attribute ?X ForeignTerroristOrganization)
+  (attribute ?X TerroristOrganization))
+
+(=>
+  (attribute ?X ForeignTerroristOrganization)
   (exists (?EV)
     (and
       (instance ?EV Declaring)

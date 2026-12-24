@@ -1500,12 +1500,17 @@
 (documentation
   Employer
   EnglishWrittenLanguage
-  "A person or firm that employs workers.")
-(subclass Employer AutonomousAgent)
+  "The &%RelationalAttribute of a person or firm that employs workers. It
+is an attribute because an agent starts and stops employing.")
+(instance Employer RelationalAttribute)
 (termFormat EnglishWrittenLanguage Employer "employer")
 
 (=>
-  (instance ?EMPLOYER Employer)
+  (attribute ?EMPLOYER Employer)
+  (instance ?EMPLOYER AutonomousAgent))
+
+(=>
+  (attribute ?EMPLOYER Employer)
   (exists (?HIRING ?EMPLOYEE)
     (and
       (instance ?HIRING Hiring)
@@ -1525,14 +1530,14 @@
   (exists (?HIRING ?EMPLOYER)
     (and
       (instance ?HIRING Hiring)
-      (instance ?EMPLOYER Employer)
+      (attribute ?EMPLOYER Employer)
       (agent ?HIRING ?EMPLOYER)
       (patient ?HIRING ?EMPLOYEE))))
 
 (=>
   (employs ?EMPLOYER ?EMPLOYEE)
   (and
-    (instance ?EMPLOYER Employer)
+    (attribute ?EMPLOYER Employer)
     (attribute ?EMPLOYEE Employee)))
 ; ;
 ; ;-----------------------------------------------------------------------------
@@ -5521,8 +5526,7 @@
 ; &%PlantAgriculturalProducts ;made from the leaves and buds of the
 ; staff tree, which ;are chewed or brewed as a stimulating tea.")
 
-(subclass Narcotic ControlledSubstance)
-(subclass Amphetamine ControlledSubstance)
+(subclass Narcotic BiologicallyActiveSubstance)
 (subclass Amphetamine Stimulant)
 (roomTempState Amphetamine Solid)
 
@@ -5535,12 +5539,20 @@
   EnglishWrittenLanguage
   "&%Narcotic is a subclass of addictive &%BiologicallyActiveSubstances that have damping effects on the nervous system and may be fatal in large doses.")
 
-(subclass ControlledSubstance BiologicallyActiveSubstance)
+(instance ControlledSubstance NormativeAttribute)
 
 (documentation
   ControlledSubstance
   EnglishWrittenLanguage
-  "&%ControlledSubstance is the subclass of &%BiologicallyActiveSubstances whose distribution and use is controlled by government regulation.")
+  "&%ControlledSubstance is the &%Attribute of a portion of
+&%BiologicallyActiveSubstance whose distribution and use is controlled by
+government regulation where it is. Whether a substance is controlled depends
+on the jurisdiction and can change over time, so this is an &%Attribute, not
+a class.")
+
+(=>
+  (attribute ?S ControlledSubstance)
+  (instance ?S BiologicallyActiveSubstance))
 
 ; ; TERMS - Plants grown as hay or animal food: ; JP 4April 2023 ;
 ; similar to Produce, ForageCrop is considered an instance of
@@ -5643,7 +5655,7 @@
 
 ; ; TERMS - subclasses of &%AnimalAgriculturalProduct:
 
-(subclass Livestock DomesticAnimal)
+(instance Livestock RelationalAttribute)
 (subclass LivestockPen TrapOrCage)
 (documentation
   LivestockPen
@@ -5652,12 +5664,28 @@
 (documentation
   Livestock
   EnglishWrittenLanguage
-  "&%Livestock is the class of live animals raised as &%AgriculturalProducts.")
+  "&%Livestock is the &%Attribute of a live &%Animal that a &%Human
+is keeping (&%Keeping) and raising in &%Agriculture. It is an attribute
+rather than a class because an animal can stop being livestock, for example
+by being kept as a pet or by going feral, and remain the same animal. Most
+livestock are &%DomesticAnimals, but not all: a &%WaterBuffalo may be wild
+or livestock.")
 (termFormat EnglishWrittenLanguage LivestockPen "pen")
 
 (=>
-  (instance ?ITEM Livestock)
+  (attribute ?ITEM Livestock)
   (instance ?ITEM Animal))
+
+(=>
+  (attribute ?ITEM Livestock)
+  (exists (?KEEP ?PERSON ?AG)
+    (and
+      (instance ?KEEP Keeping)
+      (agent ?KEEP ?PERSON)
+      (instance ?PERSON Human)
+      (patient ?KEEP ?ITEM)
+      (instance ?AG Agriculture)
+      (patient ?AG ?ITEM))))
 
 (=>
   (instance ?T LivestockPen)
@@ -5665,7 +5693,7 @@
     ?T
     (exists (?C ?L)
       (and
-        (instance ?L Livestock)
+        (attribute ?L Livestock)
         (instance ?C Confining)
         (instrument ?C ?T)
         (patient ?C ?L)))))
@@ -5681,7 +5709,6 @@
 (subclass Goat HoofedMammal)
 ; ;(subclass Goat Livestock)
 (subclass WaterBuffalo HoofedMammal)
-(subclass WaterBuffalo Livestock)
 ; ;(subclass Reindeer Livestock) (subclass Deer HoofedMammal) ;(subclass
 ; Deer Livestock) ;(subclass Poultry Livestock) ;(subclass Horse
 ; Livestock) ;(subclass Pig Livestock) ;(subclass Donkey Livestock)
@@ -5722,8 +5749,16 @@
 (documentation
   LambMeat
   EnglishWrittenLanguage
-  "&%LambMeat is the &%Meat that was originally part of a &%Lamb.")
-(meatOfAnimal LambMeat Lamb)
+  "&%LambMeat is the &%Meat that was originally part of a &%Sheep
+while it had the &%Lamb attribute.")
+(meatOfAnimal LambMeat Sheep)
+
+(=>
+  (and
+    (instance ?M LambMeat)
+    (part ?M ?S)
+    (instance ?S Sheep))
+  (attribute ?S Lamb))
 
 (subclass Mutton Meat)
 (documentation
@@ -5748,8 +5783,16 @@
 (documentation
   Veal
   EnglishWrittenLanguage
-  "&%Veal is the &%Meat that was originally part of a &%Calf.")
-(meatOfAnimal Veal Calf)
+  "&%Veal is the &%Meat that was originally part of a &%Cattle
+while it had the &%Calf attribute.")
+(meatOfAnimal Veal Cattle)
+
+(=>
+  (and
+    (instance ?M Veal)
+    (part ?M ?C)
+    (instance ?C Cattle))
+  (attribute ?C Calf))
 
 (subclass WaterBuffaloMeat Meat)
 (meatOfAnimal WaterBuffaloMeat WaterBuffalo)
@@ -5819,7 +5862,8 @@
 (documentation
   Lambskin
   EnglishWrittenLanguage
-  "A &%Pelt of hide made from the &%Skin of a &%Lamb.")
+  "A &%Pelt of hide made from the &%Skin of a &%Sheep while it had
+the &%Lamb attribute.")
 
 (=>
   (and
@@ -5828,7 +5872,17 @@
       (OrganicObjectFn ?O))
     (subclass ?S Lambskin)
     (subclass ?O Skin))
-  (initialPart ?O Lamb))
+  (initialPart ?O Sheep))
+
+(=>
+  (instance ?P Lambskin)
+  (exists (?L ?T)
+    (and
+      (instance ?L Sheep)
+      (holdsDuring ?T
+        (and
+          (attribute ?L Lamb)
+          (part ?P ?L))))))
 
 (subclass Sheepskin Pelt)
 (documentation
@@ -6411,14 +6465,18 @@
         (instance ?C Carpentry)
         (patient ?C ?L)))))
 
-(subclass RoughSawnLumber Lumber)
+(instance RoughSawnLumber InternalAttribute)
 (documentation
   RoughSawnLumber
   EnglishWrittenLanguage
-  "&%RoughSawnLumber is &%Lumber cut into a broad of desired thickness, width and one straight-line edge.")
+  "The &%InternalAttribute of &%Lumber cut into a broad of desired thickness, width and one straight-line edge, and not yet planed. It is an attribute because planing finishes the same board.")
 
 (=>
-  (instance ?R RoughSawnLumber)
+  (attribute ?R RoughSawnLumber)
+  (instance ?R Lumber))
+
+(=>
+  (attribute ?R RoughSawnLumber)
   (not (exists (?C ?P)
     (and
       (instance ?C Cutting)
@@ -6426,20 +6484,23 @@
       (instance ?P Planer)
       (patient ?C ?R)))))
 
-(subclass FinishedLumber Lumber)
+(instance FinishedLumber InternalAttribute)
+(contraryAttribute RoughSawnLumber FinishedLumber)
 (documentation
   FinishedLumber
   EnglishWrittenLanguage
-  "&%FinishedLumber is &%RoughSawnLumber that has been passed through a &%Planner.")
+  "The &%InternalAttribute of &%Lumber that has been passed through a &%Planer. It is an attribute because the board was rough sawn before it was planed.")
 
 (=>
-  (instance ?F FinishedLumber)
-  (exists (?C ?P)
-    (and
-      (instance ?C Cutting)
-      (instrument ?C ?P)
-      (instance ?P Planer)
-      (result ?C ?F))))
+  (attribute ?F FinishedLumber)
+  (and
+    (instance ?F Lumber)
+    (exists (?C ?P)
+      (and
+        (instance ?C Cutting)
+        (instrument ?C ?P)
+        (instance ?P Planer)
+        (patient ?C ?F)))))
 
 (relatedInternalConcept Wood WoodenArtifact)
 (subclass WoodenArtifact Artifact)
@@ -7084,7 +7145,25 @@
   EnglishWrittenLanguage
   "&%SemipreciousGemstone is the class of &%Minerals and other substances that have significant monetary value, but less than those of the class &%PreciousGemstone.")
 
-(subclass Pearl Jewelry)
+(subclass Pearl OrganicObject)
+(documentation
+  Pearl
+  EnglishWrittenLanguage
+  "A smooth, lustrous &%OrganicObject that grows inside the shell
+of a &%Mollusk. Pearls are often made into &%Jewelry, but a &%Pearl is not
+itself &%Jewelry: a pearl still inside its shell is a &%Pearl and not
+&%Jewelry.")
+
+(=>
+  (instance ?P Pearl)
+  (exists (?M ?G)
+    (and
+      (instance ?M Mollusk)
+      (instance ?G Growth)
+      (located ?G ?M)
+      (result ?G ?P))))
+
+(disjoint Pearl Jewelry)
 
 (documentation
   Gemstone
