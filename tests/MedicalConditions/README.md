@@ -23,7 +23,9 @@ hard: two chapter D failures were rerun against the old six-file knowledge
 base and failed identically. MDC128 onwards name nine, adding `emotion.kif`,
 which declares `Depression` and the `EmotionalState`s -- `Sadness`, `Fear`,
 `Anxiety`, `Worry`, `Euphoria` -- that the mood and anxiety disorders of
-ICD-10 chapter V are about.
+ICD-10 chapter V are about. Chapter VI keeps the same nine: it needs nothing
+further of its own, and it needs `emotion.kif` only because
+`MedicalConditions.kif` as a whole now refers to what is in it.
 
 | Tests | Topic | What the prover must establish |
 | --- | --- | --- |
@@ -39,8 +41,9 @@ ICD-10 chapter V are about.
 | MDC088-MDC107 | chapterD | the third behaviour of a growth: that a carcinoma in situ is confined to its epithelium, seeds nothing and is not a carcinoma; the benign growths and the cells they come from; and then the relations of ICD-10 chapter III, which say what a condition consists in lacking -- less of a substance than a well person has, fewer of a cell, or a gene got from a parent |
 | MDC108-MDC127 | chapterE | that a condition of a gland is one fact: the ternary `diseaseHyposecretion` and `diseaseHypersecretion` entail the gland, the hormone and the comparison; that `diseaseDysregulation` declines to say which direction; that one `diseaseEnzymeDefect` fact yields both the substrate piling up and the product running out, so that what phenylketonuria leaves short is what albinism has too much of; and that chapter III's `diseaseGene` carries cystic fibrosis unchanged |
 | MDC128-MDC147 | chapterF | that a mental disorder needed almost no new machinery: `PsychologicalDysfunction` is already a `DiseaseOrSyndrome` in `Merge.kif`, so the relations of chapters I to IV apply to it unchanged, and `(ImpairmentFn Remembering)` was already what a dementia consists in. Also the two relations that were needed -- `diseaseSubstance` for the ten substance blocks, `diseaseEmotion` for the moods -- the delusion that is believed rather than perceived, the delusion that is shared with another person, and a regression test for a quantifier bug in `Mid-level-ontology.kif` |
+| MDC148-MDC167 | chapterG | mostly that the earlier chapters carry this one: `AmyloidDeposit` from chapter IV puts amyloid in an Alzheimer brain, `Dementia` from chapter V gives it memory loss, `diseaseGene` from chapter III makes Huntington's inherited, `diseaseSequela` from chapter I links postpolio syndrome back to B91, `diseaseToxin` from chapter I carries a toxic encephalopathy with no organism, and `Paralysis` from chapter I carries cerebral palsy. Also the one new relation, `diseaseLocalDeficiency`, which is `diseaseDeficiency` moved off the blood |
 
-Eighteen are negative controls that must not prove: MDC020 (cholera is not
+Twenty are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -52,7 +55,8 @@ no pathogen), MDC112 (hyperthyroidism is not a shortage of thyroid hormone),
 MDC116 (type 2 diabetes is not a shortage of insulin), MDC127 (nothing is
 mapped to E07), MDC132 (a patient with a delusional disorder does not
 hallucinate), MDC146 (a hallucination does not confer nicotine dependence) and
-MDC147 (nothing is mapped to F99).
+MDC147 (nothing is mapped to F99), MDC166 (a transient ischemic attack is not
+a stroke) and MDC167 (epilepsy has no pathogen).
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -144,7 +148,15 @@ hallucinates has *every* `PsychologicalDysfunction` -- and the query proved.
 The axiom now carries the existential that was meant. If MDC146 ever proves
 again, that axiom has been reverted.
 
-90 of the 147 prove with the native backend. Of the 57 it does not close, 52
+Chapter G is the third block in a row with every test confirmed, and the most
+lopsided: only 10 of its 20 prove natively, and all ten of the rest prove under
+Vampire in three to six seconds each. The ten it loses are the cross-chapter
+ones -- the proofs that run from a chapter VI condition back through chapter
+IV's amyloid, chapter V's dementia, chapter III's genes or chapter I's
+sequelae. A proof that crosses chapters is the kind the native backend gives
+up on.
+
+100 of the 167 prove with the native backend. Of the 67 it does not close, 62
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
