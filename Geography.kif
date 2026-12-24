@@ -2585,7 +2585,7 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 (documentation
   InternationalBorder
   EnglishWrittenLanguage
-  "&%InternationalBorder is the subclass of &%GeographicAreas where the areas of two &%Nations meet.")
+  "&%InternationalBorder is the subclass of &%GeographicAreas where the areas of two particular &%Nations meet, as given by (&%BorderFn ?NATION1 ?NATION2). A border is individuated by the two nations, so when they unite it ends rather than becoming an internal border.")
 
 (subclass Checkpoint GeographicArea)
 (documentation
@@ -2834,7 +2834,7 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
     (instance ?AREA GeopoliticalArea))
   (not (exists (?CLAIM)
     (and
-      (instance ?CLAIM MaritimeClaimArea)
+      (attribute ?CLAIM MaritimeClaimArea)
       (claimedTerritory ?CLAIM ?AREA)))))
 
 (=>
@@ -2876,32 +2876,32 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 
 (instance maritimeClaimType BinaryPredicate)
 (domain maritimeClaimType 1 GeopoliticalArea)
-(domainSubclass maritimeClaimType 2 MaritimeClaimArea)
+(domain maritimeClaimType 2 SovereigntyAttribute)
 
 (documentation
   maritimeClaimType
   EnglishWrittenLanguage
-  "(&%maritimeClaimType ?POLITY ?TYPE) means that the &%GeopoliticalArea ?POLITY claims rights over a &%MaritimeClaimArea of ?TYPE.")
+  "(&%maritimeClaimType ?POLITY ?TYPE) means that the &%GeopoliticalArea ?POLITY claims rights over an area with the &%MaritimeClaimArea attribute ?TYPE.")
 
 (=>
   (and
     (instance ?AREA LandlockedArea)
-    (subclass ?CLAIM MaritimeClaimArea))
+    (subAttribute ?CLAIM MaritimeClaimArea))
   (not (maritimeClaimType ?AREA ?CLAIM)))
 
 (=>
   (and
     (maritimeClaimType ?AREA ?TYPE)
-    (subclass ?TYPE MaritimeClaimArea))
+    (subAttribute ?TYPE MaritimeClaimArea))
   (exists (?CLAIM)
     (and
-      (instance ?CLAIM ?TYPE)
+      (attribute ?CLAIM ?TYPE)
       (claimedTerritory ?CLAIM ?AREA))))
 
 (=>
   (and
-    (instance ?AREA ?TYPE)
-    (subclass ?TYPE MaritimeClaimArea)
+    (attribute ?AREA ?TYPE)
+    (subAttribute ?TYPE MaritimeClaimArea)
     (claimedTerritory ?AREA ?POLITY))
   (maritimeClaimType ?POLITY ?TYPE))
 
@@ -2915,35 +2915,48 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 ; (depth ?TOP ?BOTTOM ?DEPTH) ; (surface ?TOP ?AREA) ; (bottom ?BOTTOM
 ; ?AREA))))
 
-(subclass MaritimeClaimArea GeographicArea)
+(instance MaritimeClaimArea SovereigntyAttribute)
 
 (documentation
   MaritimeClaimArea
   EnglishWrittenLanguage
-  "A &%MaritimeClaimArea is a &%GeographicArea delimited by a geopolitical state's claim, under the &%LawOfTheSea, of rights to certain resources, activities, or jurisdiction in the claimed area. &%MaritimeClaimAreas can pertain to &%WaterAreas, &%SubmergedLandAreas, and &%Airspace.")
+  "&%MaritimeClaimArea is the &%SovereigntyAttribute of a &%GeographicArea over which a geopolitical state claims, under the &%LawOfTheSea, rights to certain resources, activities, or jurisdiction. The claim itself is stated with &%claimedTerritory. It is an attribute rather than a class because the same water, seabed or airspace exists before a claim is made and after it is widened or withdrawn. A &%MaritimeClaimArea can pertain to &%WaterAreas, &%SubmergedLandAreas, and &%Airspace.")
+
+(=>
+  (attribute ?AREA MaritimeClaimArea)
+  (and
+    (instance ?AREA GeographicArea)
+    (exists (?POLITY)
+      (claimedTerritory ?AREA ?POLITY))))
 
 ; ; Types of MaritimeClaimArea: ; (i) contiguous zone
-(subclass MaritimeContiguousZone MaritimeClaimArea)
-(subclass MaritimeContiguousZone SaltWaterArea)
+(instance MaritimeContiguousZone SovereigntyAttribute)
+(subAttribute MaritimeContiguousZone MaritimeClaimArea)
+
+(=>
+  (attribute ?AREA MaritimeContiguousZone)
+  (and
+    (attribute ?AREA MaritimeClaimArea)
+    (instance ?AREA SaltWaterArea)))
 
 (documentation
   MaritimeContiguousZone
   EnglishWrittenLanguage
-  "&%MaritimeContiguousZone is the subclass of &%MaritimeClaimArea that includes areas over which a geopolitical state may exercise some control of activities beyond the 12-mile zone of its &%TerritorialSea. In general, the authorized control is for preventing or punishing activities that would violate laws applying within the 12-mile zone (that is, authorization to chase and intercept). According to the &%LawOfTheSea, a &%MaritimeContiguousZone may extend up to 24 nautical miles from the coast.")
+  "&%MaritimeContiguousZone is the &%MaritimeClaimArea attribute of areas over which a geopolitical state may exercise some control of activities beyond the 12-mile zone of its &%TerritorialSea. In general, the authorized control is for preventing or punishing activities that would violate laws applying within the 12-mile zone (that is, authorization to chase and intercept). According to the &%LawOfTheSea, a &%MaritimeContiguousZone may extend up to 24 nautical miles from the coast.")
 
 (instance MaritimeContiguousZoneFn UnaryFunction)
 (domain MaritimeContiguousZoneFn 1 GeopoliticalArea)
-(range MaritimeContiguousZoneFn MaritimeContiguousZone)
+(range MaritimeContiguousZoneFn SaltWaterArea)
 
 (documentation
   MaritimeContiguousZoneFn
   EnglishWrittenLanguage
-  "(&%MaritimeContiguousZoneFn ?POLITY) denotes the &%MaritimeContiguousZone that is claimed by the &%GeopoliticalArea ?POLITY.")
+  "(&%MaritimeContiguousZoneFn ?POLITY) denotes the &%SaltWaterArea that the &%GeopoliticalArea ?POLITY claims as its &%MaritimeContiguousZone, if it makes such a claim.")
 
 (=>
   (and
     (instance ?AREA GeopoliticalArea)
-    (instance
+    (attribute
       (MaritimeContiguousZoneFn ?AREA)
       MaritimeContiguousZone))
   (claimedTerritory
@@ -2951,17 +2964,23 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
     ?AREA))
 
 ; ; (ii) continental shelf
-(subclass MaritimeShelfArea MaritimeClaimArea)
-(subclass MaritimeShelfArea SubmergedLandArea)
+(instance MaritimeShelfArea SovereigntyAttribute)
+(subAttribute MaritimeShelfArea MaritimeClaimArea)
+
+(=>
+  (attribute ?AREA MaritimeShelfArea)
+  (and
+    (attribute ?AREA MaritimeClaimArea)
+    (instance ?AREA SubmergedLandArea)))
 
 (documentation
   MaritimeShelfArea
   EnglishWrittenLanguage
-  "&%MaritimeShelfArea is a subclass of &%MaritimeClaimArea that covers &%SubmergedLandAreas claimed by an adjacent geopolitical area. The &%LawOfTheSea defines the continental shelf as extending up to 200 miles (NM) offshore and including the resources found therein. The defined claim area does not correspond exactly to a geological &%ContinentalShelf, but if there is one, the two areas will overlap spatially.")
+  "&%MaritimeShelfArea is the &%MaritimeClaimArea attribute of &%SubmergedLandAreas claimed by an adjacent geopolitical area. The &%LawOfTheSea defines the continental shelf as extending up to 200 miles (NM) offshore and including the resources found therein. The defined claim area does not correspond exactly to a geological &%ContinentalShelf, but if there is one, the two areas will overlap spatially.")
 
 (=>
   (and
-    (instance ?ZONE MaritimeShelfArea)
+    (attribute ?ZONE MaritimeShelfArea)
     (instance ?WIDTHMEASURE LengthMeasure)
     (equal
       ?WIDTHMEASURE
@@ -2971,7 +2990,7 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 
 (=>
   (and
-    (instance ?zone MaritimeShelfArea)
+    (attribute ?zone MaritimeShelfArea)
     (instance ?shelf ContinentalShelf)
     (instance ?country Nation)
     (meetsSpatially ?shelf ?country)
@@ -2980,17 +2999,17 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 
 (instance MaritimeShelfAreaFn UnaryFunction)
 (domain MaritimeShelfAreaFn 1 GeopoliticalArea)
-(range MaritimeShelfAreaFn MaritimeShelfArea)
+(range MaritimeShelfAreaFn SubmergedLandArea)
 
 (documentation
   MaritimeShelfAreaFn
   EnglishWrittenLanguage
-  "(&%MaritimeShelfAreaFn ?POLITY) denotes the &%MaritimeShelfArea that is claimed by the &%GeopoliticalArea ?POLITY.")
+  "(&%MaritimeShelfAreaFn ?POLITY) denotes the &%SubmergedLandArea that the &%GeopoliticalArea ?POLITY claims as its &%MaritimeShelfArea, if it makes such a claim.")
 
 (=>
   (and
     (instance ?AREA GeopoliticalArea)
-    (instance
+    (attribute
       (MaritimeShelfAreaFn ?AREA)
       MaritimeShelfArea))
   (claimedTerritory
@@ -2998,17 +3017,23 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
     ?AREA))
 
 ; ; (iii) exclusive economic zone
-(subclass MaritimeExclusiveEconomicZone MaritimeClaimArea)
-(subclass MaritimeExclusiveEconomicZone SaltWaterArea)
+(instance MaritimeExclusiveEconomicZone SovereigntyAttribute)
+(subAttribute MaritimeExclusiveEconomicZone MaritimeClaimArea)
+
+(=>
+  (attribute ?AREA MaritimeExclusiveEconomicZone)
+  (and
+    (attribute ?AREA MaritimeClaimArea)
+    (instance ?AREA SaltWaterArea)))
 
 (documentation
   MaritimeExclusiveEconomicZone
   EnglishWrittenLanguage
-  "&%MaritimeExclusiveEconomicZone is the subclass of &%MaritimeClaimArea that represents the offshore area that coastal nations can claim for fishing and other uses of the ocean water and seabed found there.")
+  "&%MaritimeExclusiveEconomicZone is the &%MaritimeClaimArea attribute of the offshore area that coastal nations can claim for fishing and other uses of the ocean water and seabed found there.")
 
 (=>
   (and
-    (instance ?ZONE MaritimeExclusiveEconomicZone)
+    (attribute ?ZONE MaritimeExclusiveEconomicZone)
     (instance ?WIDTHMEASURE LengthMeasure)
     (equal
       ?WIDTHMEASURE
@@ -3018,17 +3043,17 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 
 (instance MaritimeExclusiveEconomicZoneFn UnaryFunction)
 (domain MaritimeExclusiveEconomicZoneFn 1 GeopoliticalArea)
-(range MaritimeExclusiveEconomicZoneFn MaritimeExclusiveEconomicZone)
+(range MaritimeExclusiveEconomicZoneFn SaltWaterArea)
 
 (documentation
   MaritimeExclusiveEconomicZoneFn
   EnglishWrittenLanguage
-  "(&%MaritimeExclusiveEconomicZoneFn ?POLITY) denotes the &%MaritimeExclusiveEconomicZone that is claimed by the &%GeopoliticalArea ?POLITY.")
+  "(&%MaritimeExclusiveEconomicZoneFn ?POLITY) denotes the &%SaltWaterArea that the &%GeopoliticalArea ?POLITY claims as its &%MaritimeExclusiveEconomicZone, if it makes such a claim.")
 
 (=>
   (and
     (instance ?AREA GeopoliticalArea)
-    (instance
+    (attribute
       (MaritimeExclusiveEconomicZoneFn ?AREA)
       MaritimeExclusiveEconomicZone))
   (claimedTerritory
@@ -3036,17 +3061,23 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
     ?AREA))
 
 ; ; (iv) exclusive fishing zone
-(subclass ExclusiveFishingZone MaritimeClaimArea)
-(subclass ExclusiveFishingZone SaltWaterArea)
+(instance ExclusiveFishingZone SovereigntyAttribute)
+(subAttribute ExclusiveFishingZone MaritimeClaimArea)
+
+(=>
+  (attribute ?AREA ExclusiveFishingZone)
+  (and
+    (attribute ?AREA MaritimeClaimArea)
+    (instance ?AREA SaltWaterArea)))
 
 (documentation
   ExclusiveFishingZone
   EnglishWrittenLanguage
-  "&%ExclusiveFishingZone is the subclass of &%MaritimeClaimArea including offshore areas over which a nation claims exclusive jurisdiction only for fishing purposes (cf. &%MaritimeExclusiveEconomicZone). Zone widths vary up to 200 miles (NM).")
+  "&%ExclusiveFishingZone is the &%MaritimeClaimArea attribute of offshore areas over which a nation claims exclusive jurisdiction only for fishing purposes (cf. &%MaritimeExclusiveEconomicZone). Zone widths vary up to 200 miles (NM).")
 
 (=>
   (and
-    (instance ?ZONE ExclusiveFishingZone)
+    (attribute ?ZONE ExclusiveFishingZone)
     (instance ?WIDTHMEASURE LengthMeasure)
     (equal
       ?WIDTHMEASURE
@@ -3056,17 +3087,17 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 
 (instance ExclusiveFishingZoneFn UnaryFunction)
 (domain ExclusiveFishingZoneFn 1 GeopoliticalArea)
-(range ExclusiveFishingZoneFn ExclusiveFishingZone)
+(range ExclusiveFishingZoneFn SaltWaterArea)
 
 (documentation
   ExclusiveFishingZoneFn
   EnglishWrittenLanguage
-  "(&%ExclusiveFishingZoneFn ?POLITY) denotes the &%ExclusiveFishingZone that is claimed by the &%GeopoliticalArea ?POLITY.")
+  "(&%ExclusiveFishingZoneFn ?POLITY) denotes the &%SaltWaterArea that the &%GeopoliticalArea ?POLITY claims as its &%ExclusiveFishingZone, if it makes such a claim.")
 
 (=>
   (and
     (instance ?AREA GeopoliticalArea)
-    (instance
+    (attribute
       (ExclusiveFishingZoneFn ?AREA)
       ExclusiveFishingZone))
   (claimedTerritory
@@ -3074,17 +3105,23 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
     ?AREA))
 
 ; ; (v) extended fishing zone
-(subclass ExtendedFishingZone MaritimeClaimArea)
-(subclass ExtendedFishingZone SaltWaterArea)
+(instance ExtendedFishingZone SovereigntyAttribute)
+(subAttribute ExtendedFishingZone MaritimeClaimArea)
+
+(=>
+  (attribute ?AREA ExtendedFishingZone)
+  (and
+    (attribute ?AREA MaritimeClaimArea)
+    (instance ?AREA SaltWaterArea)))
 
 (documentation
   ExtendedFishingZone
   EnglishWrittenLanguage
-  "&%ExtendedFishingZone is the subclass of &%MaritimeClaimArea that includes offshore areas over which a nation claims fishing rights, beyond that nation's &%ExclusiveFishingZone. Zone widths vary, from as little as 12 miles (NM) up to a width of 200 miles (NM).")
+  "&%ExtendedFishingZone is the &%MaritimeClaimArea attribute of offshore areas over which a nation claims fishing rights, beyond that nation's &%ExclusiveFishingZone. Zone widths vary, from as little as 12 miles (NM) up to a width of 200 miles (NM).")
 
 (=>
   (and
-    (instance ?ZONE ExtendedFishingZone)
+    (attribute ?ZONE ExtendedFishingZone)
     (instance ?WIDTHMEASURE LengthMeasure)
     (equal
       ?WIDTHMEASURE
@@ -3094,17 +3131,17 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 
 (instance ExtendedFishingZoneFn UnaryFunction)
 (domain ExtendedFishingZoneFn 1 GeopoliticalArea)
-(range ExtendedFishingZoneFn ExtendedFishingZone)
+(range ExtendedFishingZoneFn SaltWaterArea)
 
 (documentation
   ExtendedFishingZoneFn
   EnglishWrittenLanguage
-  "(&%ExtendedFishingZoneFn ?POLITY) denotes the ExtendedFishingZoneFn that is claimed by the &%GeopoliticalArea ?POLITY, beyond its &%ExclusiveFishingZone.")
+  "(&%ExtendedFishingZoneFn ?POLITY) denotes the &%SaltWaterArea that the &%GeopoliticalArea ?POLITY claims as its &%ExtendedFishingZone, if it makes such a claim, beyond its &%ExclusiveFishingZone.")
 
 (=>
   (and
     (instance ?AREA GeopoliticalArea)
-    (instance
+    (attribute
       (ExtendedFishingZoneFn ?AREA)
       ExtendedFishingZone))
   (claimedTerritory
@@ -3112,25 +3149,31 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
     ?AREA))
 
 ; ; (vi) territorial sea
-(subclass TerritorialSea MaritimeClaimArea)
-(subclass TerritorialSea SaltWaterArea)
+(instance TerritorialSea SovereigntyAttribute)
+(subAttribute TerritorialSea MaritimeClaimArea)
+
+(=>
+  (attribute ?AREA TerritorialSea)
+  (and
+    (attribute ?AREA MaritimeClaimArea)
+    (instance ?AREA SaltWaterArea)))
 
 (documentation
   TerritorialSea
   EnglishWrittenLanguage
-  "&%TerritorialSea is the class of contiguous waters over which a &%GeopoliticalArea claims jurisdiction in accordance with the United Nations Convention on the &%LawOfTheSea (LOS), Part II. A territorial sea may be up to 12 miles (&%NauticalMiles) in breadth. A subclass of &%MaritimeClaimArea.")
+  "&%TerritorialSea is the &%MaritimeClaimArea attribute of contiguous waters over which a &%GeopoliticalArea claims jurisdiction in accordance with the United Nations Convention on the &%LawOfTheSea (LOS), Part II. A territorial sea may be up to 12 miles (&%NauticalMiles) in breadth.")
 
 (=>
   (and
-    (instance ?ZONE MaritimeContiguousZone)
+    (attribute ?ZONE MaritimeContiguousZone)
     (claimedTerritory ?ZONE ?AREA)
-    (instance ?WATER TerritorialSea)
+    (attribute ?WATER TerritorialSea)
     (claimedTerritory ?WATER ?AREA))
   (between ?AREA ?WATER ?ZONE))
 
 (=>
   (and
-    (instance ?ZONE TerritorialSea)
+    (attribute ?ZONE TerritorialSea)
     (instance ?WIDTHMEASURE LengthMeasure)
     (equal
       ?WIDTHMEASURE
@@ -3140,17 +3183,17 @@ axis relative to the plane of Earth's orbit, and so are not perfectly fixed. [Wi
 
 (instance TerritorialSeaFn UnaryFunction)
 (domain TerritorialSeaFn 1 GeopoliticalArea)
-(range TerritorialSeaFn TerritorialSea)
+(range TerritorialSeaFn SaltWaterArea)
 
 (documentation
   TerritorialSeaFn
   EnglishWrittenLanguage
-  "(&%TerritorialSeaFn ?POLITY) denotes the &%TerritorialSea that is claimed by the &%GeopoliticalArea ?POLITY.")
+  "(&%TerritorialSeaFn ?POLITY) denotes the &%SaltWaterArea that the &%GeopoliticalArea ?POLITY claims as its &%TerritorialSea, if it makes such a claim.")
 
 (=>
   (and
     (instance ?AREA GeopoliticalArea)
-    (instance
+    (attribute
       (TerritorialSeaFn ?AREA)
       TerritorialSea))
   (claimedTerritory
