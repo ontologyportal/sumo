@@ -931,6 +931,42 @@ damage after the organism is gone.")
       (part ?SCAR ?ORGANISM)
       (result ?SCARRING ?SCAR))))
 
+;; &%Scar, the structure &%Scarring leaves, is in Mid-level-ontology.kif.  What
+;; is missing is a way to say which scar: a sequela is damage at a place, and
+;; the place is most of what distinguishes one disease's residue from another's.
+;; &%ScarFn takes an &%AnatomicalStructure and returns the class of scars in a
+;; structure of that kind, so that (&%ScarFn &%Lung) is what &%Tuberculosis
+;; leaves and (&%ScarFn &%Conjunctiva) is what &%Trachoma leaves.
+
+(instance ScarFn UnaryFunction)
+(domainSubclass ScarFn 1 AnatomicalStructure)
+(rangeSubclass ScarFn Scar)
+(documentation ScarFn EnglishWrittenLanguage "(&%ScarFn ?STRUCTURE) is the
+class of &%Scars located in an &%AnatomicalStructure of kind ?STRUCTURE.  It
+exists because a scar on its own says nothing: fibrous tissue in a &%Lung and
+fibrous tissue in a &%Conjunctiva are the residues of different diseases and
+disable a person in different ways, and &%diseaseSequela needs to name which.")
+(termFormat EnglishWrittenLanguage ScarFn "scar")
+(format EnglishWrittenLanguage ScarFn "a scar in the %1")
+
+(=>
+  (instance ?SCAR
+    (ScarFn ?STRUCTURE))
+  (exists (?PLACE)
+    (and
+      (instance ?PLACE ?STRUCTURE)
+      (located ?SCAR ?PLACE))))
+
+;; &%Scarring's documentation says that repeated &%Trachoma scars the
+;; &%Conjunctiva and that &%LymphogranulomaVenereum scars the
+;; &%LymphaticVessels, and that both leave permanent damage after the organism
+;; is gone.  With &%ScarFn those claims can be stated, and are.
+
+(diseaseSequela Trachoma
+  (ScarFn Conjunctiva))
+(diseaseSequela LymphogranulomaVenereum
+  (ScarFn LymphaticVessel))
+
 (subclass SecretoryDiarrhea PathologicProcess)
 (documentation SecretoryDiarrhea EnglishWrittenLanguage "The &%PathologicProcess
 in which the lining of the &%Intestine pumps water and salt into the gut instead
@@ -5261,31 +5297,90 @@ damages.")
 
 (instance diseaseSequela BinaryPredicate)
 (domain diseaseSequela 1 DiseaseOrSyndrome)
-(domain diseaseSequela 2 DiseaseOrSyndrome)
-(documentation diseaseSequela EnglishWrittenLanguage "(&%diseaseSequela ?SEQUELA
-?ORIGINAL) means that the &%DiseaseOrSyndrome ?SEQUELA is what the
-&%DiseaseOrSyndrome ?ORIGINAL leaves behind in an &%Organism after the original
-has resolved: the damage outlives the disease, and the organism that has the
-sequela no longer has the disease that caused it.  ICD-10 devotes B90-B94 to
-these, and codes them by their cause rather than by what they are, so that a
-scarred &%Lung is 'sequelae of tuberculosis' and a withered limb is 'sequelae of
-poliomyelitis'.")
+(domainSubclass diseaseSequela 2 Physical)
+(documentation diseaseSequela EnglishWrittenLanguage "(&%diseaseSequela ?DISEASE
+?EFFECT) means that an instance of ?EFFECT may be left in an &%Organism by
+?DISEASE and remain after the disease itself has gone.  The second argument is
+the effect and not a disease: what &%Tuberculosis leaves is a &%Scar in a
+&%Lung, stated as (&%diseaseSequela &%Tuberculosis (&%ScarFn &%Lung)), and
+naming it that way is the point of the relation.  A scarred lung is not
+peculiar to tuberculosis -- almost nothing a disease leaves behind is peculiar
+to it -- so a term purporting to be the condition 'sequelae of tuberculosis'
+cannot be given the content of one.  The content belongs to the pairing of a
+disease with an effect, which is what this relation holds.")
 (termFormat EnglishWrittenLanguage diseaseSequela "disease sequela")
-(format EnglishWrittenLanguage diseaseSequela "%1 %n{isn't} what %2 leaves behind")
+(format EnglishWrittenLanguage diseaseSequela "%2 %n{isn't} what %1 can leave behind")
 
-;; That the original disease held at an earlier time, and holds no longer, is
-;; the heart of what a sequela is.  Saying it needs &%holdsDuring, which sigma-rs
-;; drops when it translates to FOF and TFF, so the two axioms below will be
-;; absent from any proof those translations feed.  They are stated regardless:
-;; a sequela without them is just damage of unknown provenance, which is not
-;; what B90-B94 mean.
+(=>
+  (diseaseSequela ?DISEASE ?EFFECT)
+  (subclass ?EFFECT Physical))
+
+;; Whatever a disease leaves behind is damage: an abnormal structure, like a
+;; scar, or a process that should not be running, like an atrophy.  This is the
+;; constraint on what may appear as the second argument, and it is the only
+;; thing true of every sequela whatever the disease.
 
 (=>
   (and
-    (diseaseSequela ?SEQUELA ?ORIGINAL)
+    (diseaseSequela ?DISEASE ?EFFECT)
+    (instance ?X ?EFFECT))
+  (or
+    (instance ?X AbnormalAnatomicalStructure)
+    (instance ?X PathologicProcess)))
+
+;; Having the disease makes the effect likelier and does not entail it, which is
+;; the most that can be said: most people who have had tuberculosis have no
+;; disabling scar, and most scarred lungs were scarred by something else.  The
+;; relation is stated with &%increasesLikelihood for that reason, as
+;; Pharmacology.kif states the risk of a &%HeartAttack from
+;; &%Hypercholesterolemia.
+
+(=>
+  (and
+    (diseaseSequela ?DISEASE ?EFFECT)
+    (instance ?ORGANISM Organism))
+  (increasesLikelihood
+    (attribute ?ORGANISM ?DISEASE)
+    (exists (?X)
+      (and
+        (instance ?X ?EFFECT)
+        (or
+          (part ?X ?ORGANISM)
+          (experiencer ?X ?ORGANISM))))))
+
+;; ICD-10's B90-B94, and the sequela categories of the later chapters, are a
+;; different thing from the pairing above: they are codes for a patient whose
+;; present problem is what a past disease left.  That is a claim about one
+;; patient's history and not about what a disease can do, so it gets its own
+;; relation.  &%sequelaOf carries the temporal content the coded category
+;; asserts, and &%diseaseSequela carries what the disease leaves.  Conflating
+;; the two is what made the first version of this section wrong.
+
+(instance sequelaOf BinaryPredicate)
+(domain sequelaOf 1 DiseaseOrSyndrome)
+(domain sequelaOf 2 DiseaseOrSyndrome)
+(documentation sequelaOf EnglishWrittenLanguage "(&%sequelaOf ?CONDITION
+?ORIGINAL) means that ?CONDITION is the coded condition of a patient in whom
+?ORIGINAL has resolved and its damage has not.  The organism that has
+?CONDITION had ?ORIGINAL at an earlier time and does not have it now; what the
+damage consists in is not part of this relation, and is given by
+&%diseaseSequela on ?ORIGINAL.")
+(termFormat EnglishWrittenLanguage sequelaOf "sequela of")
+(format EnglishWrittenLanguage sequelaOf "%1 %n{isn't} what is left after %2")
+
+;; That the original disease held at an earlier time, and holds no longer, is
+;; the heart of what a coded sequela is.  Saying it needs &%holdsDuring, which
+;; sigma-rs drops when it translates to FOF and TFF, so the two axioms below
+;; will be absent from any proof those translations feed.  They are stated
+;; regardless: a sequela without them is just damage of unknown provenance,
+;; which is not what B90-B94 mean.
+
+(=>
+  (and
+    (sequelaOf ?CONDITION ?ORIGINAL)
     (instance ?NOW TimeInterval)
     (holdsDuring ?NOW
-      (attribute ?ORGANISM ?SEQUELA)))
+      (attribute ?ORGANISM ?CONDITION)))
   (exists (?EARLIER)
     (and
       (instance ?EARLIER TimeInterval)
@@ -5295,34 +5390,39 @@ poliomyelitis'.")
 
 (=>
   (and
-    (diseaseSequela ?SEQUELA ?ORIGINAL)
+    (sequelaOf ?CONDITION ?ORIGINAL)
     (instance ?NOW TimeInterval)
     (holdsDuring ?NOW
-      (attribute ?ORGANISM ?SEQUELA)))
+      (attribute ?ORGANISM ?CONDITION)))
   (not
     (holdsDuring ?NOW
       (attribute ?ORGANISM ?ORIGINAL))))
 
 (=>
   (and
-    (diseaseSequela ?SEQUELA ?ORIGINAL)
-    (attribute ?ORGANISM ?SEQUELA))
+    (sequelaOf ?CONDITION ?ORIGINAL)
+    (attribute ?ORGANISM ?CONDITION))
   (exists (?DAMAGE)
     (and
       (instance ?DAMAGE AbnormalAnatomicalStructure)
       (part ?DAMAGE ?ORGANISM))))
 
 (instance TuberculosisSequela DiseaseOrSyndrome)
-(documentation TuberculosisSequela EnglishWrittenLanguage "What &%Tuberculosis
-leaves behind once the organism is dead: a &%Lung scarred and shrunken, with
-cavities that other organisms such as &%Aspergillus later colonize, and a chest
-that cannot expand.  The person is cured and still disabled, which is why
-ICD-10 needs B90 at all.")
+(documentation TuberculosisSequela EnglishWrittenLanguage "The condition ICD-10
+codes at B90: a patient whose &%Tuberculosis has resolved and whose damage has
+not.  The term says that and no more.  What the damage is belongs to
+&%Tuberculosis, which carries it as a &%diseaseSequela fact, because a scarred
+&%Lung is not peculiar to tuberculosis and a term for this category cannot be
+given the content of a condition.  The person is cured and still disabled,
+which is why ICD-10 needs the category at all.")
 (termFormat EnglishWrittenLanguage TuberculosisSequela "sequelae of tuberculosis")
 (codeMapping ICD10CM "B90" TuberculosisSequela)
-(diseaseSequela TuberculosisSequela Tuberculosis)
-(diseaseSite TuberculosisSequela Lung)
-(diseaseProcess TuberculosisSequela Scarring)
+(sequelaOf TuberculosisSequela Tuberculosis)
+
+;; What tuberculosis leaves, stated of the disease and not of the category.
+
+(diseaseSequela Tuberculosis
+  (ScarFn Lung))
 
 (instance PoliomyelitisSequela DiseaseOrSyndrome)
 (documentation PoliomyelitisSequela EnglishWrittenLanguage "What
@@ -5332,9 +5432,13 @@ child.  The virus has been gone for decades by the time most of these codes are
 used.")
 (termFormat EnglishWrittenLanguage PoliomyelitisSequela "sequelae of poliomyelitis")
 (codeMapping ICD10CM "B91" PoliomyelitisSequela)
-(diseaseSequela PoliomyelitisSequela Poliomyelitis)
-(diseaseSite PoliomyelitisSequela Muscle)
-(diseaseSite PoliomyelitisSequela MotorNeuron)
+(sequelaOf PoliomyelitisSequela Poliomyelitis)
+
+;; What poliomyelitis leaves: the motor neurons do not grow back, so the muscle
+;; they served wastes.  An &%Atrophy and not a &%Scar, which is the other shape
+;; a sequela takes.
+
+(diseaseSequela Poliomyelitis Atrophy)
 
 (instance LeprosySequela DiseaseOrSyndrome)
 (documentation LeprosySequela EnglishWrittenLanguage "What &%Leprosy leaves
@@ -5343,9 +5447,15 @@ feeling them.  The deformity is the result of unnoticed burns and wounds rather
 than of the organism, which is why treating the infection does not reverse it.")
 (termFormat EnglishWrittenLanguage LeprosySequela "sequelae of leprosy")
 (codeMapping ICD10CM "B92" LeprosySequela)
-(diseaseSequela LeprosySequela Leprosy)
-(diseaseSite LeprosySequela Nerve)
-(diseaseSite LeprosySequela Skin)
+(sequelaOf LeprosySequela Leprosy)
+
+;; What leprosy leaves: scarred nerves that no longer feel, and the scarred skin
+;; of injuries taken without feeling them.
+
+(diseaseSequela Leprosy
+  (ScarFn Nerve))
+(diseaseSequela Leprosy
+  (ScarFn Skin))
 
 ;; B94 is "sequelae of other and unspecified infectious and parasitic
 ;; diseases": residual.
@@ -10993,7 +11103,13 @@ and like them it is a condition held by somebody who no longer has the
 condition that caused it.")
 (termFormat EnglishWrittenLanguage MalnutritionGrowthRetardation "retarded development following protein-calorie malnutrition")
 (codeMapping ICD10CM "E45" MalnutritionGrowthRetardation)
-(diseaseSequela MalnutritionGrowthRetardation Malnutrition)
+(sequelaOf MalnutritionGrowthRetardation Malnutrition)
+
+;; What malnutrition leaves in a child: growth that did not happen and will
+;; not now.
+
+(diseaseSequela Malnutrition
+  (ImpairmentFn Growth))
 
 ;; ===========================================================================
 ;; 37.  ICD-10 chapter IV, E50-E64: the vitamins and the metals
@@ -11137,7 +11253,18 @@ one such sequela ICD-10 gives a category of its own, E45, and is a
 &%subAttribute of this.")
 (termFormat EnglishWrittenLanguage NutritionalDeficiencySequela "sequelae of malnutrition and other nutritional deficiencies")
 (codeMapping ICD10CM "E64" NutritionalDeficiencySequela)
-(diseaseSequela NutritionalDeficiencySequela NutritionalDeficiency)
+(sequelaOf NutritionalDeficiencySequela NutritionalDeficiency)
+
+;; What the deficiencies leave, stated of the deficiency in each case: the
+;; blindness of &%VitaminADeficiency does not recover when the vitamin is
+;; restored, and a leg bowed in &%Rickets stays bowed.  The second is not a
+;; &%Scar -- bone laid down soft is not fibrous tissue -- so it is stated as
+;; what the bowing costs, which is the walking.
+
+(diseaseSequela VitaminADeficiency
+  (ImpairmentFn Seeing))
+(diseaseSequela Rickets
+  (ImpairmentFn Walking))
 
 (subAttribute MalnutritionGrowthRetardation NutritionalDeficiencySequela)
 
@@ -11254,7 +11381,7 @@ vitamin excesses of E67 together, and this is the category for what remains
 after either has been corrected.")
 (termFormat EnglishWrittenLanguage HyperalimentationSequela "sequelae of hyperalimentation")
 (codeMapping ICD10CM "E68" HyperalimentationSequela)
-(diseaseSequela HyperalimentationSequela Obesity)
+(sequelaOf HyperalimentationSequela Obesity)
 
 ;; ===========================================================================
 ;; 39.  ICD-10 chapter IV, E70-E89: metabolism
@@ -13360,8 +13487,15 @@ are, and like them it is held by somebody who no longer has the condition that
 caused it.")
 (termFormat EnglishWrittenLanguage CNSInflammationSequela "sequelae of inflammatory diseases of central nervous system")
 (codeMapping ICD10CM "G09" CNSInflammationSequela)
-(diseaseSequela CNSInflammationSequela BacterialMeningitis)
-(diseaseSequela CNSInflammationSequela Encephalomyelitis)
+(sequelaOf CNSInflammationSequela BacterialMeningitis)
+(sequelaOf CNSInflammationSequela Encephalomyelitis)
+
+;; What an inflammation of the central nervous system leaves: deafness after a
+;; meningitis, seizures after an encephalitis.
+
+(diseaseSequela BacterialMeningitis
+  (ImpairmentFn Hearing))
+(diseaseSequela Encephalomyelitis Seizure)
 
 ;; ===========================================================================
 ;; 53.  ICD-10 chapter VI, G10-G14: the inherited degenerations
@@ -13475,7 +13609,7 @@ which chapter I mapped from B91, so one condition is reached from two
 chapters.")
 (termFormat EnglishWrittenLanguage PostpolioSyndrome "postpolio syndrome")
 (codeMapping ICD10CM "G14" PostpolioSyndrome)
-(diseaseSequela PostpolioSyndrome Poliomyelitis)
+(sequelaOf PostpolioSyndrome Poliomyelitis)
 (diseaseProcess PostpolioSyndrome NeuronDegeneration)
 
 ;; ===========================================================================
@@ -13949,7 +14083,14 @@ because a nerve regrows at a millimetre a day and some of them had a metre to
 go.")
 (termFormat EnglishWrittenLanguage PolyneuropathySequela "sequelae of inflammatory and toxic polyneuropathies")
 (codeMapping ICD10CM "G65" PolyneuropathySequela)
-(diseaseSequela PolyneuropathySequela InflammatoryPolyneuropathy)
+(sequelaOf PolyneuropathySequela InflammatoryPolyneuropathy)
+
+;; What an inflammatory polyneuropathy leaves: a nerve regrows at a millimetre
+;; a day and some of them had a metre to go, so the weakness that remains after
+;; a year remains for good.
+
+(diseaseSequela InflammatoryPolyneuropathy
+  (ImpairmentFn Walking))
 
 ;; ===========================================================================
 ;; 58.  ICD-10 chapter VI, G70-G73: where the nerve meets the muscle
