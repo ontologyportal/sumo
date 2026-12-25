@@ -1214,6 +1214,31 @@ surfaces and resist most disinfectants, and it takes over the &%Colon when an
 &%Antibiotic has killed the organisms that normally keep it in check, which is
 why the disease is one of hospitals rather than of food.")
 (termFormat EnglishWrittenLanguage ClostridioidesDifficile "Clostridioides difficile")
+
+;; The documentation says the organism takes over the colon after an antibiotic
+;; has killed what kept it in check.  That is the whole epidemiology of the
+;; disease -- it is one of hospitals and not of food -- so it is stated: an
+;; organism carrying this bacterium in its colon swallowed an antibiotic at an
+;; earlier time.  &%holdsDuring puts the swallowing in the past, and sigma-rs
+;; drops it in FOF and TFF, so no test can reach this.
+
+(=>
+  (and
+    (instance ?BACT ClostridioidesDifficile)
+    (instance ?ORG Organism)
+    (instance ?COLON Colon)
+    (part ?COLON ?ORG)
+    (located ?BACT ?COLON))
+  (exists (?T ?TAKE ?DRUG)
+    (and
+      (instance ?DRUG Antibiotic)
+      (instance ?TAKE Ingesting)
+      (agent ?TAKE ?ORG)
+      (patient ?TAKE ?DRUG)
+      (earlier
+        (WhenFn ?TAKE) ?T)
+      (holdsDuring ?T
+        (located ?BACT ?COLON)))))
 (termFormat EnglishWrittenLanguage ClostridioidesDifficile "C. difficile")
 
 (subclass ListeriaMonocytogenes Bacterium)
@@ -4550,6 +4575,25 @@ organism.  The &%diseasePathogen of such a disease is a &%subclass of
 
 ;; ---- B65 schistosomiasis --------------------------------------------------
 
+(subclass Tapeworm Helminth)
+(documentation Tapeworm EnglishWrittenLanguage "A &%Helminth with a flat,
+segmented body that lives in the gut of its host.  &%Taenia, &%Echinococcus and
+&%Diphyllobothrium are the three in this file.  The class is here because a
+claim this file makes about &%Diphyllobothrium -- that it is the only tapeworm
+which takes up &%VitaminB12 -- cannot be stated without it.")
+(termFormat EnglishWrittenLanguage Tapeworm "tapeworm")
+
+(=>
+  (and
+    (instance ?WORM Tapeworm)
+    (instance ?ORGANISM Organism)
+    (located ?WORM ?ORGANISM))
+  (exists (?GUT)
+    (and
+      (instance ?GUT SmallIntestine)
+      (part ?GUT ?ORGANISM)
+      (located ?WORM ?GUT))))
+
 (subclass Schistosoma Helminth)
 (documentation Schistosoma EnglishWrittenLanguage "The fluke that causes
 &%Schistosomiasis.  It is the exception to the rule that a &%Helminth needs a
@@ -4575,7 +4619,7 @@ the organ, the bladder species being distinct from the gut ones.")
 
 ;; ---- B67 echinococcosis, B68 taeniasis, B69 cysticercosis -----------------
 
-(subclass Taenia Helminth)
+(subclass Taenia Tapeworm)
 (documentation Taenia EnglishWrittenLanguage "The tapeworm of &%Taeniasis.  An
 adult lives in the gut and sheds eggs; it is swallowed as a cyst in undercooked
 beef or pork.  Swallowing the eggs instead of the cyst gives &%Cysticercosis,
@@ -4613,7 +4657,7 @@ worm.")
 (diseaseTransmission Cysticercosis IngestionTransmission)
 (relatedInternalConcept Cysticercosis Taeniasis)
 
-(subclass Echinococcus Helminth)
+(subclass Echinococcus Tapeworm)
 (documentation Echinococcus EnglishWrittenLanguage "The tapeworm of
 &%Echinococcosis.  Its adult lives in a dog and its cyst in a sheep; a person who
 swallows the eggs becomes the sheep, which is why the disease follows herding and
@@ -5114,21 +5158,66 @@ hard to cure: the organism sits in tissue the drugs reach poorly.")
 (diseaseSite Chromomycosis LymphaticVessel)
 (diseaseTransmission Chromomycosis WoundTransmission)
 
-(subclass Diphyllobothrium Helminth)
-(documentation Diphyllobothrium EnglishWrittenLanguage "The broad fish tapeworm,
-the longest &%Helminth of people, swallowed in raw or undercooked freshwater
-fish.  It takes up vitamin B12 from the gut for itself, which is how it causes
-anaemia -- the only tapeworm that does.")
+(subclass Diphyllobothrium Tapeworm)
+(documentation Diphyllobothrium EnglishWrittenLanguage "The broad fish
+tapeworm, swallowed in raw or undercooked freshwater fish.  It takes up
+&%VitaminB12 from the gut of its host for itself, which is how it causes
+anaemia, and it is the only &%Tapeworm that does.")
 (termFormat EnglishWrittenLanguage Diphyllobothrium "diphyllobothrium")
 (termFormat EnglishWrittenLanguage Diphyllobothrium "fish tapeworm")
+
+;; The worm is swallowed in fish: a Diphyllobothrium in an organism got there
+;; because that organism consumed a Fish.
+
+(=>
+  (and
+    (instance ?WORM Diphyllobothrium)
+    (instance ?ORGANISM Organism)
+    (located ?WORM ?ORGANISM))
+  (exists (?EAT ?FISH)
+    (and
+      (instance ?EAT Ingesting)
+      (agent ?EAT ?ORGANISM)
+      (instance ?FISH Fish)
+      (patient ?EAT ?FISH))))
+
+;; What the worm takes.  A Diphyllobothrium in a host consumes VitaminB12 that
+;; was in that host, which is the whole mechanism of the anemia: nothing is
+;; damaged and nothing multiplies, and the vitamin ends up in the worm.
+
+(=>
+  (and
+    (instance ?WORM Diphyllobothrium)
+    (instance ?ORGANISM Organism)
+    (located ?WORM ?ORGANISM))
+  (exists (?TAKE ?B12)
+    (and
+      (instance ?TAKE Consuming)
+      (agent ?TAKE ?WORM)
+      (instance ?B12 VitaminB12)
+      (patient ?TAKE ?B12)
+      (part ?B12 ?ORGANISM))))
+
+;; And the uniqueness the documentation claims: any tapeworm that consumes
+;; VitaminB12 is one of these.  The claim cannot be stated without the
+;; &%Tapeworm class, which is why that class is here.
+
+(=>
+  (and
+    (instance ?WORM Tapeworm)
+    (instance ?TAKE Consuming)
+    (agent ?TAKE ?WORM)
+    (instance ?B12 VitaminB12)
+    (patient ?TAKE ?B12))
+  (instance ?WORM Diphyllobothrium))
 
 (instance Diphyllobothriasis DiseaseOrSyndrome)
 (instance Diphyllobothriasis HelminthInfestation)
 (documentation Diphyllobothriasis EnglishWrittenLanguage "Infestation by
-&%Diphyllobothrium from raw freshwater fish.  Most of those who carry it notice
-nothing; some become anaemic, because the worm competes with its host for the
-vitamin the host needs to make &%RedBloodCells.  It is the clearest case among
-the helminths of harm done by what the worm takes rather than by what it
+&%Diphyllobothrium from raw freshwater fish.  The worm takes the &%VitaminB12
+its host needs to make &%RedBloodCells, so the host runs short of it and may
+come to have &%VitaminB12DeficiencyAnemia.  It is the clearest case among the
+helminths of harm done by what the worm takes rather than by what it
 damages.")
 (termFormat EnglishWrittenLanguage Diphyllobothriasis "diphyllobothriasis")
 (codeMapping ICD10CM "B70" Diphyllobothriasis)
@@ -5136,6 +5225,19 @@ damages.")
 (diseaseSite Diphyllobothriasis SmallIntestine)
 (diseaseTransmission Diphyllobothriasis FoodborneTransmission)
 (diseaseTransmission Diphyllobothriasis IngestionTransmission)
+(diseaseDeficiency Diphyllobothriasis VitaminB12)
+
+;; The host runs short, which chapter III's relation states comparatively, and
+;; the shortage may become the anemia ICD-10 codes at D51.  It is stated with
+;; &%increasesLikelihood and not with an implication because not everybody who
+;; carries the worm becomes anemic; the shape is the one Pharmacology.kif uses
+;; for &%Hypercholesterolemia and &%HeartAttack.
+
+(=>
+  (instance ?HOST Human)
+  (increasesLikelihood
+    (attribute ?HOST Diphyllobothriasis)
+    (attribute ?HOST VitaminB12DeficiencyAnemia)))
 
 ;; ===========================================================================
 ;; 15.  ICD-10 chapter I, B90-B97: the sequelae and the cause codes
@@ -8879,6 +8981,21 @@ alone.")
       (instance ?FA VitaminB9)
       (resource ?DIV ?FA))))
 
+;; &%VitaminB12 is needed for the same step, which is why D51 and D52 damage the
+;; &%BoneMarrow in the same way, and it is what &%Diphyllobothrium takes from
+;; its host.  Stated of the making of a &%RedBloodCell, since that is the
+;; dependence the anemias and the fish tapeworm both turn on.
+
+(=>
+  (and
+    (instance ?DIV Replication)
+    (instance ?RBC RedBloodCell)
+    (result ?DIV ?RBC))
+  (exists (?B12)
+    (and
+      (instance ?B12 VitaminB12)
+      (resource ?DIV ?B12))))
+
 (subclass Hemolysis Destruction)
 (subclass Hemolysis OrganOrTissueProcess)
 (documentation
@@ -9201,6 +9318,21 @@ instead.")
 (termFormat EnglishWrittenLanguage AcquiredHemolyticAnemia "acquired hemolytic anemia")
 (codeMapping ICD10CM "D59" AcquiredHemolyticAnemia)
 (diseaseProcess AcquiredHemolyticAnemia Hemolysis)
+
+;; What marks the cells for destruction.  The documentation says an antibody
+;; against the organism's own red cells is the usual reason, which is an
+;; &%AutoImmuneDisorder by Medicine.kif's definition of one.
+
+(=>
+  (attribute ?ORG AcquiredHemolyticAnemia)
+  (exists (?AB ?RBC ?AI)
+    (and
+      (instance ?AB Antibody)
+      (instance ?RBC RedBloodCell)
+      (part ?RBC ?ORG)
+      (connected ?AB ?RBC)
+      (instance ?AI AutoImmuneDisorder)
+      (experiencer ?AI ?ORG))))
 
 (instance PureRedCellAplasia DiseaseOrSyndrome)
 (subAttribute PureRedCellAplasia Anemia)
@@ -10294,6 +10426,7 @@ intellectual disability in the world.")
 (termFormat EnglishWrittenLanguage CongenitalIodineDeficiencySyndrome "cretinism")
 (codeMapping ICD10CM "E00" CongenitalIodineDeficiencySyndrome)
 (diseaseDeficiency CongenitalIodineDeficiencySyndrome Iodine)
+(diseaseDeficiency CongenitalIodineDeficiencySyndrome ThyroidHormone)
 (diseaseSite CongenitalIodineDeficiencySyndrome Brain)
 
 (=>
@@ -12108,6 +12241,7 @@ titled 'other stimulant related disorders'.")
 (termFormat EnglishWrittenLanguage CocaineRelatedDisorder "cocaine related disorder")
 (codeMapping ICD10CM "F14" CocaineRelatedDisorder)
 (diseaseSubstance CocaineRelatedDisorder Cocaine)
+
 
 (instance StimulantRelatedDisorder SubstanceUseDisorder)
 (documentation

@@ -42,6 +42,7 @@ further of its own, and it needs `emotion.kif` only because
 | MDC108-MDC127 | chapterE | that a condition of a gland is one fact: the ternary `diseaseHyposecretion` and `diseaseHypersecretion` entail the gland, the hormone and the comparison; that `diseaseDysregulation` declines to say which direction; that one `diseaseEnzymeDefect` fact yields both the substrate piling up and the product running out, so that what phenylketonuria leaves short is what albinism has too much of; and that chapter III's `diseaseGene` carries cystic fibrosis unchanged |
 | MDC128-MDC147 | chapterF | that a mental disorder needed almost no new machinery: `PsychologicalDysfunction` is already a `DiseaseOrSyndrome` in `Merge.kif`, so the relations of chapters I to IV apply to it unchanged, and `(ImpairmentFn Remembering)` was already what a dementia consists in. Also the two relations that were needed -- `diseaseSubstance` for the ten substance blocks, `diseaseEmotion` for the moods -- the delusion that is believed rather than perceived, the delusion that is shared with another person, and a regression test for a quantifier bug in `Mid-level-ontology.kif` |
 | MDC148-MDC167 | chapterG | mostly that the earlier chapters carry this one: `AmyloidDeposit` from chapter IV puts amyloid in an Alzheimer brain, `Dementia` from chapter V gives it memory loss, `diseaseGene` from chapter III makes Huntington's inherited, `diseaseSequela` from chapter I links postpolio syndrome back to B91, `diseaseToxin` from chapter I carries a toxic encephalopathy with no organism, and `Paralysis` from chapter I carries cerebral palsy. Also the one new relation, `diseaseLocalDeficiency`, which is `diseaseDeficiency` moved off the blood |
+| MDC168-MDC173 | documentation | claims that were in a documentation string and in no axiom: the fish tapeworm taking vitamin B12 out of its host and being the only tapeworm that does, the vitamin's part in making a red blood cell, where a tapeworm lives, and the antibody of an acquired hemolytic anemia |
 
 Twenty are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
@@ -156,7 +157,16 @@ IV's amyloid, chapter V's dementia, chapter III's genes or chapter I's
 sequelae. A proof that crosses chapters is the kind the native backend gives
 up on.
 
-100 of the 167 prove with the native backend. Of the 67 it does not close, 62
+**MDC168-MDC173 do not add content.** They check claims that were already in
+the file's documentation strings and in no axiom: that the fish tapeworm takes
+vitamin B12 out of its host, that it is the only tapeworm which does, that
+making a red blood cell needs the vitamin, that a tapeworm lives in the gut,
+and that an acquired hemolytic anemia marks the patient's own red cells with
+an antibody. Four prove natively and two under Vampire. A documentation string
+is not a place to put content, and these six are the check that it has been
+moved.
+
+104 of the 173 prove with the native backend. Of the 69 it does not close, 64
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
