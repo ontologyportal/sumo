@@ -257,30 +257,102 @@ is firing at ?NUMBER rounds per minute.")
 reloaded before it can fire again.")
 (termFormat EnglishWrittenLanguage NeedsReload "needs reload")
 
+(=>
+  (attribute ?W NeedsReload)
+  (instance ?W Weapon))
+
+(=>
+  (and
+    (instance ?W ?C)
+    (readyRoundCapacity ?C ?N)
+    (roundsFiredSinceReload ?W ?F)
+    (greaterThanOrEqualTo ?F ?N))
+  (attribute ?W NeedsReload))
+
+(=>
+  (and
+    (instance ?W ?C)
+    (readyRoundCapacity ?C ?N)
+    (roundsFiredSinceReload ?W ?F)
+    (lessThan ?F ?N))
+  (not
+    (attribute ?W NeedsReload)))
+
 (instance OverheatingRisk InternalAttribute)
 (documentation OverheatingRisk EnglishWrittenLanguage "The &%Attribute of a &%Weapon that is being fired fast enough to risk
 overheating.")
 (termFormat EnglishWrittenLanguage OverheatingRisk "overheating risk")
+
+(=>
+  (attribute ?W OverheatingRisk)
+  (instance ?W Weapon))
+
+(=>
+  (and
+    (instance ?W ?C)
+    (sustainedRateOfFire ?C ?R)
+    (firingRateInRoundsPerMinute ?W ?F)
+    (greaterThan ?F ?R))
+  (attribute ?W OverheatingRisk))
 
 (instance SustainableFiring InternalAttribute)
 (documentation SustainableFiring EnglishWrittenLanguage "The &%Attribute of a &%Weapon that is being fired at a rate it can keep
 up.")
 (termFormat EnglishWrittenLanguage SustainableFiring "sustainable firing")
 
+(=>
+  (attribute ?W SustainableFiring)
+  (instance ?W Weapon))
+
+(=>
+  (and
+    (instance ?W ?C)
+    (sustainedRateOfFire ?C ?R)
+    (firingRateInRoundsPerMinute ?W ?F)
+    (lessThanOrEqualTo ?F ?R))
+  (attribute ?W SustainableFiring))
+
 (instance CookOffResistant InternalAttribute)
 (documentation CookOffResistant EnglishWrittenLanguage "The &%Attribute of a &%Weapon designed so that its heat does not set
 off a round.")
 (termFormat EnglishWrittenLanguage CookOffResistant "cook off resistant")
 
+(=>
+  (attribute ?W CookOffResistant)
+  (instance ?W Weapon))
+
 (instance QuickChangeBarrelEquipped InternalAttribute)
 (documentation QuickChangeBarrelEquipped EnglishWrittenLanguage "The &%Attribute of a &%Gun whose barrel can be exchanged quickly.")
 (termFormat EnglishWrittenLanguage QuickChangeBarrelEquipped "quick change barrel")
+
+(=>
+  (attribute ?W QuickChangeBarrelEquipped)
+  (instance ?W Gun))
+
+(=>
+  (attribute ?G QuickChangeBarrelEquipped)
+  (exists (?B)
+    (and
+      (instance ?B GunBarrel)
+      (part ?B ?G))))
 
 (subclass NavyRating OccupationalRole)
 (documentation NavyRating EnglishWrittenLanguage "A &%NavyRating is an &%OccupationalRole of an enlisted sailor of the
 &%UnitedStatesNavy, denoting specific skills. It is the Navy's
 counterpart of a military occupational specialty. [from Wikipedia]")
 (termFormat EnglishWrittenLanguage NavyRating "Navy rating")
+
+(=>
+  (and
+    (instance ?R NavyRating)
+    (attribute ?P ?R))
+  (and
+    (instance ?P Human)
+    (member ?P UnitedStatesNavy)
+    (exists (?K)
+      (and
+        (instance ?K EnlistedSoldierRank)
+        (attribute ?P ?K)))))
 
 (instance operatedOrMaintainedByRating BinaryPredicate)
 (domainSubclass operatedOrMaintainedByRating 1 Weapon)
@@ -404,15 +476,22 @@ from its stated role: It is not designed to be fired at &%Submarine and
 
 ;; Source: Wikipedia, "5-inch/54-caliber Mark 45 gun", revision 1381693419
 (subclass Mk45Gun NavalGun)
-(documentation Mk45Gun EnglishWrittenLanguage "A &%Mk45Gun is a kind of &%NavalGun. It is designed to be fired at
-&%Ship, &%Aircraft and &%Building. It holds up to 20 rounds ready to
-fire and needs reloading once that many have been fired. With fewer
-rounds than that fired it does not yet need reloading. At 20 rounds per
-minute the ready rounds last about 60 seconds of continuous fire.
-Sailors of the &%FireControlmanRating operate or maintain it. It is
-carried and launched by &%ArleighBurkeClassDDG and
+(documentation Mk45Gun EnglishWrittenLanguage "A &%Mk45Gun is a kind of &%NavalGun. Its caliber is 5 inches. It is
+designed to be fired at &%Ship, &%Aircraft and &%Building. It holds up
+to 20 rounds ready to fire and needs reloading once that many have been
+fired. With fewer rounds than that fired it does not yet need reloading.
+At 20 rounds per minute the ready rounds last about 60 seconds of
+continuous fire. Sailors of the &%FireControlmanRating operate or
+maintain it. It is carried and launched by &%ArleighBurkeClassDDG and
 &%TiconderogaClassCruiser. [from Wikipedia]")
 (termFormat EnglishWrittenLanguage Mk45Gun "Mark 45 5-inch gun")
+
+(exists (?L)
+  (and
+    (instance ?L LengthMeasure)
+    (equal ?L
+      (MeasureFn 5 Inch))
+    (caliber Mk45Gun ?L)))
 
 (designedToEngage Mk45Gun Ship)
 
@@ -481,10 +560,22 @@ carried and launched by &%ArleighBurkeClassDDG and
 (launchedFrom Mk45Gun TiconderogaClassCruiser)
 
 (subclass Mk45Mod2Gun Mk45Gun)
-(documentation Mk45Mod2Gun EnglishWrittenLanguage "A &%Mk45Mod2Gun is a kind of &%Mk45Gun. The 54 caliber version. Its
-published range is 24 kilometers, so a target no farther than that is
-within its range and a target farther away is not. [from Wikipedia]")
+(documentation Mk45Mod2Gun EnglishWrittenLanguage "A &%Mk45Mod2Gun is a kind of &%Mk45Gun. The 54 caliber version: its
+barrel is 54 calibers (270 inches) long. Its published range is 24
+kilometers, so a target no farther than that is within its range and a
+target farther away is not. [from Wikipedia]")
 (termFormat EnglishWrittenLanguage Mk45Mod2Gun "Mark 45 Mod 2 5-inch gun")
+
+(=>
+  (instance ?G Mk45Mod2Gun)
+  (exists (?B ?L)
+    (and
+      (instance ?B GunBarrel)
+      (part ?B ?G)
+      (instance ?L LengthMeasure)
+      (equal ?L
+        (MeasureFn 270 Inch))
+      (length ?B ?L))))
 
 (publishedRangeInKilometers Mk45Mod2Gun 24)
 
@@ -504,10 +595,22 @@ within its range and a target farther away is not. [from Wikipedia]")
     (withinRangeOf ?T ?W)))
 
 (subclass Mk45Mod4Gun Mk45Gun)
-(documentation Mk45Mod4Gun EnglishWrittenLanguage "A &%Mk45Mod4Gun is a kind of &%Mk45Gun. The longer 62 caliber version.
-Its published range is 37 kilometers, so a target no farther than that
-is within its range and a target farther away is not. [from Wikipedia]")
+(documentation Mk45Mod4Gun EnglishWrittenLanguage "A &%Mk45Mod4Gun is a kind of &%Mk45Gun. The longer 62 caliber version:
+its barrel is 62 calibers (310 inches) long. Its published range is 37
+kilometers, so a target no farther than that is within its range and a
+target farther away is not. [from Wikipedia]")
 (termFormat EnglishWrittenLanguage Mk45Mod4Gun "Mark 45 Mod 4 5-inch gun")
+
+(=>
+  (instance ?G Mk45Mod4Gun)
+  (exists (?B ?L)
+    (and
+      (instance ?B GunBarrel)
+      (part ?B ?G)
+      (instance ?L LengthMeasure)
+      (equal ?L
+        (MeasureFn 310 Inch))
+      (length ?B ?L))))
 
 (publishedRangeInKilometers Mk45Mod4Gun 37)
 
