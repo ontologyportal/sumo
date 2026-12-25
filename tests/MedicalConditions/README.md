@@ -47,8 +47,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC177-MDC188 | chapterH | the eye and the ear: conditions stated by an absence (a lens that is not `Transparent`, a retina not `connected` to its choroid), `ScarFn` carrying corneal opacity and the scar trachoma leaves, an inflammation category mapped to the `Inflammation` class itself, and `Blind` and `Deaf` -- which SUMO already had as `Disability` instances |
 | MDC189-MDC196 | inflammationFn | that an inflammation of a named part is stated with `InflammationFn`, which `Mid-level-ontology.kif` defines for exactly that and which seventeen classes in this file were not using: that a keratitis is an inflammation of a cornea, that mumps and a stye inflame the patient's own gland, that an intracranial thrombophlebitis inflames and clots one vein, and -- through the axiom the function was missing -- that SUMO's own `Pneumonia` and `Pyelonephritis` put their inflammation in the lung and the kidney |
 | MDC197-MDC216 | chapterI | the circulatory system, and the one mechanism the whole chapter rests on: that an `Infarction` is an `Ischemia` that kills, so the dead heart muscle of I21, the dead brain of I63 and the gangrene of I96 are one thing in three places. Also the two new relations -- `diseaseOcclusion` for a vessel that nothing passes along and `diseaseStenosis` for one merely narrowed -- a heart valve placed by the direction of the flow through it rather than by a part-whole fact, and the combination category I11 stated as a plain implication to `HighBloodPressure`, which `Mid-level-ontology.kif` had already defined against 140/90 |
+| MDC217-MDC236 | chapterJ | the respiratory system, the letter with the most ready-made terms: twelve categories needed none. The one new relation, `diseaseInhalant`, for the block defined by what was breathed -- `diseaseToxin` cannot carry it, because silica and coal dust are inert and poison nothing, which is exactly why they are dangerous. Also the difference between a pneumoconiosis and a hypersensitivity (the first needs no previous exposure and the second does), the epiglottis mechanism that J05 and J69 are both failures of, and a regression test for two defects in `Mid-level-ontology.kif` |
 
-Twenty-five are negative controls that must not prove: MDC020 (cholera is not
+Twenty-seven are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -65,7 +66,10 @@ a stroke), MDC167 (epilepsy has no pathogen), MDC187 (nothing is mapped to
 H57), MDC188 (a cataract is not an inflammation), MDC196 (an inflammation of
 a cornea is not thereby a keratitis, the converse none of the seventeen classes
 claims), MDC215 (a narrowed neck artery does not mean the brain has died, which
-is the whole content of I65) and MDC216 (nothing is mapped to I99).
+is the whole content of I65), MDC216 (nothing is mapped to I99), MDC235 (an
+acute bronchitis is not chronic obstructive pulmonary disease, which
+`Mid-level-ontology.kif` asserted that it was) and MDC236 (nothing is mapped to
+J99).
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -181,7 +185,7 @@ is not transparent, a retina not connected to its choroid, an inflammation
 located where it is named for. A chapter that reuses everything also proves
 quickly.
 
-136 of the 216 prove with the native backend. Of the 80 it does not close, 75
+150 of the 236 prove with the native backend. Of the 86 it does not close, 81
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
@@ -253,6 +257,19 @@ Two ways of running these produce answers that look like results and are not.
 ...)` lines: they have to be passed as `-f` flags, as every command here does.
 Run without them, the KB is empty, and every test reports "Disproved" in 0.00
 seconds -- a verdict with nothing behind it rather than a failure.
+
+**Judge a negative control on the native backend only.** Every negative control
+here has the shape `(forall (?P) (=> (attribute ?P X) ...))`, and the embedded
+Vampire returns `Theorem` for all of them -- MDC196, MDC215 and MDC235 were
+each checked and each "proves". The reason is the one `sumo ask` falls over on
+as well: SUMO's variables carry no sorts and the KB makes no unique-names
+assumption, so nothing stops the Skolem witness of the negated conjecture from
+being identified with the attribute `X` itself, and `attribute` is irreflexive,
+so a contradiction follows and anything is derivable from it. The native
+backend gives up on all three, which is the answer a negative control wants.
+This does not affect the positive tests: those are proved from the content, and
+a proof can be read to check it. It does mean that "confirmed under Vampire"
+must never be claimed of a negative control.
 
 `sumo ask` is not a way to run a test. Given a conjecture of the form `(forall
 (?P) (=> (attribute ?P SOMETHING) ...))` it negates it as though the quantifier
