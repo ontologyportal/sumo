@@ -45,8 +45,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC168-MDC173 | documentation | claims that were in a documentation string and in no axiom: the fish tapeworm taking vitamin B12 out of its host and being the only tapeworm that does, the vitamin's part in making a red blood cell, where a tapeworm lives, and the antibody of an acquired hemolytic anemia |
 | MDC174-MDC176 | sequela | that what a disease leaves behind is named by `diseaseSequela` on the disease and not by a term for the ICD category: `(ScarFn Lung)` is located in a lung, whatever a disease leaves is damage, and trachoma's residue is a scar in the conjunctiva |
 | MDC177-MDC188 | chapterH | the eye and the ear: conditions stated by an absence (a lens that is not `Transparent`, a retina not `connected` to its choroid), `ScarFn` carrying corneal opacity and the scar trachoma leaves, an inflammation category mapped to the `Inflammation` class itself, and `Blind` and `Deaf` -- which SUMO already had as `Disability` instances |
+| MDC189-MDC196 | inflammationFn | that an inflammation of a named part is stated with `InflammationFn`, which `Mid-level-ontology.kif` defines for exactly that and which seventeen classes in this file were not using: that a keratitis is an inflammation of a cornea, that mumps and a stye inflame the patient's own gland, that an intracranial thrombophlebitis inflames and clots one vein, and -- through the axiom the function was missing -- that SUMO's own `Pneumonia` and `Pyelonephritis` put their inflammation in the lung and the kidney |
 
-Twenty-two are negative controls that must not prove: MDC020 (cholera is not
+Twenty-three are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -60,7 +61,9 @@ mapped to E07), MDC132 (a patient with a delusional disorder does not
 hallucinate), MDC146 (a hallucination does not confer nicotine dependence) and
 MDC147 (nothing is mapped to F99), MDC166 (a transient ischemic attack is not
 a stroke), MDC167 (epilepsy has no pathogen), MDC187 (nothing is mapped to
-H57) and MDC188 (a cataract is not an inflammation).
+H57), MDC188 (a cataract is not an inflammation) and MDC196 (an inflammation of
+a cornea is not thereby a keratitis, the converse none of the seventeen classes
+claims).
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -176,7 +179,7 @@ is not transparent, a retina not connected to its choroid, an inflammation
 located where it is named for. A chapter that reuses everything also proves
 quickly.
 
-118 of the 188 prove with the native backend. Of the 70 it does not close, 65
+122 of the 196 prove with the native backend. Of the 74 it does not close, 69
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
@@ -241,6 +244,22 @@ in, and the test is in the suite to record that no prover here reaches it.
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \
   -f WMD.kif -f MedicalConditions.kif test tests/MedicalConditions
 ```
+
+Two ways of running these produce answers that look like results and are not.
+
+`sumo test` does not load the constituents a `.kif.tq` names in its own `(file
+...)` lines: they have to be passed as `-f` flags, as every command here does.
+Run without them, the KB is empty, and every test reports "Disproved" in 0.00
+seconds -- a verdict with nothing behind it rather than a failure.
+
+`sumo ask` is not a way to run a test. Given a conjecture of the form `(forall
+(?P) (=> (attribute ?P SOMETHING) ...))` it negates it as though the quantifier
+were existential, so what gets refuted is the claim that *no* `?P` satisfies the
+implication, which any `?P` falsifying the antecedent settles. Since `attribute`
+is irreflexive and SUMO's variables carry no sorts, instantiating `?P` to the
+condition itself does it, and the prover returns "Proved" in a second with a
+proof that never touches the content. Use `test --backend embedded` on the
+`.kif.tq`, which quantifies it correctly.
 
 `gen_tqs.py` in `~/workspace/Medicine/tools/` regenerates the `.kif.tq` files.
 It does not write this README.
