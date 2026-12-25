@@ -46,8 +46,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC174-MDC176 | sequela | that what a disease leaves behind is named by `diseaseSequela` on the disease and not by a term for the ICD category: `(ScarFn Lung)` is located in a lung, whatever a disease leaves is damage, and trachoma's residue is a scar in the conjunctiva |
 | MDC177-MDC188 | chapterH | the eye and the ear: conditions stated by an absence (a lens that is not `Transparent`, a retina not `connected` to its choroid), `ScarFn` carrying corneal opacity and the scar trachoma leaves, an inflammation category mapped to the `Inflammation` class itself, and `Blind` and `Deaf` -- which SUMO already had as `Disability` instances |
 | MDC189-MDC196 | inflammationFn | that an inflammation of a named part is stated with `InflammationFn`, which `Mid-level-ontology.kif` defines for exactly that and which seventeen classes in this file were not using: that a keratitis is an inflammation of a cornea, that mumps and a stye inflame the patient's own gland, that an intracranial thrombophlebitis inflames and clots one vein, and -- through the axiom the function was missing -- that SUMO's own `Pneumonia` and `Pyelonephritis` put their inflammation in the lung and the kidney |
+| MDC197-MDC216 | chapterI | the circulatory system, and the one mechanism the whole chapter rests on: that an `Infarction` is an `Ischemia` that kills, so the dead heart muscle of I21, the dead brain of I63 and the gangrene of I96 are one thing in three places. Also the two new relations -- `diseaseOcclusion` for a vessel that nothing passes along and `diseaseStenosis` for one merely narrowed -- a heart valve placed by the direction of the flow through it rather than by a part-whole fact, and the combination category I11 stated as a plain implication to `HighBloodPressure`, which `Mid-level-ontology.kif` had already defined against 140/90 |
 
-Twenty-three are negative controls that must not prove: MDC020 (cholera is not
+Twenty-five are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -61,9 +62,10 @@ mapped to E07), MDC132 (a patient with a delusional disorder does not
 hallucinate), MDC146 (a hallucination does not confer nicotine dependence) and
 MDC147 (nothing is mapped to F99), MDC166 (a transient ischemic attack is not
 a stroke), MDC167 (epilepsy has no pathogen), MDC187 (nothing is mapped to
-H57), MDC188 (a cataract is not an inflammation) and MDC196 (an inflammation of
+H57), MDC188 (a cataract is not an inflammation), MDC196 (an inflammation of
 a cornea is not thereby a keratitis, the converse none of the seventeen classes
-claims).
+claims), MDC215 (a narrowed neck artery does not mean the brain has died, which
+is the whole content of I65) and MDC216 (nothing is mapped to I99).
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -179,7 +181,7 @@ is not transparent, a retina not connected to its choroid, an inflammation
 located where it is named for. A chapter that reuses everything also proves
 quickly.
 
-122 of the 196 prove with the native backend. Of the 74 it does not close, 69
+136 of the 216 prove with the native backend. Of the 80 it does not close, 75
 prove with the embedded Vampire, so run that backend before concluding anything
 from a native failure:
 
