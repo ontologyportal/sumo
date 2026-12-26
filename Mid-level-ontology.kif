@@ -10252,9 +10252,14 @@ governments of &%Cities.")
 For example, there are five military services in the United States, the army,
 the navy, the air force, the marines, and the coast guard.")
 
-(subclass CoastGuard GovernmentOrganization)
-(documentation CoastGuard EnglishWrittenLanguage "&%CoastGuard is the subclass of &%GovernmentOrganizations
-that enforce the maritime laws of a &%Nation and guard its &%Seacoast.  This may be
+(subclass CoastGuard Organization)
+
+(=>
+  (instance ?ORG CoastGuard)
+  (attribute ?ORG GovernmentOrganization))
+
+(documentation CoastGuard EnglishWrittenLanguage "&%CoastGuard is the class of &%Organizations with the
+&%GovernmentOrganization attribute that enforce the maritime laws of a &%Nation and guard its &%Seacoast.  This may be
 a military or quasi-military organization.")
 
 (subclass Army MilitaryService)
@@ -10415,7 +10420,7 @@ the same library can be taken over by or from a government.")
   (attribute ?L PublicLibrary)
   (and
     (instance ?L Library)
-    (instance ?L GovernmentOrganization)))
+    (attribute ?L GovernmentOrganization)))
 
 (subclass Museum EducationalOrganization)
 (documentation Museum EnglishWrittenLanguage "An &%EducationalOrganization where &%Artifacts of historic,
@@ -10860,17 +10865,25 @@ and manganese.")
       (part ?COPPER ?BRASS)
       (part ?ZINC ?BRASS))))
 
-(subclass Powder Substance)
-(documentation Powder EnglishWrittenLanguage "Any &%Solid &%Substance which consists of loose,
-identical, and very small particles.")
+(instance Powder InternalAttribute)
+(documentation Powder EnglishWrittenLanguage "The &%InternalAttribute of a &%Solid &%Substance
+which consists of loose, identical, and very small particles. It is an
+attribute because grinding a solid yields the same substance in powder
+form, and compacting or dissolving a powder leaves the same substance.")
 
 (=>
-  (instance ?POWDER Powder)
-  (attribute ?POWDER Solid))
+  (attribute ?POWDER Powder)
+  (and
+    (instance ?POWDER Substance)
+    (attribute ?POWDER Solid)))
 
-(subclass Fallout Powder)
+(subclass Fallout Substance)
 (documentation Fallout EnglishWrittenLanguage "Radioactive powder that is typically dispersed by
 the explosion of a nuclear weapon.")
+
+(=>
+  (instance ?F Fallout)
+  (attribute ?F Powder))
 
 (capability RadiatingNuclear instrument Fallout)
 
@@ -10884,28 +10897,37 @@ the explosion of a nuclear weapon.")
       (instance ?LAND LandArea)
       (meetsSpatially ?FOG ?LAND))))
 
-(subclass Field LandArea)
-(documentation Field EnglishWrittenLanguage "A &%LandArea that has been cleared of &%BotanicalTrees.
-Note that a &%Field is not necessarily used for the cultivation of crops and
-that a &%Field may be very small, e.g. &%Lawn is a subclass of &%Field.")
+(instance Field RelationalAttribute)
+(documentation Field EnglishWrittenLanguage "The &%RelationalAttribute of a &%LandArea that
+has been cleared of &%BotanicalTrees.  Note that a &%Field is not necessarily
+used for the cultivation of crops and that a &%Field may be very small, e.g.
+&%Lawn is a &%subAttribute of &%Field.  It is an attribute because the same
+land bears it once cleared and loses it once trees grow there again.")
 
 (=>
-  (instance ?FIELD Field)
-  (not
-    (exists (?TREE)
+  (attribute ?FIELD Field)
+  (and
+    (instance ?FIELD LandArea)
+    (not
+      (exists (?TREE)
+        (and
+          (instance ?TREE BotanicalTree)
+          (located ?TREE ?FIELD))))))
+
+(instance Lawn RelationalAttribute)
+(subAttribute Lawn Field)
+(documentation Lawn EnglishWrittenLanguage "The &%RelationalAttribute of a &%LandArea of
+cultivated and mowed &%Grass.  It is an attribute because the same land stops
+bearing it once the grass is left uncut.")
+
+(=>
+  (attribute ?L Lawn)
+  (and
+    (attribute ?L Field)
+    (exists (?G)
       (and
-        (instance ?TREE BotanicalTree)
-        (located ?TREE ?FIELD)))))
-
-(subclass Lawn Field)
-(documentation Lawn EnglishWrittenLanguage "A &%Field of cultivated and mowed &%Grass.")
-
-(=>
-  (instance ?L Lawn)
-  (exists (?G)
-    (and
-      (instance ?G Grass)
-      (located ?G ?L))))
+        (instance ?G Grass)
+        (located ?G ?L)))))
 
 (subclass MilitaryFront GeographicArea)
 (documentation MilitaryFront EnglishWrittenLanguage "A &%GeographicArea along which opposing military
@@ -12499,21 +12521,24 @@ of platelets, as well as deposition and maturation of fibrin. ")
           (WhenFn ?C))
         (attribute ?B Solid)))))
 
-(subclass Clot Blood)
-(documentation Clot EnglishWrittenLanguage "A &%Solid amount of &%Blood
-resulting from &%Clotting.")
+(instance Clot InternalAttribute)
+(documentation Clot EnglishWrittenLanguage "The &%InternalAttribute of an amount of
+&%Blood that has been solidified by &%Clotting. It is an attribute because
+the same blood becomes liquid again when the clot breaks down.")
 (termFormat EnglishWrittenLanguage Clot "clot")
 
 (=>
-  (instance ?C Clot)
+  (attribute ?C Clot)
+  (and
+    (instance ?C Blood)
+    (attribute ?C Solid)))
+
+(=>
+  (attribute ?C Clot)
   (exists (?CL)
     (and
       (instance ?CL Clotting)
-      (result ?CL ?C))))
-
-(=>
-  (instance ?C Clot)
-  (attribute ?C Solid))
+      (patient ?CL ?C))))
 
 (subclass MuscularContraction BodyMotion)
 (subclass MuscularContraction OrganOrTissueProcess)
@@ -14845,19 +14870,24 @@ jumping.")
 the &%Blood of &%Mammals and is the vector for many diseases.")
 (termFormat EnglishWrittenLanguage Mosquito "mosquito")
 
-(subclass QueenInsect Insect)
-(disjoint QueenInsect WorkerInsect)
-(documentation QueenInsect EnglishWrittenLanguage "A &%Female &%Insect which is the sole member of
-her colony with the capability to reproduce.")
+(instance QueenInsect RelationalAttribute)
+(contraryAttribute QueenInsect WorkerInsect)
+(documentation QueenInsect EnglishWrittenLanguage "The &%RelationalAttribute of a &%Female &%Insect which
+is the sole member of her colony with the capability to reproduce. It is
+an attribute because a colony can replace its queen.")
 
 (=>
-  (instance ?INSECT QueenInsect)
-  (attribute ?INSECT Female))
-
-(capability Replication agent QueenInsect)
+  (attribute ?INSECT QueenInsect)
+  (and
+    (instance ?INSECT Insect)
+    (attribute ?INSECT Female)))
 
 (=>
-  (instance ?INSECT QueenInsect)
+  (attribute ?INSECT QueenInsect)
+  (capability Replication agent ?INSECT))
+
+(=>
+  (attribute ?INSECT QueenInsect)
   (exists (?GROUP)
     (and
       (instance ?GROUP Group)
@@ -14874,9 +14904,15 @@ her colony with the capability to reproduce.")
                   (instance ?REPLICATION Replication)
                   (agent ?REPLICATION ?MEMBER))) Possibility)))))))
 
-(subclass WorkerInsect Insect)
-(documentation WorkerInsect EnglishWrittenLanguage "Sterile members of an &%Insect colony which
-are responsible for locating food and caring for eggs, larvae, etc.")
+(instance WorkerInsect RelationalAttribute)
+(documentation WorkerInsect EnglishWrittenLanguage "The &%RelationalAttribute of sterile members of an
+&%Insect colony which are responsible for locating food and caring for
+eggs, larvae, etc. It is an attribute because in some species a worker can
+become reproductive.")
+
+(=>
+  (attribute ?INSECT WorkerInsect)
+  (instance ?INSECT Insect))
 
 ; ;a structure in animals that is similar to a human leg and used for
 ; locomotion.
@@ -18825,7 +18861,7 @@ country, etc.")
   (instance ?L License)
   (exists (?ORG)
     (and
-      (instance ?ORG GovernmentOrganization)
+      (attribute ?ORG GovernmentOrganization)
       (issuedBy ?L ?ORG))))
 
 (subclass Ticket Certificate)
@@ -18957,7 +18993,7 @@ be privatized or taken into public ownership.")
   (attribute ?S PublicSchool)
   (and
     (instance ?S School)
-    (instance ?S GovernmentOrganization)))
+    (attribute ?S GovernmentOrganization)))
 
 (instance PrivateSchool NormativeAttribute)
 (documentation PrivateSchool EnglishWrittenLanguage "The &%NormativeAttribute of a &%School which is
@@ -18969,7 +19005,7 @@ taken into public ownership or privatized.")
   (and
     (instance ?S School)
     (not
-      (instance ?S GovernmentOrganization))))
+      (attribute ?S GovernmentOrganization))))
 
 (subclass HighSchool School)
 (documentation HighSchool EnglishWrittenLanguage "A &%School which admits &%students who have
@@ -21712,7 +21748,7 @@ the &%TheaterProfession, &%FilmMakingProfession, being a comedian, etc.")
   (and
     (instance ?O GovernmentPosition)
     (occupiesPosition ?P ?O ?ORG))
-  (instance ?ORG GovernmentOrganization))
+  (attribute ?ORG GovernmentOrganization))
 
 (instance Journalist Profession)
 (documentation Journalist EnglishWrittenLanguage "The &%Profession of being a news reporter, i.e.
@@ -24208,7 +24244,7 @@ governmental &%JudicialOrganization.")
   (exists (?ORG)
     (and
       (instance ?ORG JudicialOrganization)
-      (instance ?ORG GovernmentOrganization)
+      (attribute ?ORG GovernmentOrganization)
       (employs ?ORG ?PERSON))))
 
 (instance JudgeAtLaw GovernmentPosition)
@@ -28517,14 +28553,19 @@ cord, and so is portable.")
 (documentation orbits EnglishWrittenLanguage "(&%orbits ?SATELLITE ?FOCUS) means that the &%Object
 ?SATELLITE revolves around the &%AstronomicalBody ?FOCUS.")
 
-(subclass Satellite AstronomicalBody)
-(documentation Satellite EnglishWrittenLanguage "&%Satellite is the collection of bodies that
-revolve around some  astronomical body, e.g., planets around a star.
+(instance Satellite RelationalAttribute)
+(documentation Satellite EnglishWrittenLanguage "&%Satellite is the &%RelationalAttribute of a body
+that revolves around some astronomical body, e.g., a planet around a star.
+It is an attribute because a body can enter or leave an orbit.
 This class includes &%NaturalSatellites. An &%ArtificialSatellite is not a
 &%Satellite, since it exists before it is launched into orbit and after it
 leaves orbit; whether it orbits something is stated with &%orbits.")
 (=>
-  (instance ?SAT Satellite)
+  (attribute ?SAT Satellite)
+  (instance ?SAT AstronomicalBody))
+
+(=>
+  (attribute ?SAT Satellite)
   (exists (?BODY)
     (and
       (instance ?BODY AstronomicalBody)
@@ -30743,7 +30784,8 @@ how ?OBJ follows the ideas outlined by ?PROP")
   (conforms ?OBJ AmericansWithDisabilitiesAct)
   (attribute ?OBJ HandicappedFriendly))
 
-(instance USFEMA GovernmentOrganization)
+(instance USFEMA Organization)
+(attribute USFEMA GovernmentOrganization)
 (documentation USFEMA EnglishWrittenLanguage "&%USFEMA, which stands for Federal Emergency Management Agency, is a
 &%GovernmentOrganization in charge of disaster mitigation, preparedness, response,
 recovery, education and references")
@@ -36459,7 +36501,6 @@ must be consistent with that type specification.")
 (roomTempState SyntheticWicker Solid)
 (roomTempState Surfactant Liquid)
 (roomTempState Detergent Liquid)
-(roomTempState Powder Solid)
 (roomTempState Fallout Solid)
 (roomTempState Rock Solid)
 (roomTempState Beverage Liquid)

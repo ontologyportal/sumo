@@ -206,18 +206,29 @@ left side of a set of &%ComputerInputButtons.  A computer system may be told to 
 the right and left buttons (e.g., for a person who uses a mouse in the left hand -- in such a
 case, the &%RightCIButton is the &%PhysicalLeftCIButton).")
 
-(subclass RightCIButton ComputerInputButton)
-(documentation RightCIButton EnglishWrittenLanguage "A &%ComputerInputButton logically on the right
+(instance RightCIButton RelationalAttribute)
+(documentation RightCIButton EnglishWrittenLanguage "The &%RelationalAttribute of a &%ComputerInputButton logically on the right
 side of a set of &%ComputerInputButtons.  Normally, the &%PhysicalRightCIButton.  A computer
 system may be told to logically switch the right and left buttons (e.g., for a person who uses
-a mouse in the left hand -- in such a case, the &%RightCIButton is the leftmost physical button.")
+a mouse in the left hand -- in such a case, the &%RightCIButton is the leftmost physical button.)
+It is an attribute because the switch changes which button has it.")
 
-(subclass LeftCIButton ComputerInputButton)
-(documentation LeftCIButton EnglishWrittenLanguage "A &%ComputerInputButton logically on the left side
+(=>
+  (attribute ?B RightCIButton)
+  (instance ?B ComputerInputButton))
+
+(instance LeftCIButton RelationalAttribute)
+(documentation LeftCIButton EnglishWrittenLanguage "The &%RelationalAttribute of a &%ComputerInputButton logically on the left side
 of a set of &%ComputerInputButtons.  Normally, the &%PhysicalLeftCIButton.  A computer system may
 be told to logically switch the right and left buttons (e.g., for a person who uses a mouse in the
-left hand -- in such a case, the &%LeftCIButton is the rightmost physical button.")
-(disjoint RightCIButton LeftCIButton)
+left hand -- in such a case, the &%LeftCIButton is the rightmost physical button.)  It is an
+attribute because the switch changes which button has it.")
+
+(=>
+  (attribute ?B LeftCIButton)
+  (instance ?B ComputerInputButton))
+
+(contraryAttribute RightCIButton LeftCIButton)
 
 (=>
   (and
@@ -232,13 +243,19 @@ left hand -- in such a case, the &%LeftCIButton is the rightmost physical button
 
 (documentation MiddleCIButton EnglishWrittenLanguage "A &%ComputerInputButton that is the middle button of a computer input device.")
 (subclass MiddleCIButton ComputerInputButton)
-(documentation RightCIButton EnglishWrittenLanguage "A &%ComputerInputButton in the middle of a row
-of three &%ComputerInputButtons.")
-(disjoint RightCIButton MiddleCIButton)
-(disjoint MiddleCIButton LeftCIButton)
 
-; If a device has a &%MiddleCIButton, then it has a &%RightCIButton oriented to its 
-; right and a &%LeftCIButton oriented to its left:
+(=>
+  (instance ?B MiddleCIButton)
+  (not
+    (attribute ?B RightCIButton)))
+
+(=>
+  (instance ?B MiddleCIButton)
+  (not
+    (attribute ?B LeftCIButton)))
+
+; If a device has a &%MiddleCIButton, then it has a &%PhysicalRightCIButton oriented to its 
+; right and a &%PhysicalLeftCIButton oriented to its left:
 
 (=>
   (and
@@ -247,8 +264,8 @@ of three &%ComputerInputButtons.")
     (instance ?DEV ComputerInputDevice))
   (exists (?LEFT ?RIGHT)
     (and
-      (instance ?RIGHT RightCIButton)
-      (instance ?LEFT LeftCIButton)
+      (instance ?RIGHT PhysicalRightCIButton)
+      (instance ?LEFT PhysicalLeftCIButton)
       (component ?RIGHT ?DEV)
       (component ?LEFT ?DEV)
       (between ?LEFT ?MID ?RIGHT)
@@ -257,9 +274,15 @@ of three &%ComputerInputButtons.")
 
 (subclass ComputerKeyboardKey ComputerInputButton)
 (documentation ComputerKeyboardKey EnglishWrittenLanguage "A &%ComputerInputButton on a &%ComputerKeyboard.")
-(disjoint ComputerKeyboardKey RightCIButton)
 (disjoint ComputerKeyboardKey MiddleCIButton)
-(disjoint ComputerKeyboardKey LeftCIButton)
+
+(=>
+  (instance ?K ComputerKeyboardKey)
+  (and
+    (not
+      (attribute ?K RightCIButton))
+    (not
+      (attribute ?K LeftCIButton))))
 (disjoint ComputerKeyboardKey MouseButton)
 
 ; every Computer Keyboard Key is typically part of a Computer Keyboard
@@ -382,7 +405,7 @@ while it is being held down.")
 
 (subclass TouchpadKey ComputerInputButton)
 (documentation TouchpadKey EnglishWrittenLanguage "A &%ComputerInputButton on a &%ComputerTouchpad.
-A touchpad key may be a &%RightCIButton, &%LeftCIButton, or &%MiddleCIButton.")
+A touchpad key may have the attribute &%RightCIButton or &%LeftCIButton, or be a &%MiddleCIButton.")
 (disjoint ComputerKeyboardKey TouchpadKey)
 
 (subclass ComputerKeyboard ComputerKeyboardGeneric)
@@ -671,7 +694,7 @@ sorts of motion used in sports and other physical activities.")
 
 (subclass InternalDigitalDataStorageDevice DigitalDataStorageDevice)
 (documentation InternalDigitalDataStorageDevice EnglishWrittenLanguage "A type of &%DigitalDataStorageDevice
- that is installed in a &%Computer and not readily removable.")
+ that is made to be installed in a &%Computer and not made to be readily removable.")
 
 (subclass RemovableDigitalDataStorageDevice DigitalDataStorageDevice)
 (documentation RemovableDigitalDataStorageDevice EnglishWrittenLanguage "A type of &%DigitalDataStorageDevice
@@ -693,20 +716,22 @@ be internal to the computer, internal to an external drive, or removable.")
 
 (subclass InternalHardDisk HardDisk)
 (subclass InternalHardDisk InternalDigitalDataStorageDevice)
-(documentation InternalHardDisk EnglishWrittenLanguage "A type of &%HardDisk that is installed in a &%Computer
-(in its &%HardDiskDrive) and is not readily removable.")
+(documentation InternalHardDisk EnglishWrittenLanguage "A type of &%HardDisk that is made to be installed in a &%Computer
+(in its &%HardDiskDrive) and is not made to be readily removable.  A disk taken out of its drive is still an
+&%InternalHardDisk, and is not a &%RemovableDisk, which is one made to be removed.")
 
 (=>
   (instance ?DISK InternalHardDisk)
-  (exists (?DRIVE)
-    (and
-      (instance ?DRIVE HardDiskDrive)
-      (component ?DISK ?DRIVE))))
+  (hasPurpose ?DISK
+    (exists (?DRIVE)
+      (and
+        (instance ?DRIVE HardDiskDrive)
+        (component ?DISK ?DRIVE)))))
 
 (subclass RemovableDisk ComputerDisk)
 (subclass RemovableDisk RemovableDigitalDataStorageDevice )
-(documentation RemovableDisk EnglishWrittenLanguage "A type of &%ComputerDisk that can be temporarily installed
-in a computer (in a &%DiskDrive) and is readily removable.")
+(documentation RemovableDisk EnglishWrittenLanguage "A type of &%ComputerDisk that is made to be temporarily installed
+in a computer (in a &%DiskDrive) and to be readily removable.")
 (disjoint RemovableDisk InternalHardDisk)
 
 (subclass CartridgeHardDisk HardDisk)
@@ -1493,7 +1518,7 @@ achieved by clicking the leftmost physical button.")
   (exists (?R_BUTTON)
     (and
       (patient ?ACT ?R_BUTTON)
-      (instance ?R_BUTTON RightCIButton))))
+      (attribute ?R_BUTTON RightCIButton))))
 
 (subclass LeftClicking Clicking)
 
@@ -1506,7 +1531,7 @@ button mouse or similar device.")
    (exists (?L_BUTTON)
        (and
          (patient ?ACT ?L_BUTTON)
-         (instance ?L_BUTTON LeftCIButton))))
+         (attribute ?L_BUTTON LeftCIButton))))
 
 (subclass MiddleClicking Clicking)
 (documentation MiddleClicking EnglishWrittenLanguage "&%MiddleClicking is a &%UserDirectAction of clicking with the
