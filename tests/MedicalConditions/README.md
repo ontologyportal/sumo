@@ -49,8 +49,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC197-MDC216 | chapterI | the circulatory system, and the one mechanism the whole chapter rests on: that an `Infarction` is an `Ischemia` that kills, so the dead heart muscle of I21, the dead brain of I63 and the gangrene of I96 are one thing in three places. Also the two new relations -- `diseaseOcclusion` for a vessel that nothing passes along and `diseaseStenosis` for one merely narrowed -- a heart valve placed by the direction of the flow through it rather than by a part-whole fact, and the combination category I11 stated as a plain implication to `HighBloodPressure`, which `Mid-level-ontology.kif` had already defined against 140/90 |
 | MDC217-MDC236 | chapterJ | the respiratory system, the letter with the most ready-made terms: twelve categories needed none. The one new relation, `diseaseInhalant`, for the block defined by what was breathed -- `diseaseToxin` cannot carry it, because silica and coal dust are inert and poison nothing, which is exactly why they are dangerous. Also the difference between a pneumoconiosis and a hypersensitivity (the first needs no previous exposure and the second does), the epiglottis mechanism that J05 and J69 are both failures of, and a regression test for two defects in `Mid-level-ontology.kif` |
 | MDC237-MDC256 | chapterK | the digestive system, the chapter built out of holes: an ulcer is a hole through a lining, a fistula is a hole that has joined two places that were never joined, a hernia is a hole in a wall with the gut coming through it. Four of its five new relations are about holes and the fifth is about stones. Also `diseaseObstruction`, which generalises chapter IX's `diseaseOcclusion` -- that relation's axiom denies only that blood flows along the vessel, which of a blocked gut is true and empty, so `diseaseOcclusion` was declared a `subrelation` of the general one, which is what it always was -- and `diseaseCalculus`, whose whole content is that the stone is *not* a part of the organism, which is the only thing that tells a stone from a growth |
+| MDC257-MDC276 | chapterL | the skin, and the letter that reuses the most: the pressure ulcer of L89, its largest category at 207 codes, is chapter XI's `diseaseUlceration` caused by chapter IX's `Ischemia`; the vitiligo of L80 is chapter III's `diseaseCytopenia` with SUMO's own `Melanocyte` as the cell; the hyperhidrosis of L74 is chapter IV's `diseaseHypersecretion`; and the acne of L70 is `diseaseObstruction`, once the hair follicle is declared the tube with one way out that it is. Its two new relations are `diseaseContactant`, which completes the set with `diseaseSubstance` (what was swallowed) and `diseaseInhalant` (what was breathed), and `diseaseAutoantibody`, which says what the body is attacking in itself -- the only thing that distinguishes pemphigus from pemphigoid, and what decides which layer the blister forms in |
 
-Thirty are negative controls that must not prove: MDC020 (cholera is not
+Thirty-four are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -73,8 +74,13 @@ acute bronchitis is not chronic obstructive pulmonary disease, which
 J99), MDC243 (a gallstone in someone is not a part of them, which is the whole
 of what `diseaseCalculus` says and the only thing that tells a stone from a
 growth), MDC255 (someone with functional dyspepsia has no ulcer in the stomach,
-which is what makes K30 a category defined by what is not found) and MDC256
-(nothing is mapped to K95).
+which is what makes K30 a category defined by what is not found), MDC256
+(nothing is mapped to K95), MDC259 (an irritant contact dermatitis does not
+mean the patient is allergic to the irritant, which is the whole of what
+separates L24 from L23), MDC271 (alopecia areata leaves no scar, which is what
+makes the scarring hair loss of L66 a different category), MDC275 (someone
+with pruritus has no rash, which is the definition of L29) and MDC276 (nothing
+is mapped to L99).
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -207,7 +213,14 @@ stomach -- and neither prover combines the two existentials.
 So nineteen of the chapter's twenty are confirmed: eighteen natively, one more
 under Vampire.
 
-168 of the 256 prove with the native backend. Of the 88 it does not close, 82
+Chapter L is the suite's best block and the ground shape is why: all twenty
+prove on the native backend, sixteen positives as `Theorem` and four negative
+controls giving up as they should. No Vampire run was needed for any of them.
+That is a chapter whose every mechanism was reused from an earlier one, stated
+in a shape no prover can fake, and it is the standard the earlier chapters
+should be brought to.
+
+188 of the 276 prove with the native backend. Of the 88 it does not close, 82
 were recorded as proving with the embedded Vampire -- but 'recorded' is the
 right word for the forall-shaped ones among them, which that backend proves
 regardless of their truth. Run the embedded backend before concluding anything

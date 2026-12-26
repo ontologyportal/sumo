@@ -18715,3 +18715,1438 @@ it: the &%GastricUlcer of K25, the &%Diverticulosis of K57, the
   (increasesLikelihood
     (attribute ?ORG GastrointestinalHemorrhage)
     (attribute ?ORG Anemia)))
+
+;; ===========================================================================
+;; 95.  ICD-10 chapter XII, L00-L99: the skin
+;;
+;;      Seventy-four categories over 1,135 codes, and the letter that reuses
+;;      the most.  Almost every mechanism in it has been built already in an
+;;      earlier chapter, and the work here was finding that out rather than
+;;      inventing anything:
+;;
+;;        - the pressure ulcer of L89, the chapter's largest category at 207
+;;          codes, is chapter XI's &%diseaseUlceration of the &%Skin caused by
+;;          chapter IX's &%Ischemia -- pressure closes the vessels, what they
+;;          fed dies, and the dead skin breaks down.  Three relations already
+;;          in the file say the whole of it.
+;;        - the &%Vitiligo of L80 is chapter III's &%diseaseCytopenia, whose
+;;          second argument is a &%Cell: the cell is the &%Melanocyte, which
+;;          SUMO already had.
+;;        - the &%Hyperhidrosis of L74 is chapter IV's &%diseaseHypersecretion,
+;;          whose arguments are a gland and what it secretes: the
+;;          &%SweatGland and &%Sweat, both already there.
+;;        - the &%Acne of L70 is chapter XI's &%diseaseObstruction, once the
+;;          &%HairFollicle is declared the small tubular cavity it is.
+;;        - the scarring alopecia of L66 is &%ScarFn, as corneal opacity was
+;;          in chapter VII.
+;;        - &%InflammationFn carries &%Cellulitis, &%Lymphangitis and
+;;          &%Hidradenitis as it carried the inflammations of chapters VII to
+;;          XI.
+;;
+;;      The WordNet pass run before writing found &%Skin, &%Hair, &%NailDigit,
+;;      &%SweatGland, &%Sweat, &%Melanin, &%Melanocyte, &%Itching, &%Eczema,
+;;      &%Hives, &%Urticaria, &%SkinRash, &%Granuloma, &%Vasculitis,
+;;      &%Lymphadenitis, &%Scar, &%Ulcer, &%Abscess, &%Psoriasis, &%Sunburn,
+;;      &%RadiatingUltraviolet, &%StaphylococcusAureus, &%StreptococcusA and
+;;      &%AllergicReaction already in the ontology, and the relation
+;;      &%allergic, which takes a &%Human and a &%subclass of &%Substance and
+;;      is exactly what L23 needs.
+;;
+;;      Note a duplication SUMO already carried and this chapter did not
+;;      create: &%Hives and &%Urticaria are two terms for one class, both
+;;      declared &%subclasses of &%SkinRash with documentation saying the same
+;;      thing.  They are stated here to be coextensive rather than left to
+;;      look like two diseases, and L50 is mapped to &%Urticaria, which is the
+;;      name ICD-10 uses.
+;;
+;;      What the chapter genuinely needed was a way to say that the skin
+;;      touched something, and a way to say that the body is attacking itself.
+;;      Those are its two new relations.
+;; ===========================================================================
+
+;; ===========================================================================
+;; 96.  The relations the chapter needs
+;;
+;;      Two.  &%diseaseContactant completes a set the file has been building
+;;      one letter at a time: &%diseaseSubstance says what was taken,
+;;      &%diseaseInhalant says what was breathed, and this says what was
+;;      touched.  &%diseaseAutoantibody says what the body is attacking in
+;;      itself, which five conditions in this chapter and several in earlier
+;;      ones share and none could state.
+;; ===========================================================================
+
+(instance diseaseContactant BinaryPredicate)
+(domain diseaseContactant 1 DiseaseOrSyndrome)
+(domainSubclass diseaseContactant 2 Substance)
+(documentation diseaseContactant EnglishWrittenLanguage "(&%diseaseContactant
+?DISEASE ?SUBSTANCE) means that the &%DiseaseOrSyndrome ?DISEASE is caused by
+the &%Skin being in contact with a &%Substance of the &%subclass ?SUBSTANCE,
+and that the contact came before the condition.  It is the third of a set:
+&%diseaseSubstance says what was taken into the body, &%diseaseInhalant what
+was breathed into the &%Lung, and this what merely touched the outside.  The
+difference matters because the dose does: a substance that is harmless
+swallowed can blister the skin it sits against for a day, and a substance that
+is harmless against the skin can kill if it is breathed.  ICD-10's L23, L24
+and L25 are its cases, and the whole of what separates L23 from L24 is said by
+adding &%allergic to the first and not to the second.")
+(termFormat EnglishWrittenLanguage diseaseContactant "disease contactant")
+(format EnglishWrittenLanguage diseaseContactant "%1 %n{isn't} caused by touching %2")
+
+;; &%meetsSpatially rather than &%Touching, which SUMO puts under &%Transfer:
+;; nothing is transferred when a cuff rubs a wrist.
+(=>
+  (and
+    (diseaseContactant ?DISEASE ?SUBSTANCETYPE)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?SUBSTANCE ?SKIN)
+    (and
+      (instance ?SUBSTANCE ?SUBSTANCETYPE)
+      (instance ?SKIN Skin)
+      (part ?SKIN ?ORGANISM)
+      (meetsSpatially ?SUBSTANCE ?SKIN))))
+
+(instance diseaseAutoantibody BinaryPredicate)
+(domain diseaseAutoantibody 1 DiseaseOrSyndrome)
+(domainSubclass diseaseAutoantibody 2 Substance)
+(documentation diseaseAutoantibody EnglishWrittenLanguage "(&%diseaseAutoantibody
+?DISEASE ?SUBSTANCE) means that having the &%DiseaseOrSyndrome ?DISEASE
+consists, in part, in the patient carrying an &%Antibody that binds a
+&%Substance of the &%subclass ?SUBSTANCE which is a part of the patient's own
+body.  SUMO had &%AutoImmuneDisorder, which says that a condition is of that
+kind, and &%Antibody and &%Antigen; what it had no way of saying was what the
+antibody is against, which is the only thing that distinguishes one
+autoimmune disease from another.  &%Pemphigus and &%Pemphigoid differ in
+nothing else -- both are antibodies against what holds the skin together, one
+against the join between the cells of the &%Epidermis and the other against
+the join between the epidermis and the &%Dermis -- and that difference decides
+where the blister forms and therefore how the disease behaves.")
+(termFormat EnglishWrittenLanguage diseaseAutoantibody "disease autoantibody")
+(format EnglishWrittenLanguage diseaseAutoantibody "%1 %n{isn't} an attack on the patient's own %2")
+
+(=>
+  (and
+    (diseaseAutoantibody ?DISEASE ?TARGETTYPE)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?AB ?TARGET)
+    (and
+      (instance ?AB Antibody)
+      (located ?AB ?ORGANISM)
+      (instance ?TARGET ?TARGETTYPE)
+      (part ?TARGET ?ORGANISM)
+      (meetsSpatially ?AB ?TARGET))))
+
+;; An autoimmune disease is one, which is what the relation is for.
+(=>
+  (and
+    (diseaseAutoantibody ?DISEASE ?TARGETTYPE)
+    (attribute ?ORGANISM ?DISEASE))
+  (exists (?P)
+    (and
+      (instance ?P AutoImmuneDisorder)
+      (located ?P ?ORGANISM))))
+
+;; ===========================================================================
+;; 97.  What the chapter needs and SUMO did not have
+;;
+;;      SUMO had the &%Skin as one thing.  This chapter cannot use it that
+;;      way, because almost every distinction ICD-10 draws is between layers:
+;;      a blister above the &%Dermis heals without a mark and one below it
+;;      scars, which is the difference between L10 and L12 and the reason they
+;;      are separate categories; a burn is graded by which layer it reached;
+;;      an ulcer is defined as a break that has gone through the &%Epidermis.
+;;      So the layers are declared, and the appendages that sit in them.
+;; ===========================================================================
+
+(subclass Epidermis BodyCovering)
+(subclass Epidermis AnimalAnatomicalStructure)
+(documentation Epidermis EnglishWrittenLanguage "The outer layer of the
+&%Skin, made of cells that are born at its base, fill with &%Keratin as they
+are pushed outward, die, and are shed.  It has no blood supply of its own,
+which is why a graze that stops here does not bleed, and it is replaced
+continuously, which is why damage confined to it leaves no &%Scar.  ICD-10
+defines an ulcer of the skin as a break that has passed it.")
+(termFormat EnglishWrittenLanguage Epidermis "epidermis")
+
+(=>
+  (instance ?E Epidermis)
+  (exists (?S)
+    (and
+      (instance ?S Skin)
+      (part ?E ?S))))
+
+(=>
+  (instance ?E Epidermis)
+  (exists (?K)
+    (and
+      (instance ?K Keratin)
+      (located ?K ?E))))
+
+(subclass Dermis BodyCovering)
+(subclass Dermis AnimalAnatomicalStructure)
+(documentation Dermis EnglishWrittenLanguage "The layer of the &%Skin beneath
+the &%Epidermis, holding the blood vessels, the nerve endings, the
+&%HairFollicles and the &%SweatGlands.  Everything the skin does other than
+covering is done here, and so is everything that goes wrong irreversibly:
+damage that reaches it heals with a &%Scar, because what is lost is
+&%Collagen laid down once and not replaced in the arrangement it had.")
+(termFormat EnglishWrittenLanguage Dermis "dermis")
+
+(=>
+  (instance ?D Dermis)
+  (exists (?S ?E)
+    (and
+      (instance ?S Skin)
+      (instance ?E Epidermis)
+      (part ?D ?S)
+      (meetsSpatially ?D ?E))))
+
+(=>
+  (instance ?D Dermis)
+  (exists (?C)
+    (and
+      (instance ?C Collagen)
+      (located ?C ?D))))
+
+(subclass SubcutaneousTissue Tissue)
+(documentation SubcutaneousTissue EnglishWrittenLanguage "The layer of fat and
+loose &%ConnectiveTissue under the &%Dermis.  ICD-10 names it in this
+chapter's title beside the skin, and the reason is &%Cellulitis: an infection
+that reaches this layer spreads through it, because it is loose and
+continuous, whereas one confined to the &%Epidermis stays where it started.
+That is the whole difference between L01 and L03.")
+(termFormat EnglishWrittenLanguage SubcutaneousTissue "subcutaneous tissue")
+
+(subclass Keratin Protein)
+(subclass Keratin BodySubstance)
+(documentation Keratin EnglishWrittenLanguage "The tough &%Protein that fills
+the dying cells of the &%Epidermis and makes up &%Hair and the &%NailDigit.
+Three of this chapter's blocks are disorders of how much of it there is: the
+thickening of L84 and L85 is too much in the wrong place, and the
+&%Keratoderma of L86 is too much everywhere.")
+(termFormat EnglishWrittenLanguage Keratin "keratin")
+
+(subclass Collagen Protein)
+(subclass Collagen BodySubstance)
+(documentation Collagen EnglishWrittenLanguage "The structural &%Protein of
+the &%Dermis and of &%ConnectiveTissue generally, which is what gives skin its
+strength.  It matters to the chapter's last block: &%Scleroderma is too much
+of it laid down in the dermis, and the atrophy of L90 is too little.")
+(termFormat EnglishWrittenLanguage Collagen "collagen")
+
+(=>
+  (instance ?C Collagen)
+  (exists (?CT)
+    (and
+      (instance ?CT ConnectiveTissue)
+      (located ?C ?CT))))
+
+(subclass HairFollicle BodyVessel)
+(subclass HairFollicle AnimalAnatomicalStructure)
+(documentation HairFollicle EnglishWrittenLanguage "The small tubular cavity
+in the &%Dermis from which a &%Hair grows, with a &%SebaceousGland opening
+into it.  It is declared a &%BodyVessel because that is what it is -- a tube
+with one way out -- and because declaring it so lets chapter XI's
+&%diseaseObstruction carry the &%Acne of L70 without a new relation: acne is
+that tube blocked, and everything else about it follows from the blockage.
+Whether it survives an injury is what separates the two kinds of hair loss:
+L63 and L65 leave it and the hair returns, L66 destroys it and the hair does
+not.")
+(termFormat EnglishWrittenLanguage HairFollicle "hair follicle")
+
+(=>
+  (instance ?F HairFollicle)
+  (exists (?D)
+    (and
+      (instance ?D Dermis)
+      (part ?F ?D))))
+
+(=>
+  (and
+    (instance ?F HairFollicle)
+    (instance ?H Hair)
+    (located ?H ?F))
+  (exists (?G)
+    (and
+      (instance ?G Growth)
+      (patient ?G ?H)
+      (eventLocated ?G ?F))))
+
+(subclass SebaceousGland Gland)
+(documentation SebaceousGland EnglishWrittenLanguage "The &%Gland that
+secretes &%Sebum into a &%HairFollicle.  Two of the chapter's categories are
+about it directly, L70 and L71, and one indirectly: the
+&%SeborrheicDermatitis of L21 is named after its secretion.")
+(termFormat EnglishWrittenLanguage SebaceousGland "sebaceous gland")
+
+(=>
+  (instance ?G SebaceousGland)
+  (exists (?F)
+    (and
+      (instance ?F HairFollicle)
+      (connected ?G ?F))))
+
+(subclass Sebum BodySubstance)
+(documentation Sebum EnglishWrittenLanguage "The oily secretion of the
+&%SebaceousGland, which oils the &%Hair and the &%Skin.  In &%Acne it is made
+in greater quantity and cannot get out, which is why that condition begins at
+puberty: what changes is the amount, and the tube it has to leave by does
+not.")
+(termFormat EnglishWrittenLanguage Sebum "sebum")
+
+(=>
+  (instance ?S Sebum)
+  (exists (?G)
+    (and
+      (instance ?G SebaceousGland)
+      (located ?S ?G))))
+
+(subclass Blister AbnormalAnatomicalStructure)
+(documentation Blister EnglishWrittenLanguage "A pocket of fluid within or
+beneath the &%Epidermis, which is what the whole block L10 to L14 is named
+after.  Where it sits decides what the disease does: a blister inside the
+epidermis breaks at a touch and leaves nothing, and one under it is tense,
+lasts, and heals with a &%Scar.  That is the difference between &%Pemphigus
+and &%Pemphigoid, and it follows from which join the antibody is against.")
+(termFormat EnglishWrittenLanguage Blister "blister")
+(termFormat EnglishWrittenLanguage Blister "bulla")
+
+(=>
+  (instance ?B Blister)
+  (exists (?F ?S)
+    (and
+      (instance ?F BodySubstance)
+      (attribute ?F Liquid)
+      (instance ?S Skin)
+      (located ?F ?B)
+      (part ?B ?S))))
+
+(subclass NailBed AnimalAnatomicalStructure)
+(documentation NailBed EnglishWrittenLanguage "The skin under a &%NailDigit,
+to which the nail is attached.  ICD-10's L60.1 is the condition of their
+coming apart, and the nail is then still there and no longer anchored, which
+is why that is a category of its own rather than a kind of loss.")
+(termFormat EnglishWrittenLanguage NailBed "nail bed")
+
+(=>
+  (instance ?NB NailBed)
+  (exists (?N)
+    (and
+      (instance ?N NailDigit)
+      (meetsSpatially ?NB ?N))))
+
+;; &%Hives and &%Urticaria are one class under two names, both already in
+;; SUMO.  Mutual &%subclass says so, which is SUMO's way of saying that two
+;; classes are coextensive, and is better than leaving them looking like two
+;; diseases.
+(subclass Hives Urticaria)
+(subclass Urticaria Hives)
+
+;; ===========================================================================
+;; 98.  ICD-10 chapter XII, L00-L08: the bacterial infections of the skin
+;;
+;;      Seven categories, and they are graded by one thing: how deep the
+;;      infection has got and therefore how far it can spread.  &%Impetigo is
+;;      in the &%Epidermis and stays where it started.  A &%Furuncle is one
+;;      &%HairFollicle gone to &%Abscess.  A &%Carbuncle is several of them
+;;      joined, which is why ICD-10 gives it the same category as the
+;;      furuncle.  &%Cellulitis is in the &%SubcutaneousTissue, which is loose
+;;      and continuous, so it spreads; that is why it alone is an emergency.
+;;      &%Lymphangitis is the infection travelling in the lymphatics, which is
+;;      the next step, and the &%Lymphadenitis of L04 -- SUMO already had the
+;;      term -- is where it arrives.
+;;
+;;      Two organisms account for nearly all of it and SUMO had both.
+;; ===========================================================================
+
+(instance Impetigo DiseaseOrSyndrome)
+(documentation Impetigo EnglishWrittenLanguage "A contagious infection of the
+&%Epidermis, ICD-10 L01.  It is the shallowest infection in the chapter and
+that is the whole of its character: it is confined above the &%Dermis, so it
+does not spread through the tissue, does not scar and is not dangerous, and
+it is very catching, because what is infected is the surface that touches
+things.")
+(termFormat EnglishWrittenLanguage Impetigo "impetigo")
+(codeMapping ICD10CM "L01" Impetigo)
+(diseaseSite Impetigo Epidermis)
+(diseasePathogen Impetigo StaphylococcusAureus)
+(diseasePathogen Impetigo StreptococcusA)
+(diseaseTransmission Impetigo DirectContactTransmission)
+
+(=>
+  (attribute ?ORG Impetigo)
+  (exists (?D)
+    (and
+      (instance ?D Dermis)
+      (part ?D ?ORG)
+      (not
+        (exists (?P)
+          (and
+            (instance ?P PathologicProcess)
+            (located ?P ?D)))))))
+
+(instance Furuncle DiseaseOrSyndrome)
+(documentation Furuncle EnglishWrittenLanguage "The condition of a
+&%HairFollicle gone to &%Abscess, ICD-10 L02.  It is the commonest reason a
+patch of skin becomes a hard painful lump: the follicle is a tube with one way
+out, so an infection in it cannot drain, and what cannot drain collects.  It
+is the same geometry as the &%Appendicitis of chapter XI and the
+&%Cholecystitis of its gallbladder block.")
+(termFormat EnglishWrittenLanguage Furuncle "furuncle")
+(termFormat EnglishWrittenLanguage Furuncle "boil")
+(codeMapping ICD10CM "L02" Furuncle)
+(diseaseSite Furuncle HairFollicle)
+(diseasePathogen Furuncle StaphylococcusAureus)
+(diseaseObstruction Furuncle HairFollicle)
+
+(=>
+  (attribute ?ORG Furuncle)
+  (exists (?A ?F)
+    (and
+      (instance ?A Abscess)
+      (instance ?F HairFollicle)
+      (part ?F ?ORG)
+      (located ?A ?F))))
+
+(instance Carbuncle DiseaseOrSyndrome)
+(documentation Carbuncle EnglishWrittenLanguage "The condition of several
+&%HairFollicles gone to &%Abscess together, with the abscesses joined under
+the skin, ICD-10 L02 at the same category as the &%Furuncle.  It is deeper
+than a furuncle because joining means spreading through the &%Dermis, and that
+is why it scars and a furuncle usually does not.")
+(termFormat EnglishWrittenLanguage Carbuncle "carbuncle")
+(diseaseSite Carbuncle HairFollicle)
+(diseaseSite Carbuncle Dermis)
+(diseasePathogen Carbuncle StaphylococcusAureus)
+
+(=>
+  (attribute ?ORG Carbuncle)
+  (exists (?A1 ?A2 ?F1 ?F2)
+    (and
+      (instance ?A1 Abscess)
+      (instance ?A2 Abscess)
+      (not
+        (equal ?A1 ?A2))
+      (instance ?F1 HairFollicle)
+      (instance ?F2 HairFollicle)
+      (part ?F1 ?ORG)
+      (part ?F2 ?ORG)
+      (located ?A1 ?F1)
+      (located ?A2 ?F2)
+      (connected ?A1 ?A2))))
+
+(=>
+  (instance ?ORG Human)
+  (increasesLikelihood
+    (attribute ?ORG Carbuncle)
+    (exists (?S ?SK)
+      (and
+        (instance ?SK Skin)
+        (part ?SK ?ORG)
+        (instance ?S
+          (ScarFn Skin))
+        (located ?S ?SK)))))
+
+(subclass Cellulitis Inflammation)
+(documentation Cellulitis EnglishWrittenLanguage "&%Inflammation of the
+&%SubcutaneousTissue from infection, ICD-10's L03.  It is the one condition of
+this block that kills, and the reason is the layer: the subcutaneous tissue is
+loose and continuous, so an infection in it is not walled off and advances
+through it, which is why the treatment is urgent and systemic while
+&%Impetigo's is a cream.")
+(termFormat EnglishWrittenLanguage Cellulitis "cellulitis")
+
+(=>
+  (instance ?C Cellulitis)
+  (exists (?T)
+    (and
+      (instance ?T SubcutaneousTissue)
+      (located ?C ?T))))
+
+(codeMapping ICD10CM "L03" Cellulitis)
+(codeMapping ICD10CM "L04" Lymphadenitis)
+
+(subclass Lymphangitis Inflammation)
+(documentation Lymphangitis EnglishWrittenLanguage "&%Inflammation of a
+&%LymphaticVessel, ICD-10's L03 alongside &%Cellulitis.  It is the infection
+on its way inward and it is visible as a line, which is what makes it the one
+sign in this chapter that reads as a map: the line runs from the infection
+towards the nearest lymph node, and the node is the &%Lymphadenitis of L04.")
+(termFormat EnglishWrittenLanguage Lymphangitis "lymphangitis")
+
+(=>
+  (instance ?L Lymphangitis)
+  (exists (?V)
+    (and
+      (instance ?V LymphaticVessel)
+      (instance ?L
+        (InflammationFn ?V))
+      (located ?L ?V))))
+
+(=>
+  (instance ?ORG Human)
+  (increasesLikelihood
+    (exists (?C ?T)
+      (and
+        (instance ?C Cellulitis)
+        (instance ?T SubcutaneousTissue)
+        (part ?T ?ORG)
+        (located ?C ?T)))
+    (exists (?L ?V)
+      (and
+        (instance ?L Lymphangitis)
+        (instance ?V LymphaticVessel)
+        (part ?V ?ORG)
+        (located ?L ?V)))))
+
+(instance StaphylococcalScaldedSkinSyndrome DiseaseOrSyndrome)
+(documentation StaphylococcalScaldedSkinSyndrome EnglishWrittenLanguage "The
+condition in which the &%Epidermis comes away in sheets because of a &%Toxin
+made by &%StaphylococcusAureus, ICD-10 L00.  It is the one infection in the
+chapter whose damage is not where the organism is: the bacteria may be in a
+small sore or in the nose, and the skin that peels is everywhere, because what
+travels is the toxin.  The toxin cuts the same join between the cells of the
+epidermis that the antibody of &%Pemphigus attacks, which is why the two look
+alike and are treated in opposite ways.")
+(termFormat EnglishWrittenLanguage StaphylococcalScaldedSkinSyndrome "staphylococcal scalded skin syndrome")
+(codeMapping ICD10CM "L00" StaphylococcalScaldedSkinSyndrome)
+(diseasePathogen StaphylococcalScaldedSkinSyndrome StaphylococcusAureus)
+(diseaseSite StaphylococcalScaldedSkinSyndrome Epidermis)
+
+(=>
+  (attribute ?ORG StaphylococcalScaldedSkinSyndrome)
+  (exists (?T ?E)
+    (and
+      (instance ?T Toxin)
+      (instance ?E Epidermis)
+      (part ?E ?ORG)
+      (located ?T ?E))))
+
+;; ===========================================================================
+;; 99.  ICD-10 chapter XII, L10-L14: the blistering diseases
+;;
+;;      Five categories for a handful of rare conditions, which is out of all
+;;      proportion to how often they are seen and exactly proportionate to how
+;;      much turns on telling them apart.  They are all the same kind of thing
+;;      -- an &%Antibody against what holds the &%Skin together -- and they
+;;      differ in which join it is against.  &%Pemphigus attacks the join
+;;      between the cells of the &%Epidermis, so the blister forms inside the
+;;      epidermis, breaks at a touch, and leaves raw skin that loses fluid:
+;;      untreated it was fatal.  &%Pemphigoid attacks the join between the
+;;      epidermis and the &%Dermis, so the blister forms under the whole
+;;      epidermis, is tense and survives handling, and the disease is
+;;      uncomfortable rather than lethal.
+;;
+;;      One fact of &%diseaseAutoantibody distinguishes them, and everything
+;;      above follows from it.  This is the block the relation was written
+;;      for.
+;; ===========================================================================
+
+(instance Pemphigus DiseaseOrSyndrome)
+(documentation Pemphigus EnglishWrittenLanguage "The condition of an
+&%Antibody against the join between the cells of the &%Epidermis, ICD-10 L10.
+The blister it makes is inside the epidermis, so its roof is one cell thick
+and it does not survive being touched; what is seen is therefore not blisters
+but raw skin.  Before there was any treatment it killed, and it killed the way
+a burn kills: by what is lost through a surface that is no longer closed.")
+(termFormat EnglishWrittenLanguage Pemphigus "pemphigus")
+(codeMapping ICD10CM "L10" Pemphigus)
+(diseaseAutoantibody Pemphigus Protein)
+(diseaseSite Pemphigus Epidermis)
+
+(=>
+  (attribute ?ORG Pemphigus)
+  (exists (?B ?E)
+    (and
+      (instance ?B Blister)
+      (instance ?E Epidermis)
+      (part ?E ?ORG)
+      (part ?B ?E))))
+
+(instance Pemphigoid DiseaseOrSyndrome)
+(documentation Pemphigoid EnglishWrittenLanguage "The condition of an
+&%Antibody against the join between the &%Epidermis and the &%Dermis, ICD-10
+L12.  Because the whole epidermis forms the roof, the blister is tense and
+lasts, which is the opposite of &%Pemphigus and is why the two are separate
+categories although the mechanism is one.  It is a disease of old age and it
+remits, neither of which is true of pemphigus.")
+(termFormat EnglishWrittenLanguage Pemphigoid "pemphigoid")
+(codeMapping ICD10CM "L12" Pemphigoid)
+(diseaseAutoantibody Pemphigoid Collagen)
+(diseaseSite Pemphigoid Dermis)
+
+(=>
+  (attribute ?ORG Pemphigoid)
+  (exists (?B ?E ?D)
+    (and
+      (instance ?B Blister)
+      (instance ?E Epidermis)
+      (instance ?D Dermis)
+      (part ?E ?ORG)
+      (part ?D ?ORG)
+      (meetsSpatially ?B ?D)
+      (meetsSpatially ?B ?E))))
+
+;; ===========================================================================
+;; 100. ICD-10 chapter XII, L20-L30: dermatitis and eczema
+;;
+;;      Eleven categories, and the block where the chapter's new relation
+;;      earns itself.  &%Dermatitis is declared here as the process these
+;;      categories all consist in, and SUMO's &%Eczema -- which its
+;;      documentation defines as atopic dermatitis -- is mapped to L20
+;;      unchanged.
+;;
+;;      L23 and L24 are the same injury from the same route and are separate
+;;      categories because the reason differs.  An allergic contact dermatitis
+;;      needs the patient to have met the substance before and to have been
+;;      sensitised by it, and then a trace of it suffices; an irritant contact
+;;      dermatitis needs no previous exposure and will happen to anybody given
+;;      enough.  So the first is &%diseaseContactant together with
+;;      &%allergic, and the second is &%diseaseContactant alone.  This is the
+;;      same distinction chapter X drew between a pneumoconiosis and a
+;;      hypersensitivity pneumonitis, and it is drawn the same way.
+;; ===========================================================================
+
+(subclass Dermatitis SkinRash)
+(documentation Dermatitis EnglishWrittenLanguage "&%Inflammation of the
+&%Skin, the process the whole block L20 to L30 consists in.  It is a
+&%SkinRash and not an &%Inflammation here because SUMO's &%SkinRash is already
+the class of what a rash is, and because what a dermatitis is recognised by is
+the rash: redness, &%Itching, and in time a thickening of the skin from being
+scratched.")
+(termFormat EnglishWrittenLanguage Dermatitis "dermatitis")
+
+(=>
+  (instance ?D Dermatitis)
+  (exists (?S)
+    (and
+      (instance ?S Skin)
+      (located ?D ?S))))
+
+(=>
+  (and
+    (instance ?D Dermatitis)
+    (instance ?ORG Organism)
+    (located ?D ?ORG))
+  (exists (?I)
+    (and
+      (instance ?I Itching)
+      (experiencer ?I ?ORG))))
+
+(codeMapping ICD10CM "L20" Eczema)
+(diseaseProcess Eczema Dermatitis)
+(diseaseSite Eczema Skin)
+
+(instance SeborrheicDermatitis DiseaseOrSyndrome)
+(documentation SeborrheicDermatitis EnglishWrittenLanguage "The condition of a
+&%Dermatitis where the &%SebaceousGlands are densest, ICD-10 L21: the scalp,
+the brows, the folds beside the nose.  Its distribution is its definition,
+which is why it is a category and not a site code, and the distribution is the
+glands'.")
+(termFormat EnglishWrittenLanguage SeborrheicDermatitis "seborrheic dermatitis")
+(termFormat EnglishWrittenLanguage SeborrheicDermatitis "dandruff")
+(codeMapping ICD10CM "L21" SeborrheicDermatitis)
+(diseaseProcess SeborrheicDermatitis Dermatitis)
+(diseaseSite SeborrheicDermatitis SebaceousGland)
+
+(instance AllergicContactDermatitis DiseaseOrSyndrome)
+(documentation AllergicContactDermatitis EnglishWrittenLanguage "The condition
+of a &%Dermatitis where the &%Skin has touched something the patient is
+&%allergic to, ICD-10 L23.  Two things distinguish it from the
+&%IrritantContactDermatitis of L24 and both follow from its being an
+&%AllergicReaction: it happens only to those who have met the substance
+before, because sensitising takes a first exposure that does nothing; and
+once they have, a trace is enough, because what does the damage is the
+response and not the substance.  That is why it appears a day or two after the
+contact rather than at once, and why avoiding the substance is the only
+treatment that settles it.")
+(termFormat EnglishWrittenLanguage AllergicContactDermatitis "allergic contact dermatitis")
+(codeMapping ICD10CM "L23" AllergicContactDermatitis)
+(diseaseProcess AllergicContactDermatitis Dermatitis)
+(diseaseSite AllergicContactDermatitis Skin)
+
+;; &%allergic takes a &%Human as its first argument, so the guard is needed.
+(=>
+  (and
+    (instance ?ORG Human)
+    (attribute ?ORG AllergicContactDermatitis)
+    (diseaseContactant AllergicContactDermatitis ?SUBTYPE))
+  (allergic ?ORG ?SUBTYPE))
+
+(=>
+  (attribute ?ORG AllergicContactDermatitis)
+  (exists (?R)
+    (and
+      (instance ?R AllergicReaction)
+      (located ?R ?ORG))))
+
+(instance IrritantContactDermatitis DiseaseOrSyndrome)
+(documentation IrritantContactDermatitis EnglishWrittenLanguage "The condition
+of a &%Dermatitis where the &%Skin has been damaged by something it touched,
+ICD-10 L24.  Nothing about the patient is required: given enough of the
+substance for long enough it happens to anyone, which is why it is the
+occupational skin disease and why it is commonest on hands that are washed all
+day.  It is not an &%AllergicReaction, and that single negative is the whole
+of what separates it from L23.")
+(termFormat EnglishWrittenLanguage IrritantContactDermatitis "irritant contact dermatitis")
+(codeMapping ICD10CM "L24" IrritantContactDermatitis)
+(diseaseProcess IrritantContactDermatitis Dermatitis)
+(diseaseSite IrritantContactDermatitis Skin)
+
+(instance Pruritus DiseaseOrSyndrome)
+(documentation Pruritus EnglishWrittenLanguage "The condition of &%Itching
+without a rash to account for it, ICD-10 L29.  It is in this chapter because
+it is managed here, and it matters beyond it: itching with normal skin is a
+sign of disease elsewhere, and the list ICD-10 expects to be worked through
+includes the failing &%Liver of chapter XI, the failing kidney, the
+&%Lymphoma of chapter II and the &%Anemia of chapter III.")
+(termFormat EnglishWrittenLanguage Pruritus "pruritus")
+(termFormat EnglishWrittenLanguage Pruritus "itching")
+(codeMapping ICD10CM "L29" Pruritus)
+
+(=>
+  (attribute ?ORG Pruritus)
+  (exists (?I)
+    (and
+      (instance ?I Itching)
+      (experiencer ?I ?ORG))))
+
+(=>
+  (and
+    (attribute ?ORG Pruritus)
+    (instance ?S Skin)
+    (part ?S ?ORG))
+  (not
+    (exists (?R)
+      (and
+        (instance ?R SkinRash)
+        (located ?R ?S)))))
+
+;; ===========================================================================
+;; 101. ICD-10 chapter XII, L40-L53: the scaling and the red
+;;
+;;      SUMO already had &%Psoriasis, declared both a &%SkinRash and an
+;;      &%AutoImmuneDisorder, which is the right pair and needs only the code.
+;;      What this block adds is the rest of its company -- the conditions that
+;;      scale without being psoriasis -- and the erythemas.
+;;
+;;      &%ErythemaMultiforme and &%ErythemaNodosum are both reactions to
+;;      something else rather than diseases of the skin, which is the point of
+;;      them: the skin is where a reaction to a drug, an infection or a
+;;      systemic disease becomes visible.  ICD-10 gives them categories so that
+;;      the thing reacted to can be coded separately, and neither is given a
+;;      &%diseasePathogen here for that reason.
+;; ===========================================================================
+
+;; &%Psoriasis is a &%subclass of &%SkinRash and of &%AutoImmuneDisorder, so
+;; its instances are processes and not attributes: no disease relation can
+;; take it as a first argument, and its content is carried over its instances,
+;; as &%Appendicitis's was in chapter XI.
+(codeMapping ICD10CM "L40" Psoriasis)
+
+(=>
+  (and
+    (instance ?P Psoriasis)
+    (instance ?ORG Organism)
+    (located ?P ?ORG))
+  (exists (?E ?K)
+    (and
+      (instance ?E Epidermis)
+      (part ?E ?ORG)
+      (instance ?K Keratin)
+      (located ?K ?E))))
+
+(=>
+  (and
+    (instance ?P Psoriasis)
+    (instance ?ORG Organism)
+    (located ?P ?ORG))
+  (exists (?AB)
+    (and
+      (instance ?AB Antibody)
+      (located ?AB ?ORG))))
+
+(instance PityriasisRosea DiseaseOrSyndrome)
+(documentation PityriasisRosea EnglishWrittenLanguage "A scaling rash that
+appears as one patch and then as many, lasts some weeks and never returns,
+ICD-10 L42.  It is given a category of its own on the strength of that course
+rather than any mechanism, because the course is what the patient needs told:
+it goes, and it goes by itself.")
+(termFormat EnglishWrittenLanguage PityriasisRosea "pityriasis rosea")
+(codeMapping ICD10CM "L42" PityriasisRosea)
+(diseaseSite PityriasisRosea Skin)
+
+(=>
+  (attribute ?ORG PityriasisRosea)
+  (exists (?R ?S)
+    (and
+      (instance ?R SkinRash)
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (located ?R ?S))))
+
+(instance LichenPlanus DiseaseOrSyndrome)
+(documentation LichenPlanus EnglishWrittenLanguage "The condition of flat
+purple itchy bumps on the skin and white lines in the &%Mouth, ICD-10 L43.  It
+is an immune attack on the base of the &%Epidermis, which is where the cells
+that renew it sit, and that is why it leaves dark marks: the pigment of the
+dead cells falls into the &%Dermis, where there is nothing to carry it
+away.")
+(termFormat EnglishWrittenLanguage LichenPlanus "lichen planus")
+(codeMapping ICD10CM "L43" LichenPlanus)
+(diseaseSite LichenPlanus Epidermis)
+(diseaseSite LichenPlanus Mouth)
+(diseaseAutoantibody LichenPlanus Keratin)
+
+(=>
+  (attribute ?ORG LichenPlanus)
+  (exists (?I ?M ?D)
+    (and
+      (instance ?I Itching)
+      (experiencer ?I ?ORG)
+      (instance ?M Melanin)
+      (instance ?D Dermis)
+      (part ?D ?ORG)
+      (located ?M ?D))))
+
+;; &%Urticaria is likewise a &%subclass of &%SkinRash, so the same applies.
+(codeMapping ICD10CM "L50" Urticaria)
+
+(=>
+  (and
+    (instance ?U Urticaria)
+    (instance ?ORG Organism)
+    (located ?U ?ORG))
+  (exists (?S)
+    (and
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (located ?U ?S))))
+
+(=>
+  (and
+    (instance ?U Urticaria)
+    (instance ?ORG Organism)
+    (located ?U ?ORG))
+  (exists (?I)
+    (and
+      (instance ?I Itching)
+      (experiencer ?I ?ORG))))
+
+(instance ErythemaMultiforme DiseaseOrSyndrome)
+(documentation ErythemaMultiforme EnglishWrittenLanguage "The condition of
+ring-shaped red lesions appearing in reaction to an infection or a drug,
+ICD-10 L51.  It is not a disease of the skin: the skin is where a reaction to
+something else shows, and the something else is coded separately, which is why
+no cause is asserted of it here.  Its severe forms blister and strip the
+&%Epidermis, and at that point it behaves like a burn and is managed as
+one.")
+(termFormat EnglishWrittenLanguage ErythemaMultiforme "erythema multiforme")
+(codeMapping ICD10CM "L51" ErythemaMultiforme)
+(diseaseSite ErythemaMultiforme Skin)
+
+(=>
+  (attribute ?ORG ErythemaMultiforme)
+  (exists (?R)
+    (and
+      (instance ?R AllergicReaction)
+      (located ?R ?ORG))))
+
+(instance ErythemaNodosum DiseaseOrSyndrome)
+(documentation ErythemaNodosum EnglishWrittenLanguage "The condition of tender
+red lumps in the &%SubcutaneousTissue of the shins, ICD-10 L52.  Like the
+&%ErythemaMultiforme beside it, it is a reaction rather than a disease, and it
+is worth a category because of the list it points to: a new case is a reason
+to look for an infection, a &%Sarcoidosis or an inflammatory bowel disease of
+chapter XI.")
+(termFormat EnglishWrittenLanguage ErythemaNodosum "erythema nodosum")
+(codeMapping ICD10CM "L52" ErythemaNodosum)
+(diseaseTissue ErythemaNodosum SubcutaneousTissue)
+
+(=>
+  (attribute ?ORG ErythemaNodosum)
+  (exists (?P ?T)
+    (and
+      (instance ?P Pain)
+      (instance ?T SubcutaneousTissue)
+      (part ?T ?ORG)
+      (experiencer ?P ?ORG)
+      (located ?P ?T))))
+
+;; ===========================================================================
+;; 102. ICD-10 chapter XII, L55-L59: what light does
+;;
+;;      Five categories, and SUMO already had &%Sunburn and
+;;      &%RadiatingUltraviolet.  What the block is really about is the
+;;      difference between a dose at once and a dose over a lifetime: L55 is
+;;      the afternoon, L57 is the forty years, and they do different things to
+;;      different layers.  &%Radiodermatitis is the same injury from treatment
+;;      rather than the sun, which is why it is coded apart.
+;; ===========================================================================
+
+(codeMapping ICD10CM "L55" Sunburn)
+
+(=>
+  (and
+    (instance ?SB Sunburn)
+    (instance ?ORG Organism)
+    (located ?SB ?ORG))
+  (exists (?R ?S)
+    (and
+      (instance ?R RadiatingUltraviolet)
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (patient ?R ?S)
+      (earlier
+        (WhenFn ?R)
+        (WhenFn ?SB)))))
+
+(instance Photoaging DiseaseOrSyndrome)
+(documentation Photoaging EnglishWrittenLanguage "The condition of skin
+changed by years of &%RadiatingUltraviolet rather than by one exposure,
+ICD-10 L57.  What is damaged is the &%Collagen of the &%Dermis, which is why
+the change is in the skin's texture and not its colour and why it does not
+reverse: collagen in the arrangement it was laid down in is not laid down
+again.  ICD-10 keeps it apart from the &%Sunburn of L55 because the dose, the
+layer and the outcome all differ.")
+(termFormat EnglishWrittenLanguage Photoaging "photoaging")
+(termFormat EnglishWrittenLanguage Photoaging "solar elastosis")
+(codeMapping ICD10CM "L57" Photoaging)
+(diseaseSite Photoaging Dermis)
+(diseaseTissue Photoaging Collagen)
+
+(=>
+  (attribute ?ORG Photoaging)
+  (exists (?R ?S)
+    (and
+      (instance ?R RadiatingUltraviolet)
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (patient ?R ?S))))
+
+(subclass Radiodermatitis Inflammation)
+(documentation Radiodermatitis EnglishWrittenLanguage "&%Inflammation of the
+&%Skin from ionising radiation, ICD-10's L58.  It is the cost of the radiation
+treatment of chapter II's neoplasms, and it is coded in this chapter rather
+than with the treatment because what is recorded is the skin.")
+(termFormat EnglishWrittenLanguage Radiodermatitis "radiodermatitis")
+
+(=>
+  (instance ?R Radiodermatitis)
+  (exists (?S)
+    (and
+      (instance ?S Skin)
+      (instance ?R
+        (InflammationFn ?S))
+      (located ?R ?S))))
+
+(codeMapping ICD10CM "L58" Radiodermatitis)
+
+;; ===========================================================================
+;; 103. ICD-10 chapter XII, L60-L75: the appendages
+;;
+;;      Sixteen categories for the nail, the hair, the &%SebaceousGland and
+;;      the &%SweatGland, and the block where the reuse is heaviest.  Nothing
+;;      in it needed a new relation.
+;;
+;;      The hair loss categories divide on one fact, and it is the fact the
+;;      &%HairFollicle was declared for: whether the follicle survives.  L63
+;;      and L65 leave it, so the hair returns; L66 destroys it and replaces it
+;;      with &%ScarFn of the &%Skin, so the hair does not, and that is why
+;;      ICD-10 calls the block scarring and gives it thirteen codes against
+;;      the five of the non-scarring kind.  It is the same distinction chapter
+;;      VII drew about the cornea and chapter XI about the liver: a &%Scar is
+;;      what makes a thing permanent.
+;;
+;;      &%Acne is chapter XI's &%diseaseObstruction, the &%Hyperhidrosis of
+;;      L74 is chapter IV's &%diseaseHypersecretion, and the &%Hidradenitis of
+;;      L73 is &%InflammationFn.  Three relations from three earlier chapters
+;;      carry the whole block.
+;; ===========================================================================
+
+(instance Onycholysis DiseaseOrSyndrome)
+(documentation Onycholysis EnglishWrittenLanguage "The condition of a
+&%NailDigit separated from its &%NailBed, ICD-10 L60.1.  The nail is still
+there and is no longer attached, which is the point: the gap under it cannot
+be cleaned and what grows in it then keeps it open.")
+(termFormat EnglishWrittenLanguage Onycholysis "onycholysis")
+(codeMapping ICD10CM "L60.1" Onycholysis)
+(diseaseSite Onycholysis NailBed)
+
+(=>
+  (attribute ?ORG Onycholysis)
+  (exists (?N ?NB)
+    (and
+      (instance ?N NailDigit)
+      (instance ?NB NailBed)
+      (part ?N ?ORG)
+      (part ?NB ?ORG)
+      (not
+        (meetsSpatially ?N ?NB)))))
+
+(instance AlopeciaAreata DiseaseOrSyndrome)
+(documentation AlopeciaAreata EnglishWrittenLanguage "The condition of hair
+lost in round patches because the immune system is attacking the
+&%HairFollicles, ICD-10 L63.  The follicle is attacked and not destroyed,
+which is why the hair comes back, often without anything being done, and why
+this is filed apart from the scarring loss of L66.")
+(termFormat EnglishWrittenLanguage AlopeciaAreata "alopecia areata")
+(codeMapping ICD10CM "L63" AlopeciaAreata)
+(diseaseSite AlopeciaAreata HairFollicle)
+(diseaseAutoantibody AlopeciaAreata Keratin)
+
+(=>
+  (attribute ?ORG AlopeciaAreata)
+  (exists (?F ?S)
+    (and
+      (instance ?F HairFollicle)
+      (part ?F ?ORG)
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (not
+        (exists (?H)
+          (and
+            (instance ?H Hair)
+            (located ?H ?F)))))))
+
+(instance AndrogeneticAlopecia DiseaseOrSyndrome)
+(documentation AndrogeneticAlopecia EnglishWrittenLanguage "The condition of
+hair thinning in the pattern that runs in families, ICD-10 L64.  The
+&%HairFollicle is not lost but made smaller with each cycle until what it
+grows is too fine to see, which is why the scalp beneath is normal and why the
+loss is gradual rather than patchy.")
+(termFormat EnglishWrittenLanguage AndrogeneticAlopecia "androgenetic alopecia")
+(termFormat EnglishWrittenLanguage AndrogeneticAlopecia "male pattern baldness")
+(codeMapping ICD10CM "L64" AndrogeneticAlopecia)
+(diseaseSite AndrogeneticAlopecia HairFollicle)
+
+(instance CicatricialAlopecia DiseaseOrSyndrome)
+(documentation CicatricialAlopecia EnglishWrittenLanguage "The condition of
+hair lost because the &%HairFollicles have been destroyed and replaced by
+&%Scar, ICD-10 L66.  It is the one hair loss that does not recover, and the
+reason is that nothing in the body makes a new follicle: what is gone is gone,
+so treatment can only stop it spreading.  ICD-10's name for the block,
+scarring hair loss, is the mechanism rather than the appearance.")
+(termFormat EnglishWrittenLanguage CicatricialAlopecia "cicatricial alopecia")
+(termFormat EnglishWrittenLanguage CicatricialAlopecia "scarring hair loss")
+(codeMapping ICD10CM "L66" CicatricialAlopecia)
+(diseaseSite CicatricialAlopecia HairFollicle)
+
+(=>
+  (attribute ?ORG CicatricialAlopecia)
+  (exists (?SC ?S)
+    (and
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (instance ?SC
+        (ScarFn Skin))
+      (located ?SC ?S))))
+
+(instance Hypertrichosis DiseaseOrSyndrome)
+(documentation Hypertrichosis EnglishWrittenLanguage "The condition of more
+hair than is usual for the site, ICD-10 L68.  It is the converse of the
+alopecias beside it and is in the chapter for the same reason they are: what
+the &%HairFollicle does is either too little or too much.")
+(termFormat EnglishWrittenLanguage Hypertrichosis "hypertrichosis")
+(codeMapping ICD10CM "L68" Hypertrichosis)
+(diseaseSite Hypertrichosis HairFollicle)
+
+(instance Acne DiseaseOrSyndrome)
+(documentation Acne EnglishWrittenLanguage "The condition of &%HairFollicles
+blocked by &%Keratin and &%Sebum, inflamed, and in the severe case scarring,
+ICD-10 L70.  It is a blockage before it is anything else, and the order
+matters: the gland makes more sebum, the mouth of the follicle narrows with
+keratin, the follicle fills because it is a tube with one way out, what is in
+it multiplies, and the wall gives way into the &%Dermis -- which is the step
+that scars.  That is why what prevents scarring is treating it early and not
+treating it harder.")
+(termFormat EnglishWrittenLanguage Acne "acne")
+(termFormat EnglishWrittenLanguage Acne "acne vulgaris")
+(codeMapping ICD10CM "L70" Acne)
+(diseaseObstruction Acne HairFollicle)
+(diseaseSite Acne SebaceousGland)
+(diseaseSite Acne HairFollicle)
+
+(=>
+  (attribute ?ORG Acne)
+  (exists (?F ?SB ?K)
+    (and
+      (instance ?F HairFollicle)
+      (part ?F ?ORG)
+      (instance ?SB Sebum)
+      (instance ?K Keratin)
+      (located ?SB ?F)
+      (located ?K ?F))))
+
+(=>
+  (instance ?ORG Human)
+  (increasesLikelihood
+    (attribute ?ORG Acne)
+    (exists (?SC ?S)
+      (and
+        (instance ?S Skin)
+        (part ?S ?ORG)
+        (instance ?SC
+          (ScarFn Skin))
+        (located ?SC ?S)))))
+
+(instance Rosacea DiseaseOrSyndrome)
+(documentation Rosacea EnglishWrittenLanguage "The condition of persistent
+redness of the central face with bumps on it, ICD-10 L71.  It is coded beside
+&%Acne and is not acne: the &%HairFollicle is not blocked and what is abnormal
+is the blood vessels of the &%Dermis, which is why it flushes with heat and
+why the treatments that empty a follicle do nothing for it.")
+(termFormat EnglishWrittenLanguage Rosacea "rosacea")
+(codeMapping ICD10CM "L71" Rosacea)
+(diseaseSite Rosacea Dermis)
+
+(=>
+  (attribute ?ORG Rosacea)
+  (exists (?V ?D)
+    (and
+      (instance ?V BloodVessel)
+      (instance ?D Dermis)
+      (part ?D ?ORG)
+      (part ?V ?D))))
+
+(subclass Hidradenitis Inflammation)
+(documentation Hidradenitis EnglishWrittenLanguage "&%Inflammation of a
+&%SweatGland, ICD-10's L73.2 for the severe recurrent form.  Where it is bad
+it behaves like the &%Carbuncle of L02 and leaves what that leaves: joined
+pockets under the skin and &%Scar.")
+(termFormat EnglishWrittenLanguage Hidradenitis "hidradenitis")
+
+(=>
+  (instance ?H Hidradenitis)
+  (exists (?G)
+    (and
+      (instance ?G SweatGland)
+      (instance ?H
+        (InflammationFn ?G))
+      (located ?H ?G))))
+
+(codeMapping ICD10CM "L73" Hidradenitis)
+
+(instance Hyperhidrosis DiseaseOrSyndrome)
+(documentation Hyperhidrosis EnglishWrittenLanguage "The condition of sweating
+more than the body needs for its temperature, ICD-10 L74.  It is chapter IV's
+&%diseaseHypersecretion exactly: a gland and what it secretes and too much of
+it, which is the shape that chapter built for the thyroid and which fits a
+&%SweatGland with nothing altered.")
+(termFormat EnglishWrittenLanguage Hyperhidrosis "hyperhidrosis")
+(codeMapping ICD10CM "L74" Hyperhidrosis)
+(diseaseHypersecretion Hyperhidrosis SweatGland Sweat)
+
+(instance Anhidrosis DiseaseOrSyndrome)
+(documentation Anhidrosis EnglishWrittenLanguage "The condition of not
+sweating, ICD-10 L74.4.  It is the dangerous one of the pair, which is the
+opposite of what the names suggest: sweating is how a human being sheds heat,
+so someone who cannot do it overheats in weather that troubles nobody else.")
+(termFormat EnglishWrittenLanguage Anhidrosis "anhidrosis")
+(codeMapping ICD10CM "L74.4" Anhidrosis)
+(diseaseHyposecretion Anhidrosis SweatGland Sweat)
+
+;; ===========================================================================
+;; 104. ICD-10 chapter XII, L80-L99: pigment, thickening, the ulcer and the
+;;      connective tissue
+;;
+;;      Twenty categories, and they hold both the chapter's smallest content
+;;      and its largest category.  L89, the pressure ulcer, has 207 codes --
+;;      more than any other category in this file so far -- and they are
+;;      almost all the cross of where it is with how deep it has got, graded
+;;      by exactly the layers section 97 declared: confined to the
+;;      &%Epidermis, into the &%Dermis, into the &%SubcutaneousTissue, down to
+;;      bone.  The grading is the prognosis, and the prognosis follows from
+;;      which layer because of what each layer can replace.
+;;
+;;      The ulcer needs no new relation.  It is chapter XI's
+;;      &%diseaseUlceration of the &%Skin, caused by chapter IX's &%Ischemia,
+;;      which is caused by pressure holding the vessels of the dermis shut.
+;;      The &%Vitiligo of L80 is chapter III's &%diseaseCytopenia with
+;;      SUMO's &%Melanocyte as the cell.  Both are stated here in those terms
+;;      and in no others, which is the point of having built them.
+;; ===========================================================================
+
+(instance Vitiligo DiseaseOrSyndrome)
+(documentation Vitiligo EnglishWrittenLanguage "The condition of patches of
+&%Skin with no colour because the &%Melanocytes in them are gone, ICD-10 L80.
+It is chapter III's &%diseaseCytopenia, whose second argument is a &%Cell, and
+the cell is one SUMO already had.  The patches are sharply edged, which is
+what distinguishes it from every other pale patch: the boundary is where the
+cells stop, and a cell is either there or not.  Nothing in the skin is
+damaged, which is why it is disfiguring and harmless, and why it burns in the
+sun -- &%Melanin is what absorbed the &%RadiatingUltraviolet.")
+(termFormat EnglishWrittenLanguage Vitiligo "vitiligo")
+(codeMapping ICD10CM "L80" Vitiligo)
+(diseaseCytopenia Vitiligo Melanocyte)
+(diseaseSite Vitiligo Skin)
+(diseaseAutoantibody Vitiligo Melanin)
+
+(=>
+  (attribute ?ORG Vitiligo)
+  (exists (?S)
+    (and
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (not
+        (exists (?M)
+          (and
+            (instance ?M Melanin)
+            (located ?M ?S)))))))
+
+(=>
+  (instance ?ORG Human)
+  (increasesLikelihood
+    (attribute ?ORG Vitiligo)
+    (exists (?SB)
+      (and
+        (instance ?SB Sunburn)
+        (located ?SB ?ORG)))))
+
+(instance SeborrheicKeratosis DiseaseOrSyndrome)
+(documentation SeborrheicKeratosis EnglishWrittenLanguage "The condition of
+warty stuck-on growths that come with age, ICD-10 L82.  It is a benign
+thickening of the &%Epidermis and is in this chapter rather than chapter II
+for that reason, although it is a growth: nothing in it divides without
+limit.  It is worth a category because of what it is mistaken for -- a
+&%MalignantNeoplasm of the skin -- and the distinction is made by looking.")
+(termFormat EnglishWrittenLanguage SeborrheicKeratosis "seborrheic keratosis")
+(codeMapping ICD10CM "L82" SeborrheicKeratosis)
+(diseaseSite SeborrheicKeratosis Epidermis)
+
+(=>
+  (attribute ?ORG SeborrheicKeratosis)
+  (exists (?E ?K)
+    (and
+      (instance ?E Epidermis)
+      (part ?E ?ORG)
+      (instance ?K Keratin)
+      (located ?K ?E))))
+
+(instance AcanthosisNigricans DiseaseOrSyndrome)
+(documentation AcanthosisNigricans EnglishWrittenLanguage "The condition of
+dark velvety thickening in the body folds, ICD-10 L83.  Its importance is not
+its own: it is the visible sign of the insulin resistance behind the
+&%Diabetes of chapter IV, which is why a dermatologist who finds it sends the
+patient for a blood sugar.")
+(termFormat EnglishWrittenLanguage AcanthosisNigricans "acanthosis nigricans")
+(codeMapping ICD10CM "L83" AcanthosisNigricans)
+(diseaseSite AcanthosisNigricans Epidermis)
+
+(=>
+  (instance ?ORG Human)
+  (increasesLikelihood
+    (attribute ?ORG AcanthosisNigricans)
+    (attribute ?ORG Diabetes)))
+
+(instance Callus DiseaseOrSyndrome)
+(documentation Callus EnglishWrittenLanguage "The condition of &%Skin
+thickened where it is repeatedly pressed or rubbed, ICD-10 L84.  It is the one
+entry in this chapter that is a defence working rather than failing: the
+&%Epidermis makes more &%Keratin where it is loaded, which is why it forms on
+a labourer's palm and a walker's heel, and it is coded as a disorder only
+because it is treated when it hurts.")
+(termFormat EnglishWrittenLanguage Callus "callus")
+(termFormat EnglishWrittenLanguage Callus "corn")
+(termFormat EnglishWrittenLanguage Callus "callosity")
+(codeMapping ICD10CM "L84" Callus)
+(diseaseSite Callus Epidermis)
+(diseaseTissue Callus Keratin)
+
+(instance Keratoderma DiseaseOrSyndrome)
+(documentation Keratoderma EnglishWrittenLanguage "The condition of the
+&%Epidermis thickened with &%Keratin over the palms and soles generally rather
+than where it is rubbed, ICD-10 L85 and L86.  It is what distinguishes the
+inherited thickening from the &%Callus of L84: the callus is where the load
+is, and this is everywhere whether there is load or not.")
+(termFormat EnglishWrittenLanguage Keratoderma "keratoderma")
+(codeMapping ICD10CM "L85" Keratoderma)
+(diseaseSite Keratoderma Epidermis)
+(diseaseTissue Keratoderma Keratin)
+
+(instance PressureUlcer DiseaseOrSyndrome)
+(documentation PressureUlcer EnglishWrittenLanguage "The condition of &%Skin
+broken down where it has been pressed for long enough that its blood supply
+was shut off, ICD-10 L89 -- the largest category in this file, at 207 codes.
+Its mechanism is built entirely out of earlier chapters and this file says it
+in their terms: pressure holds shut the vessels of the &%Dermis, which is
+chapter IX's &%Ischemia; what they fed dies, which is &%Necrosis; and the dead
+skin breaks, which is chapter XI's &%diseaseUlceration.  Two things follow
+that matter more than the treatment.  It happens where bone is close under the
+skin, because that is where the pressure is concentrated; and it happens to
+those who do not move, because moving is what relieves pressure, which is why
+it is counted as a failure of nursing rather than a disease.")
+(termFormat EnglishWrittenLanguage PressureUlcer "pressure ulcer")
+(termFormat EnglishWrittenLanguage PressureUlcer "bedsore")
+(termFormat EnglishWrittenLanguage PressureUlcer "decubitus ulcer")
+(codeMapping ICD10CM "L89" PressureUlcer)
+(diseaseUlceration PressureUlcer Skin)
+(diseaseSite PressureUlcer Dermis)
+(diseaseProcess PressureUlcer Ischemia)
+
+(=>
+  (attribute ?ORG PressureUlcer)
+  (exists (?N ?S)
+    (and
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (instance ?N Necrosis)
+      (located ?N ?S))))
+
+(=>
+  (attribute ?ORG PressureUlcer)
+  (exists (?I ?D)
+    (and
+      (instance ?D Dermis)
+      (part ?D ?ORG)
+      (instance ?I Ischemia)
+      (located ?I ?D))))
+
+(instance VenousLegUlcer DiseaseOrSyndrome)
+(documentation VenousLegUlcer EnglishWrittenLanguage "The condition of a
+chronic ulcer of the lower leg that is not a &%PressureUlcer, ICD-10 L97 with
+196 codes.  Most of it is the end of chapter IX's &%VaricoseVeinsOfLeg: blood that
+is not returned pools, the pressure in the small vessels rises, and skin kept
+under that pressure breaks and does not heal.  It is coded here and the vein
+is coded in chapter IX, which is the same division of labour ICD-10 made for
+the &%MesentericIschemia of chapter XI.")
+(termFormat EnglishWrittenLanguage VenousLegUlcer "venous leg ulcer")
+(codeMapping ICD10CM "L97" VenousLegUlcer)
+(diseaseUlceration VenousLegUlcer Skin)
+(diseaseSite VenousLegUlcer Dermis)
+
+(instance Scleroderma DiseaseOrSyndrome)
+(documentation Scleroderma EnglishWrittenLanguage "The condition of &%Skin
+hardened by too much &%Collagen laid down in the &%Dermis, ICD-10 L94 for the
+form confined to the skin.  It is the exact converse of the atrophy beside it
+at L90, and it is an &%AutoImmuneDisorder: what drives the collagen is an
+attack on the patient's own &%ConnectiveTissue.  Where it is not confined to
+the skin it is a disease of chapter XIII, and that is the distinction the two
+chapters' categories make.")
+(termFormat EnglishWrittenLanguage Scleroderma "scleroderma")
+(termFormat EnglishWrittenLanguage Scleroderma "morphea")
+(codeMapping ICD10CM "L94" Scleroderma)
+(diseaseAutoantibody Scleroderma ConnectiveTissue)
+(diseaseSite Scleroderma Dermis)
+(diseaseTissue Scleroderma Collagen)
+
+(=>
+  (attribute ?ORG Scleroderma)
+  (exists (?C ?D)
+    (and
+      (instance ?D Dermis)
+      (part ?D ?ORG)
+      (instance ?C Collagen)
+      (located ?C ?D))))
+
+(instance DiscoidLupusErythematosus DiseaseOrSyndrome)
+(documentation DiscoidLupusErythematosus EnglishWrittenLanguage "The condition
+of round scaling patches, usually on the face, that heal with a &%Scar and
+leave the skin without colour, ICD-10 L93.  It is lupus confined to the skin,
+and ICD-10 keeps it here while the systemic disease is in chapter XIII; the
+distinction is worth the two categories because this one scars and does not
+shorten life, and the other does the reverse.")
+(termFormat EnglishWrittenLanguage DiscoidLupusErythematosus "discoid lupus erythematosus")
+(codeMapping ICD10CM "L93" DiscoidLupusErythematosus)
+(diseaseAutoantibody DiscoidLupusErythematosus ConnectiveTissue)
+(diseaseSite DiscoidLupusErythematosus Skin)
+
+(=>
+  (attribute ?ORG DiscoidLupusErythematosus)
+  (exists (?SC ?S)
+    (and
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (instance ?SC
+        (ScarFn Skin))
+      (located ?SC ?S))))
+
+(instance GranulomaAnnulare DiseaseOrSyndrome)
+(documentation GranulomaAnnulare EnglishWrittenLanguage "The condition of
+rings of small firm bumps, usually on the backs of the hands, ICD-10 L92.  It
+is made of &%Granulomas -- SUMO already had the term, defined as a knot of
+immune cells walling something off -- and what is being walled off is not
+known, which is why nothing is asserted of its cause.  It goes by itself.")
+(termFormat EnglishWrittenLanguage GranulomaAnnulare "granuloma annulare")
+(codeMapping ICD10CM "L92" GranulomaAnnulare)
+(diseaseSite GranulomaAnnulare Dermis)
+
+(=>
+  (attribute ?ORG GranulomaAnnulare)
+  (exists (?G ?D)
+    (and
+      (instance ?G Granuloma)
+      (instance ?D Dermis)
+      (part ?D ?ORG)
+      (located ?G ?D))))
+
+(instance PyodermaGangrenosum DiseaseOrSyndrome)
+(documentation PyodermaGangrenosum EnglishWrittenLanguage "The condition of a
+rapidly enlarging skin ulcer with an undermined blue edge, driven by the
+patient's own inflammation and not by any organism, ICD-10 L88.  Its name is
+wrong in both halves and that is the clinically important fact about it: there
+is no pus in the sense of infection and no gangrene, so treating it as an
+infection does nothing, and -- worse -- cutting away the dead-looking edge
+makes it bigger, because injury is what provokes it.  It accompanies the
+inflammatory bowel disease of chapter XI often enough that finding one is a
+reason to look for the other.")
+(termFormat EnglishWrittenLanguage PyodermaGangrenosum "pyoderma gangrenosum")
+(codeMapping ICD10CM "L88" PyodermaGangrenosum)
+(diseaseUlceration PyodermaGangrenosum Skin)
+(diseaseSite PyodermaGangrenosum Dermis)
+
+;; The negative that matters: no organism causes it, so no &%diseasePathogen
+;; is asserted and the absence is stated rather than left to be inferred.
+(=>
+  (and
+    (attribute ?ORG PyodermaGangrenosum)
+    (instance ?S Skin)
+    (part ?S ?ORG))
+  (exists (?I)
+    (and
+      (instance ?I Inflammation)
+      (located ?I ?S))))
+
+(=>
+  (instance ?ORG Human)
+  (increasesLikelihood
+    (attribute ?ORG PyodermaGangrenosum)
+    (exists (?C ?I)
+      (and
+        (instance ?C UlcerativeColitis)
+        (instance ?I Intestine)
+        (part ?I ?ORG)
+        (located ?C ?I)))))
+
+(instance SkinAtrophy DiseaseOrSyndrome)
+(documentation SkinAtrophy EnglishWrittenLanguage "The condition of &%Skin
+thinned by loss of the &%Collagen of the &%Dermis, ICD-10 L90.  It is the
+converse of &%Scleroderma and has three common causes, all of which are
+recorded elsewhere in this file or its neighbours: age, the
+&%RadiatingUltraviolet of L57, and steroid treatment.")
+(termFormat EnglishWrittenLanguage SkinAtrophy "skin atrophy")
+(codeMapping ICD10CM "L90" SkinAtrophy)
+(diseaseSite SkinAtrophy Dermis)
+(diseaseTissue SkinAtrophy Collagen)
+
+(instance Keloid DiseaseOrSyndrome)
+(documentation Keloid EnglishWrittenLanguage "The condition of a &%Scar that
+has grown beyond the wound that made it, ICD-10 L91.  It is the one
+hypertrophic disorder of the skin that is a healing process not knowing when
+to stop, which is why it follows an injury and why removing it surgically
+tends to produce a larger one.")
+(termFormat EnglishWrittenLanguage Keloid "keloid")
+(codeMapping ICD10CM "L91" Keloid)
+(diseaseSite Keloid Dermis)
+(diseaseTissue Keloid Collagen)
+
+(=>
+  (attribute ?ORG Keloid)
+  (exists (?SC ?S)
+    (and
+      (instance ?S Skin)
+      (part ?S ?ORG)
+      (instance ?SC
+        (ScarFn Skin))
+      (located ?SC ?S))))
+
+(codeMapping ICD10CM "L95" Vasculitis)
