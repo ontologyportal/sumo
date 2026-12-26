@@ -48,8 +48,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC189-MDC196 | inflammationFn | that an inflammation of a named part is stated with `InflammationFn`, which `Mid-level-ontology.kif` defines for exactly that and which seventeen classes in this file were not using: that a keratitis is an inflammation of a cornea, that mumps and a stye inflame the patient's own gland, that an intracranial thrombophlebitis inflames and clots one vein, and -- through the axiom the function was missing -- that SUMO's own `Pneumonia` and `Pyelonephritis` put their inflammation in the lung and the kidney |
 | MDC197-MDC216 | chapterI | the circulatory system, and the one mechanism the whole chapter rests on: that an `Infarction` is an `Ischemia` that kills, so the dead heart muscle of I21, the dead brain of I63 and the gangrene of I96 are one thing in three places. Also the two new relations -- `diseaseOcclusion` for a vessel that nothing passes along and `diseaseStenosis` for one merely narrowed -- a heart valve placed by the direction of the flow through it rather than by a part-whole fact, and the combination category I11 stated as a plain implication to `HighBloodPressure`, which `Mid-level-ontology.kif` had already defined against 140/90 |
 | MDC217-MDC236 | chapterJ | the respiratory system, the letter with the most ready-made terms: twelve categories needed none. The one new relation, `diseaseInhalant`, for the block defined by what was breathed -- `diseaseToxin` cannot carry it, because silica and coal dust are inert and poison nothing, which is exactly why they are dangerous. Also the difference between a pneumoconiosis and a hypersensitivity (the first needs no previous exposure and the second does), the epiglottis mechanism that J05 and J69 are both failures of, and a regression test for two defects in `Mid-level-ontology.kif` |
+| MDC237-MDC256 | chapterK | the digestive system, the chapter built out of holes: an ulcer is a hole through a lining, a fistula is a hole that has joined two places that were never joined, a hernia is a hole in a wall with the gut coming through it. Four of its five new relations are about holes and the fifth is about stones. Also `diseaseObstruction`, which generalises chapter IX's `diseaseOcclusion` -- that relation's axiom denies only that blood flows along the vessel, which of a blocked gut is true and empty, so `diseaseOcclusion` was declared a `subrelation` of the general one, which is what it always was -- and `diseaseCalculus`, whose whole content is that the stone is *not* a part of the organism, which is the only thing that tells a stone from a growth |
 
-Twenty-seven are negative controls that must not prove: MDC020 (cholera is not
+Thirty are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -68,8 +69,12 @@ a cornea is not thereby a keratitis, the converse none of the seventeen classes
 claims), MDC215 (a narrowed neck artery does not mean the brain has died, which
 is the whole content of I65), MDC216 (nothing is mapped to I99), MDC235 (an
 acute bronchitis is not chronic obstructive pulmonary disease, which
-`Mid-level-ontology.kif` asserted that it was) and MDC236 (nothing is mapped to
-J99).
+`Mid-level-ontology.kif` asserted that it was), MDC236 (nothing is mapped to
+J99), MDC243 (a gallstone in someone is not a part of them, which is the whole
+of what `diseaseCalculus` says and the only thing that tells a stone from a
+growth), MDC255 (someone with functional dyspepsia has no ulcer in the stomach,
+which is what makes K30 a category defined by what is not found) and MDC256
+(nothing is mapped to K95).
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -185,9 +190,28 @@ is not transparent, a retina not connected to its choroid, an inflammation
 located where it is named for. A chapter that reuses everything also proves
 quickly.
 
-150 of the 236 prove with the native backend. Of the 86 it does not close, 81
-prove with the embedded Vampire, so run that backend before concluding anything
-from a native failure:
+Chapter K is the first block written with ground conjectures rather than the
+`(forall (?P) (=> (attribute ?P X) ...))` shape the earlier chapters use, for
+the reason set out under the prover notes below: that shape is mis-negated by
+the embedded backend, which proves it whether it is true or false. Written
+ground, 18 of the chapter's 20 prove natively -- against 11 of the same twenty
+in the forall shape -- and the six that changed verdict are the evidence that
+the content was always there and the shape was hiding it. Of the two the
+native backend does not close, MDC246 proves under Vampire in the ground shape,
+which is a confirmation that can be relied on for the reason given below.
+MDC245 closes on neither backend and joins the five others in the suite that
+close nowhere: both halves of its claim are asserted -- `diseaseUlceration`
+puts the ulcer in the duodenum and the duodenum's own axiom connects it to a
+stomach -- and neither prover combines the two existentials.
+
+So nineteen of the chapter's twenty are confirmed: eighteen natively, one more
+under Vampire.
+
+168 of the 256 prove with the native backend. Of the 88 it does not close, 82
+were recorded as proving with the embedded Vampire -- but 'recorded' is the
+right word for the forall-shaped ones among them, which that backend proves
+regardless of their truth. Run the embedded backend before concluding anything
+from a native failure, and read the proof before believing what it returns:
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \
@@ -267,9 +291,57 @@ assumption, so nothing stops the Skolem witness of the negated conjecture from
 being identified with the attribute `X` itself, and `attribute` is irreflexive,
 so a contradiction follows and anything is derivable from it. The native
 backend gives up on all three, which is the answer a negative control wants.
-This does not affect the positive tests: those are proved from the content, and
-a proof can be read to check it. It does mean that "confirmed under Vampire"
-must never be claimed of a negative control.
+
+**It affects the positive tests of that shape too, and this README said
+otherwise until chapter K.** It claimed the positives were "proved from the
+content". They are not, on that backend. A probe settles it: the deliberately
+false conjecture
+
+```
+(forall (?P)
+  (=>
+    (attribute ?P Cholelithiasis)
+    (attribute ?P Pneumonia)))
+```
+
+returns `Theorem` from `test --backend embedded` and `GaveUp` from `test`. The
+TPTP proof of a real one, MDC242 in its first form, closes in a single
+resolution step of `attribute(X0,'Cholelithiasis')` against
+`~ attribute(X,X)` and never mentions `diseaseCalculus`, `Gallbladder` or
+`Solid`. So a forall-shaped positive confirmed only under Vampire is not
+confirmed at all. Native confirmations stand, in this and every earlier
+chapter; the embedded ones for that shape do not, and the counts above should
+be read with that in mind.
+
+**Write the conjecture ground instead.** A `.kif.tq` may carry bare premises --
+`tests/Spatial/SP076_water_in_glass.kif.tq` has done so all along -- so name
+the patient in the test file and ask what follows about that constant:
+
+```
+(instance Patient242 Human)
+(attribute Patient242 Cholelithiasis)
+
+(query
+  (exists (?G ?S)
+    (and
+      (instance ?G Gallbladder)
+      (part ?G Patient242)
+      ...)))
+```
+
+There is then no quantifier to mis-negate and no free variable to instantiate
+to the condition. All twenty of chapter K are written this way, and the six
+that had failed natively in the forall shape prove natively in this one, which
+is the evidence that the content was always there and the shape was hiding it.
+A sort guard on the antecedent does not help: the defect is in the negation of
+the quantifier, not in the antecedent. Rewriting the earlier chapters the same
+way is the obvious next job and has not been done.
+
+The embedded backend is sound on a **ground** conjecture, so it may still be
+used for one of those: given the same false claim ground -- a named patient
+with cholelithiasis, asked whether that patient has pneumonia -- it ran for
+three minutes without closing, where the forall form returned `Theorem` in
+about a second. The degeneracy is in the quantifier and nowhere else.
 
 `sumo ask` is not a way to run a test. Given a conjecture of the form `(forall
 (?P) (=> (attribute ?P SOMETHING) ...))` it negates it as though the quantifier
