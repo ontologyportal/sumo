@@ -13,9 +13,19 @@ Test questions for `MedicalConditions.kif`, the SUMO ontology of medical
 conditions built from ICD-10-CM. Like COLREG, ROE and Pharmacology, the suite
 has its own directory so it can be run with its own ontology.
 
-Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
-`Mid-level-ontology.kif`, `Anatomy.kif`, `Medicine.kif`, `WMD.kif` and
-`MedicalConditions.kif`.
+Each test names its knowledge base with `(file F)` lines. MDC001-MDC087 name
+six files: `Merge.kif`, `Mid-level-ontology.kif`, `Anatomy.kif`,
+`Medicine.kif`, `WMD.kif` and `MedicalConditions.kif`. MDC088 onwards name
+eight, adding `VirusProteinAndCellPart.kif`, which declares `Gene` and
+`Lipoprotein`, and `Pharmacology.kif`, which declares `ClottingFactor` and
+`Hypercholesterolemia`. The two extra files are not what makes those tests
+hard: two chapter D failures were rerun against the old six-file knowledge
+base and failed identically. MDC128 onwards name nine, adding `emotion.kif`,
+which declares `Depression` and the `EmotionalState`s -- `Sadness`, `Fear`,
+`Anxiety`, `Worry`, `Euphoria` -- that the mood and anxiety disorders of
+ICD-10 chapter V are about. Chapter VI keeps the same nine: it needs nothing
+further of its own, and it needs `emotion.kif` only because
+`MedicalConditions.kif` as a whole now refers to what is in it.
 
 | Tests | Topic | What the prover must establish |
 | --- | --- | --- |
@@ -27,27 +37,92 @@ Each test names its knowledge base with `(file F)` lines: `Merge.kif`,
 | MDC047-MDC048 | coding | that a residual ICD-10 category is mapped to no term, and that cholera is A00 |
 | MDC049-MDC060 | definitions | the rules written for the terms that had none: the three routes of transmission that only had a `subAttribute`, `Pathogen`, the toxins, `Scarring`, `BodyLouse` and `Shigella` |
 | MDC061-MDC067 | chapterB | the helminth framework, shingles as reactivation, the skin eruption, and the corrected cause of valley fever |
+| MDC068-MDC087 | chapterC | the neoplasm framework: that a condition needs only a `diseaseNeoplasm` and a `diseaseSite`, that a neoplasm is a population that divided, that a leukemia is a neoplasm and not a `Tumor`, that `neoplasmOrigin` puts the right cell in the growth, the viruses that cause cancer, and the secondary growth defined by `Metastasizing` |
+| MDC088-MDC107 | chapterD | the third behaviour of a growth: that a carcinoma in situ is confined to its epithelium, seeds nothing and is not a carcinoma; the benign growths and the cells they come from; and then the relations of ICD-10 chapter III, which say what a condition consists in lacking -- less of a substance than a well person has, fewer of a cell, or a gene got from a parent |
+| MDC108-MDC127 | chapterE | that a condition of a gland is one fact: the ternary `diseaseHyposecretion` and `diseaseHypersecretion` entail the gland, the hormone and the comparison; that `diseaseDysregulation` declines to say which direction; that one `diseaseEnzymeDefect` fact yields both the substrate piling up and the product running out, so that what phenylketonuria leaves short is what albinism has too much of; and that chapter III's `diseaseGene` carries cystic fibrosis unchanged |
+| MDC128-MDC147 | chapterF | that a mental disorder needed almost no new machinery: `PsychologicalDysfunction` is already a `DiseaseOrSyndrome` in `Merge.kif`, so the relations of chapters I to IV apply to it unchanged, and `(ImpairmentFn Remembering)` was already what a dementia consists in. Also the two relations that were needed -- `diseaseSubstance` for the ten substance blocks, `diseaseEmotion` for the moods -- the delusion that is believed rather than perceived, the delusion that is shared with another person, and a regression test for a quantifier bug in `Mid-level-ontology.kif` |
+| MDC148-MDC167 | chapterG | mostly that the earlier chapters carry this one: `AmyloidDeposit` from chapter IV puts amyloid in an Alzheimer brain, `Dementia` from chapter V gives it memory loss, `diseaseGene` from chapter III makes Huntington's inherited, `diseaseSequela` from chapter I links postpolio syndrome back to B91, `diseaseToxin` from chapter I carries a toxic encephalopathy with no organism, and `Paralysis` from chapter I carries cerebral palsy. Also the one new relation, `diseaseLocalDeficiency`, which is `diseaseDeficiency` moved off the blood |
+| MDC168-MDC173 | documentation | claims that were in a documentation string and in no axiom: the fish tapeworm taking vitamin B12 out of its host and being the only tapeworm that does, the vitamin's part in making a red blood cell, where a tapeworm lives, and the antibody of an acquired hemolytic anemia |
+| MDC174-MDC176 | sequela | that what a disease leaves behind is named by `diseaseSequela` on the disease and not by a term for the ICD category: `(ScarFn Lung)` is located in a lung, whatever a disease leaves is damage, and trachoma's residue is a scar in the conjunctiva |
+| MDC177-MDC188 | chapterH | the eye and the ear: conditions stated by an absence (a lens that is not `Transparent`, a retina not `connected` to its choroid), `ScarFn` carrying corneal opacity and the scar trachoma leaves, an inflammation category mapped to the `Inflammation` class itself, and `Blind` and `Deaf` -- which SUMO already had as `Disability` instances |
+| MDC189-MDC196 | inflammationFn | that an inflammation of a named part is stated with `InflammationFn`, which `Mid-level-ontology.kif` defines for exactly that and which seventeen classes in this file were not using: that a keratitis is an inflammation of a cornea, that mumps and a stye inflame the patient's own gland, that an intracranial thrombophlebitis inflames and clots one vein, and -- through the axiom the function was missing -- that SUMO's own `Pneumonia` and `Pyelonephritis` put their inflammation in the lung and the kidney |
+| MDC197-MDC216 | chapterI | the circulatory system, and the one mechanism the whole chapter rests on: that an `Infarction` is an `Ischemia` that kills, so the dead heart muscle of I21, the dead brain of I63 and the gangrene of I96 are one thing in three places. Also the two new relations -- `diseaseOcclusion` for a vessel that nothing passes along and `diseaseStenosis` for one merely narrowed -- a heart valve placed by the direction of the flow through it rather than by a part-whole fact, and the combination category I11 stated as a plain implication to `HighBloodPressure`, which `Mid-level-ontology.kif` had already defined against 140/90 |
+| MDC217-MDC236 | chapterJ | the respiratory system, the letter with the most ready-made terms: twelve categories needed none. The one new relation, `diseaseInhalant`, for the block defined by what was breathed -- `diseaseToxin` cannot carry it, because silica and coal dust are inert and poison nothing, which is exactly why they are dangerous. Also the difference between a pneumoconiosis and a hypersensitivity (the first needs no previous exposure and the second does), the epiglottis mechanism that J05 and J69 are both failures of, and a regression test for two defects in `Mid-level-ontology.kif` |
+| MDC237-MDC256 | chapterK | the digestive system, the chapter built out of holes: an ulcer is a hole through a lining, a fistula is a hole that has joined two places that were never joined, a hernia is a hole in a wall with the gut coming through it. Four of its five new relations are about holes and the fifth is about stones. Also `diseaseObstruction`, which generalises chapter IX's `diseaseOcclusion` -- that relation's axiom denies only that blood flows along the vessel, which of a blocked gut is true and empty, so `diseaseOcclusion` was declared a `subrelation` of the general one, which is what it always was -- and `diseaseCalculus`, whose whole content is that the stone is *not* a part of the organism, which is the only thing that tells a stone from a growth |
 
-Seven are negative controls that must not prove: MDC020 (cholera is not
+Thirty are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
-A04) and MDC059 (a food-borne disease need not have come from excrement, which
-is what keeps the routes apart).
+A04), MDC059 (a food-borne disease need not have come from excrement, which
+is what keeps the routes apart), MDC082 (nothing is mapped to C80), MDC083
+(a melanoma is not a carcinoma), MDC090 (a carcinoma in situ of the breast is
+not a cancer), MDC097 (nothing is mapped to D49), MDC107 (sarcoidosis has
+no pathogen), MDC112 (hyperthyroidism is not a shortage of thyroid hormone),
+MDC116 (type 2 diabetes is not a shortage of insulin), MDC127 (nothing is
+mapped to E07), MDC132 (a patient with a delusional disorder does not
+hallucinate), MDC146 (a hallucination does not confer nicotine dependence) and
+MDC147 (nothing is mapped to F99), MDC166 (a transient ischemic attack is not
+a stroke), MDC167 (epilepsy has no pathogen), MDC187 (nothing is mapped to
+H57), MDC188 (a cataract is not an inflammation), MDC196 (an inflammation of
+a cornea is not thereby a keratitis, the converse none of the seventeen classes
+claims), MDC215 (a narrowed neck artery does not mean the brain has died, which
+is the whole content of I65), MDC216 (nothing is mapped to I99), MDC235 (an
+acute bronchitis is not chronic obstructive pulmonary disease, which
+`Mid-level-ontology.kif` asserted that it was), MDC236 (nothing is mapped to
+J99), MDC243 (a gallstone in someone is not a part of them, which is the whole
+of what `diseaseCalculus` says and the only thing that tells a stone from a
+growth), MDC255 (someone with functional dyspepsia has no ulcer in the stomach,
+which is what makes K30 a category defined by what is not found) and MDC256
+(nothing is mapped to K95).
+
+MDC116 and MDC132 are the two negative controls in the suite whose negative is
+*asserted* rather than merely absent: in type 2 diabetes the pancreas is
+working, often harder than usual, and F22 is by definition the psychosis
+without hallucinations, so `MedicalConditions.kif` carries both negated facts
+outright. Each test still asks the positive and still requires it not to prove,
+because that is what a negative control can check -- but a prover that can use
+the asserted negative refutes it instead of giving up, which is why these two
+return `CounterSatisfiable` in under a second where the others run out their
+sixty.
+
+A negative control checks that nothing in the knowledge base asserts the
+claim. It never establishes the negative itself: no open-world prover can do
+that, and a test that asks one to is a defect in the test. MDC085 was written
+that way and corrected.
 
 **Higher-order axioms are in the file and will not appear in FOF or TFF proofs.**
 `holdsDuring` is dropped by those translations, so the axioms that say a sequela
-follows its disease, that shingles follows chickenpox, and that panencephalitis
-follows measles are present in the ontology and absent from any proof fed by
-them. No test asserts them; a test that did would fail for a reason that is not
-about the content.
+follows its disease, that shingles follows chickenpox, that panencephalitis
+follows measles, that a carcinogen was taken in at an earlier time
+(`diseaseCarcinogen`) and that a herpesvirus stays in a living host are present
+in the ontology and absent from any proof fed by them. No test asserts them;
+MDC079 and MDC087 ask only for the facts those axioms act on, and say so in
+their own derivation notes. A test that asked for the consequence would fail
+for a reason that is not about the content.
 
 **MDC007 is fragile.** It asks that a vector carries the pathogen of the disease
 it carries, of every disease having both a `diseaseVector` and a
 `diseasePathogen`, so its cost grows with the number of such diseases. It proved
 in 3 seconds under Vampire, stopped closing within two minutes once chapter B
-added `Onchocerciasis` and `Filariasis`, and closes again in 26 seconds now that
-the rest of the chapter is in. Nothing is wrong with the axiom or the content:
+added `Onchocerciasis` and `Filariasis`, and closed again in 26 seconds once
+the rest of the chapter was in.
+
+**It does not close now, and it is not chapter E that broke it.** Chapter E
+added `ThyroidInflammation`, whose axiom concludes `located`, which obliges a
+re-run; MDC007 was killed at 300 seconds under Vampire and timed out at 15
+seconds on the native backend. The same test was then run against the chapter D
+file, with every line of chapter E removed, and was killed at 300 seconds
+**there too**. So the proof was already gone before chapter E was written: it
+was last confirmed at the end of chapter B, and chapters C and D never re-ran
+it, because neither added a rule that concludes or triggers on `located` and
+nothing else prompted the check.
+
+The axiom and the content are not in question -- bisecting the rules cleared
+every one of them when this happened before. What the test asks grows with the
+knowledge base, and the knowledge base has grown by two chapters. Do not read a
+failure of MDC007 as a fault in whatever was added last, and re-run it against
+the previous commit before concluding anything. Nothing is wrong with the axiom or the content:
 bisecting the rules cleared every one of them. Treat its timing as unstable, and
 prefer MDC060's shape -- the same claim about one named disease, 2.5 seconds --
 for a framework claim asked of a growing set.
@@ -58,13 +133,90 @@ Vampire proves it in 7 seconds and the native backend times out. MDC062, the
 negative control, is confirmed on the native backend at 60 seconds. If a test
 fails, try the other backend before concluding anything.
 
-45 of the 67 prove with the native backend. Of the 22 it does not close, 20
-prove with the embedded Vampire, so run that backend before concluding anything
-from a native failure:
+The 20 chapter C tests split the same way: 11 prove natively, seven more under
+Vampire (MDC068 1.1s, MDC069 2.0s, MDC074 3.5s, MDC075 2.4s, MDC078 0.7s,
+MDC080 0.7s, MDC085 0.6s), and two close in neither.
+
+Chapter D is the sharpest split of the five. Eight of its 20 prove natively,
+and the other twelve do not time out: the native backend gives up after four to
+twenty seconds. Eleven of those twelve then prove under Vampire in **under
+three quarters of a second each**, which is as plain a statement as this suite
+makes that a native failure says nothing about the content.
+
+Chapters E and F are the two blocks where every test is confirmed. Twelve of
+chapter E's 20 prove natively, nine of them in under a second, and all eight of
+the rest prove under Vampire. Chapter F is better still: 14 of its 20 prove
+natively, eleven of those in under a second, and all six of the rest prove
+under Vampire in three to five seconds each.
+
+Two negative controls in the suite can be settled by a prover rather than
+merely left unproven, and both are in these two chapters: MDC116 returns
+`CounterSatisfiable` in 0.61 seconds and MDC132 in 0.28, because in each case
+the file asserts the negated fact outright instead of leaving the claim
+unstated. Every other negative control returns `GaveUp` after its full 60
+seconds, which is all an open-world prover can offer when the claim is simply
+absent. That is the argument for asserting known negatives, stated in
+measurements.
+
+**MDC146 is a regression test, not a content test.** It asks whether a
+hallucinating patient thereby has nicotine dependence. Until chapter F was
+written, `Mid-level-ontology.kif`'s axiom on `Hallucination` had its second
+variable quantified in the antecedent only, so it entailed that anybody who
+hallucinates has *every* `PsychologicalDysfunction` -- and the query proved.
+The axiom now carries the existential that was meant. If MDC146 ever proves
+again, that axiom has been reverted.
+
+Chapter G is the third block in a row with every test confirmed, and the most
+lopsided: only 10 of its 20 prove natively, and all ten of the rest prove under
+Vampire in three to six seconds each. The ten it loses are the cross-chapter
+ones -- the proofs that run from a chapter VI condition back through chapter
+IV's amyloid, chapter V's dementia, chapter III's genes or chapter I's
+sequelae. A proof that crosses chapters is the kind the native backend gives
+up on.
+
+**MDC168-MDC173 do not add content.** They check claims that were already in
+the file's documentation strings and in no axiom: that the fish tapeworm takes
+vitamin B12 out of its host, that it is the only tapeworm which does, that
+making a red blood cell needs the vitamin, that a tapeworm lives in the gut,
+and that an acquired hemolytic anemia marks the patient's own red cells with
+an antibody. Four prove natively and two under Vampire. A documentation string
+is not a place to put content, and these six are the check that it has been
+moved.
+
+Chapter H is the suite's easiest block: 11 of its 12 prove natively, nine of
+them in under a second, and the twelfth under Vampire in nine. The chapter
+needed no new relation, and almost every test is one axiom deep -- a lens that
+is not transparent, a retina not connected to its choroid, an inflammation
+located where it is named for. A chapter that reuses everything also proves
+quickly.
+
+Chapter K is the first block written with ground conjectures rather than the
+`(forall (?P) (=> (attribute ?P X) ...))` shape the earlier chapters use, for
+the reason set out under the prover notes below: that shape is mis-negated by
+the embedded backend, which proves it whether it is true or false. Written
+ground, 18 of the chapter's 20 prove natively -- against 11 of the same twenty
+in the forall shape -- and the six that changed verdict are the evidence that
+the content was always there and the shape was hiding it. Of the two the
+native backend does not close, MDC246 proves under Vampire in the ground shape,
+which is a confirmation that can be relied on for the reason given below.
+MDC245 closes on neither backend and joins the five others in the suite that
+close nowhere: both halves of its claim are asserted -- `diseaseUlceration`
+puts the ulcer in the duodenum and the duodenum's own axiom connects it to a
+stomach -- and neither prover combines the two existentials.
+
+So nineteen of the chapter's twenty are confirmed: eighteen natively, one more
+under Vampire.
+
+168 of the 256 prove with the native backend. Of the 88 it does not close, 82
+were recorded as proving with the embedded Vampire -- but 'recorded' is the
+right word for the forall-shaped ones among them, which that backend proves
+regardless of their truth. Run the embedded backend before concluding anything
+from a native failure, and read the proof before believing what it returns:
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \
-  -f WMD.kif -f MedicalConditions.kif test --backend embedded tests/MedicalConditions
+  -f WMD.kif -f VirusProteinAndCellPart.kif -f Pharmacology.kif \
+  -f MedicalConditions.kif test --backend embedded tests/MedicalConditions
 ```
 
 The four route tests MDC049-MDC052 are the slow ones: each asks for the large
@@ -79,15 +231,126 @@ out is not the one that breathed it in. It was dropped; the term's documentation
 says so. Re-run MDC007 after touching any axiom that concludes or triggers on
 `located`.
 
-MDC017 and MDC046 do not close in any prover tried, although each needs a single
-resolution step against an axiom asserted in the file. Both ask for an
+**Chapter D's tests load eight files, not six.** `Gene` is declared in
+`VirusProteinAndCellPart.kif` and `ClottingFactor` in `Pharmacology.kif`, both
+of which chapter D depends on, so MDC088-MDC107 name those two files as well.
+The extra files are not what makes those tests hard: two of the native
+failures were rerun against the old six-file knowledge base and failed
+identically.
+
+**The embedded backend does not honour `(time 60)`.** The native backend stops
+at the limit the test file names and reports a timeout; the embedded Vampire
+runs unbounded. A chapter C run of nine tests proved four in under nine seconds
+and then sat on the fifth for ten hours. Run the embedded backend one test at a
+time under an external wall-clock cap, or a single hard query will hide every
+result behind it:
+
+```bash
+for t in MDC076 MDC077; do
+  timeout -s KILL 300 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif \
+    -f Medicine.kif -f WMD.kif -f MedicalConditions.kif test --backend embedded dir/$t
+done
+```
+
+Five tests do not close in any prover tried. MDC017 and MDC046 each need a
+single resolution step against an axiom asserted in the file; both ask for an
 existential whose witness is typed only by membership of a heavily axiomatized
-process class.
+process class. MDC076 and MDC077 ask the `neoplasmOrigin` claim of every
+`Carcinoma` and every `Adenocarcinoma`, which needs a class variable
+instantiated in `instance` position over a universally quantified set -- the
+shape that MDC007 and MDC064 also stall on. MDC085 is the same claim asked of
+one named condition, and proves in 0.6 seconds; the universal pair is kept
+because the claim is the one worth asking, and what it records is a limit of the
+provers, not of the content.
+
+MDC105 is the fifth, and it was expected. It asks the general axiom of
+`diseaseCytopenia`, which counts the cells in equal volumes of blood with
+`CardinalityFn` over a `KappaFn`; the second argument of `KappaFn` is a
+`Formula`, so the axiom is higher-order and a translation to first-order logic
+need not carry it. It is in the file because it is what the condition consists
+in, and the test is in the suite to record that no prover here reaches it.
 
 ```bash
 sumo -f Merge.kif -f Mid-level-ontology.kif -f Anatomy.kif -f Medicine.kif \
   -f WMD.kif -f MedicalConditions.kif test tests/MedicalConditions
 ```
+
+Two ways of running these produce answers that look like results and are not.
+
+`sumo test` does not load the constituents a `.kif.tq` names in its own `(file
+...)` lines: they have to be passed as `-f` flags, as every command here does.
+Run without them, the KB is empty, and every test reports "Disproved" in 0.00
+seconds -- a verdict with nothing behind it rather than a failure.
+
+**Judge a negative control on the native backend only.** Every negative control
+here has the shape `(forall (?P) (=> (attribute ?P X) ...))`, and the embedded
+Vampire returns `Theorem` for all of them -- MDC196, MDC215 and MDC235 were
+each checked and each "proves". The reason is the one `sumo ask` falls over on
+as well: SUMO's variables carry no sorts and the KB makes no unique-names
+assumption, so nothing stops the Skolem witness of the negated conjecture from
+being identified with the attribute `X` itself, and `attribute` is irreflexive,
+so a contradiction follows and anything is derivable from it. The native
+backend gives up on all three, which is the answer a negative control wants.
+
+**It affects the positive tests of that shape too, and this README said
+otherwise until chapter K.** It claimed the positives were "proved from the
+content". They are not, on that backend. A probe settles it: the deliberately
+false conjecture
+
+```
+(forall (?P)
+  (=>
+    (attribute ?P Cholelithiasis)
+    (attribute ?P Pneumonia)))
+```
+
+returns `Theorem` from `test --backend embedded` and `GaveUp` from `test`. The
+TPTP proof of a real one, MDC242 in its first form, closes in a single
+resolution step of `attribute(X0,'Cholelithiasis')` against
+`~ attribute(X,X)` and never mentions `diseaseCalculus`, `Gallbladder` or
+`Solid`. So a forall-shaped positive confirmed only under Vampire is not
+confirmed at all. Native confirmations stand, in this and every earlier
+chapter; the embedded ones for that shape do not, and the counts above should
+be read with that in mind.
+
+**Write the conjecture ground instead.** A `.kif.tq` may carry bare premises --
+`tests/Spatial/SP076_water_in_glass.kif.tq` has done so all along -- so name
+the patient in the test file and ask what follows about that constant:
+
+```
+(instance Patient242 Human)
+(attribute Patient242 Cholelithiasis)
+
+(query
+  (exists (?G ?S)
+    (and
+      (instance ?G Gallbladder)
+      (part ?G Patient242)
+      ...)))
+```
+
+There is then no quantifier to mis-negate and no free variable to instantiate
+to the condition. All twenty of chapter K are written this way, and the six
+that had failed natively in the forall shape prove natively in this one, which
+is the evidence that the content was always there and the shape was hiding it.
+A sort guard on the antecedent does not help: the defect is in the negation of
+the quantifier, not in the antecedent. Rewriting the earlier chapters the same
+way is the obvious next job and has not been done.
+
+The embedded backend is sound on a **ground** conjecture, so it may still be
+used for one of those: given the same false claim ground -- a named patient
+with cholelithiasis, asked whether that patient has pneumonia -- it ran for
+three minutes without closing, where the forall form returned `Theorem` in
+about a second. The degeneracy is in the quantifier and nowhere else.
+
+`sumo ask` is not a way to run a test. Given a conjecture of the form `(forall
+(?P) (=> (attribute ?P SOMETHING) ...))` it negates it as though the quantifier
+were existential, so what gets refuted is the claim that *no* `?P` satisfies the
+implication, which any `?P` falsifying the antecedent settles. Since `attribute`
+is irreflexive and SUMO's variables carry no sorts, instantiating `?P` to the
+condition itself does it, and the prover returns "Proved" in a second with a
+proof that never touches the content. Use `test --backend embedded` on the
+`.kif.tq`, which quantifies it correctly.
 
 `gen_tqs.py` in `~/workspace/Medicine/tools/` regenerates the `.kif.tq` files.
 It does not write this README.
