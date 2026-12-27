@@ -29255,3 +29255,186 @@ differs between people and rises with age.")
 ;; R99 is "ill-defined and unknown cause of mortality", which is the
 ;; classification saying in as many words that it has nothing to classify.  It
 ;; closes the letter and is the most honest category in ICD-10.
+
+;; ===========================================================================
+;; 181. ICD-10 chapter XVIII: the coding event itself
+;; ===========================================================================
+;;
+;; Section 168 argued that a letter R code records a state of knowledge rather
+;; than a state of a body, and section 180 said that the imaging findings of
+;; R90-R94 are properties of an artifact rather than of a patient.  Both
+;; arguments pointed at something the file had no term for: the act of
+;; choosing a code and writing it down.  &%InconclusiveDiagnosis names the
+;; encounter and &%diagnosisFinding what was seen in it, and neither says
+;; anything about what was then recorded.
+;;
+;; &%ICD10Coding is that act.  It is declared below both &%Deciding and
+;; &%Encoding, which is what it is: a selection among alternatives, and the
+;; production of a symbol that stands for the selection.  Once the act exists,
+;; the claim that made it necessary can be stated -- that the same lump in the
+;; same neck carries one code before a pathologist looks at it and another
+;; afterwards, with nothing about the neck having changed in between.
+;;
+;; Note what this does NOT model.  It says nothing about whether a code is
+;; correct, because correctness is a relation between what was recorded and
+;; what was the case, and the whole difficulty of letter R is that the second
+;; is not known at the time of the first.  The nearest the section gets is to
+;; say that a code matching the finding is the likely case and not the certain
+;; one, which is also what any coding audit finds.
+
+(subAttribute Pathologist MedicalDoctor)
+(documentation Pathologist EnglishWrittenLanguage "A &%MedicalDoctor who
+examines &%Tissue and &%BodySubstance in order to establish what a condition
+is.  SUMO had &%Pulmonologist below &%MedicalDoctor and no pathologist, which
+left this file unable to name the one doctor its own documentation keeps
+appealing to: the pathologist is who turns the &%SubcutaneousMass of R22 into
+a &%Neoplasm of chapter II, and the only person in the account who settles
+anything.")
+(termFormat EnglishWrittenLanguage Pathologist "pathologist")
+
+(=>
+  (and
+    (instance ?DOC Human)
+    (attribute ?DOC Pathologist))
+  (hasPurpose ?DOC
+    (exists (?EXAM)
+      (and
+        (instance ?EXAM DiagnosticProcess)
+        (agent ?EXAM ?DOC)))))
+
+(subclass ICD10Coding Deciding)
+(subclass ICD10Coding Encoding)
+(documentation ICD10Coding EnglishWrittenLanguage "The act of choosing an
+ICD-10 code for a condition and recording it, as a &%Deciding whose outcome is
+an &%Encoding.  Both parents are needed and neither is enough: a coding is a
+selection among alternatives, which is the deciding, and it produces a
+&%SymbolicString that stands for the selection, which is the encoding.
+
+It is the thing letter R is really about.  A code in ICD-10 chapter XVIII
+records what was known at the moment of the coding and nothing about the
+patient that was not known then, which is why the same finding takes different
+codes on different days and why the classification needs residual categories
+at all.")
+(termFormat EnglishWrittenLanguage ICD10Coding "ICD-10 coding")
+(termFormat EnglishWrittenLanguage ICD10Coding "coding")
+
+(instance codingSubject BinaryPredicate)
+(domain codingSubject 1 ICD10Coding)
+(domain codingSubject 2 Organism)
+(documentation codingSubject EnglishWrittenLanguage "(&%codingSubject ?CODING
+?ORGANISM) means that the &%ICD10Coding ?CODING was carried out about
+?ORGANISM.")
+(format EnglishWrittenLanguage codingSubject "%1 is %n a coding about %2")
+(termFormat EnglishWrittenLanguage codingSubject "coding subject")
+
+(instance codingFinding BinaryPredicate)
+(domain codingFinding 1 ICD10Coding)
+(domain codingFinding 2 DiseaseOrSyndrome)
+(documentation codingFinding EnglishWrittenLanguage "(&%codingFinding ?CODING
+?CONDITION) means that the &%ICD10Coding ?CODING was carried out about
+?CONDITION, the condition or &%ClinicalFinding the coder was coding for.")
+(format EnglishWrittenLanguage codingFinding "%1 is %n a coding for %2")
+(termFormat EnglishWrittenLanguage codingFinding "coding finding")
+
+(instance codingCode BinaryPredicate)
+(domain codingCode 1 ICD10Coding)
+(domain codingCode 2 SymbolicString)
+(documentation codingCode EnglishWrittenLanguage "(&%codingCode ?CODING ?CODE)
+means that ?CODE is the string the &%ICD10Coding ?CODING chose.  It is a
+&%SymbolicString and not a term of this ontology, which is the point: a code is
+what was written, and what it was written about is &%codingFinding.")
+(format EnglishWrittenLanguage codingCode "%2 is %n the code chosen by %1")
+(termFormat EnglishWrittenLanguage codingCode "coding code")
+
+(instance codingRecord BinaryPredicate)
+(domain codingRecord 1 ICD10Coding)
+(domain codingRecord 2 Document)
+(documentation codingRecord EnglishWrittenLanguage "(&%codingRecord ?CODING
+?DOCUMENT) means that the &%ICD10Coding ?CODING wrote its code into
+?DOCUMENT.")
+(format EnglishWrittenLanguage codingRecord "%1 wrote %n into %2")
+(termFormat EnglishWrittenLanguage codingRecord "coding record")
+
+;; The subject of a coding bears the condition coded for.  This is the one
+;; thing a coding does assert about the patient, and it is weaker than it
+;; looks: the condition may be a &%ClinicalFinding, which entails nothing about
+;; what lies behind it.
+(=>
+  (and
+    (codingSubject ?CODING ?PATIENT)
+    (codingFinding ?CODING ?CONDITION))
+  (attribute ?PATIENT ?CONDITION))
+
+;; What a coding produces ends up in the document it was written into.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingCode ?CODING ?CODE)
+    (codingRecord ?CODING ?DOCUMENT))
+  (part ?CODE ?DOCUMENT))
+
+;; And the code it chose is likely, not certainly, the one this ontology maps
+;; to the condition it was coding for.  Stated as a modal because miscoding is
+;; ordinary, and because a coder may have had less information than the
+;; ontology does.
+(=>
+  (and
+    (codingCode ?CODING ?CODE)
+    (codingFinding ?CODING ?CONDITION))
+  (modalAttribute
+    (codeMapping ICD10CM ?CODE ?CONDITION) Likely))
+
+;; "A lump coded R22.1 on Monday is coded C77.0 if Tuesday's pathologist finds
+;; a neoplasm in it."  The sentence that this whole section was built to state.
+;; It says that the code can differ between two codings of the same patient for
+;; the same finding, and the antecedent names the only thing that changed: a
+;; pathologist came to know there was a &%Neoplasm.  Nothing in the antecedent
+;; says anything about the neck.
+;; The first coding's own code is a premise rather than part of the
+;; conclusion.  That is better logic -- the code being compared against has to
+;; be given before a different one can be said to be likely -- and it is also
+;; what makes the claim provable: asked with the code inside the existential,
+;; the prover has to invent one and gives up.
+(=>
+  (and
+    (instance ?CODING1 ICD10Coding)
+    (codingSubject ?CODING1 ?PATIENT)
+    (codingFinding ?CODING1 SubcutaneousMass)
+    (codingCode ?CODING1 ?CODE1)
+    (instance ?PATHOLOGIST Human)
+    (attribute ?PATHOLOGIST Pathologist)
+    (instance ?GROWTH Neoplasm)
+    (part ?GROWTH ?PATIENT)
+    (knows ?PATHOLOGIST
+      (and
+        (instance ?GROWTH Neoplasm)
+        (part ?GROWTH ?PATIENT))))
+  (modalAttribute
+    (exists (?CODING2 ?CODE2)
+      (and
+        (instance ?CODING2 ICD10Coding)
+        (codingSubject ?CODING2 ?PATIENT)
+        (codingFinding ?CODING2 SubcutaneousMass)
+        (codingCode ?CODING2 ?CODE2)
+        (not
+          (equal ?CODE1 ?CODE2)))) Likely))
+
+;; "Most of those who have it are never diagnosed," of &%KlinefelterSyndrome in
+;; section 167.  An epistemic claim about the profession rather than about the
+;; body, and it is stated where the vocabulary for it now is: it is &%Likely,
+;; of any given man with the condition, that no &%MedicalDoctor knows he has
+;; it.  The condition is compatible with an ordinary life, which is the reason,
+;; and it is why ICD-10 gives the sex chromosomes categories of their own at
+;; Q96 to Q98 rather than filing them with the trisomies.
+(=>
+  (and
+    (instance ?ORG Human)
+    (attribute ?ORG KlinefelterSyndrome))
+  (modalAttribute
+    (not
+      (exists (?DOC)
+        (and
+          (instance ?DOC Human)
+          (attribute ?DOC MedicalDoctor)
+          (knows ?DOC
+            (attribute ?ORG KlinefelterSyndrome))))) Likely))
