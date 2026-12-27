@@ -51,8 +51,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC237-MDC256 | chapterK | the digestive system, the chapter built out of holes: an ulcer is a hole through a lining, a fistula is a hole that has joined two places that were never joined, a hernia is a hole in a wall with the gut coming through it. Four of its five new relations are about holes and the fifth is about stones. Also `diseaseObstruction`, which generalises chapter IX's `diseaseOcclusion` -- that relation's axiom denies only that blood flows along the vessel, which of a blocked gut is true and empty, so `diseaseOcclusion` was declared a `subrelation` of the general one, which is what it always was -- and `diseaseCalculus`, whose whole content is that the stone is *not* a part of the organism, which is the only thing that tells a stone from a growth |
 | MDC257-MDC276 | chapterL | the skin, and the letter that reuses the most: the pressure ulcer of L89, its largest category at 207 codes, is chapter XI's `diseaseUlceration` caused by chapter IX's `Ischemia`; the vitiligo of L80 is chapter III's `diseaseCytopenia` with SUMO's own `Melanocyte` as the cell; the hyperhidrosis of L74 is chapter IV's `diseaseHypersecretion`; and the acne of L70 is `diseaseObstruction`, once the hair follicle is declared the tube with one way out that it is. Its two new relations are `diseaseContactant`, which completes the set with `diseaseSubstance` (what was swallowed) and `diseaseInhalant` (what was breathed), and `diseaseAutoantibody`, which says what the body is attacking in itself -- the only thing that distinguishes pemphigus from pemphigoid, and what decides which layer the blister forms in |
 | MDC277-MDC296 | chapterM | the musculoskeletal system, ICD-10's largest letter at 6,687 codes and one of its smallest in content: M84 alone is 928 codes for the single fact that the bone and not the force is what was abnormal. Four new relations, each for a mechanism no earlier letter had -- `diseaseFragility` for the part that breaks under a load it should bear, which supplies the consequence SUMO's `Fragile` has documentation for and no axiom; `diseaseDeformity` for the categories where an abnormal shape is not a sign of the disease but is the disease; `diseaseEctopicTissue` for tissue of one kind forming where another belongs, which is the whole of M61's 154 codes; and `diseaseFusion` for the two bones that should move on each other and no longer do. Also the reuse that carried most of the letter: chapter XI's `diseaseCalculus` says gout exactly, a joint full of urate being the same fact as a gallbladder full of stone; chapter VI's `diseaseLocalDeficiency` says osteoarthritis exactly, as cartilage missing from a joint; chapter XI's `diseaseHerniation` says the slipped disc; and chapter XII's `diseaseAutoantibody` carries the whole of M30-M36. And `TendonStructure`, added because `Tendon` is a `Tissue` and `Merge.kif` makes `CorpuscularObject` and `Substance` disjoint, so a tendon could not be both the stuff and the cord |
+| MDC297-MDC316 | chapterN | the genitourinary system, and the inverse of the letter before it: 85 categories over 838 codes, where chapter XIII had 79 over 6,687. The organs are paired but the diseases are of the system, so nothing multiplies by side and what is left is content. Its two new relations are `diseaseEctopicSubstance`, the companion of chapter XIII's `diseaseEctopicTissue` for a substance in a fluid it has no business in -- which is the whole of how N00-N08 are sorted, by which molecule has crossed the filter -- and `diseaseProlapse`, for an organ descended out of its place, which neither `diseaseHerniation` (nothing came through a wall) nor `diseaseDeformity` (nothing changed shape) could say. Mostly, though, this is the letter that cashed in the previous one: N80 endometriosis, its largest category at 138 codes, is `diseaseEctopicTissue` unmodified -- the relation was written for bone forming inside a muscle and deliberately written generally, and this is the case that justified the generality. `EndometrialTissue` had to be added for it, because `Endometrium` is a `BodyCovering` and the relation needs a `BodySubstance`: the same mass-and-count split as `Bone`/`BoneTissue` and `TendonStructure`, drawn a third time |
 
-Thirty-seven are negative controls that must not prove: MDC020 (cholera is not
+Forty are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -87,7 +88,12 @@ MDC290 (osteoporosis puts no bone inside a muscle -- the same ground shape as
 MDC291, which is how MDC291's proof is known to use the real
 `diseaseEctopicTissue` fact) and MDC296 (M99 is mapped but is given no
 `diseaseTissue`, because ICD-10's own note is that the category asserts a
-disturbance of movement and nothing about tissue).
+disturbance of movement and nothing about tissue), MDC300 (hematuria puts no
+protein in the urine, which is the distinction the whole first block of
+chapter XIV is sorted by), MDC307 (a pelvic infection puts no endometrial
+tissue in an ovary -- the same ground shape as MDC306, which is how MDC306's
+proof is known to use the real `diseaseEctopicTissue` fact) and MDC316
+(nothing is mapped to N29).
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -257,7 +263,28 @@ in a rule's consequent while a ternary relation -- `measure` here, `connects`
 there -- is also in play. That is the shape to expect trouble from, and the
 one to try the other backend on first.
 
-206 of the 296 prove with the native backend. Of the 90 it does not close, 83
+Chapter N is nineteen of twenty natively -- sixteen positives as `Theorem` and
+all three negative controls giving up -- and the failure is worth recording
+because it is not a content failure and its twin passes instantly.
+
+MDC298 asks the second axiom of `diseaseEctopicSubstance`: that protein is not
+a `typicalPart` of urine. MDC308 asks the identical claim for the identical
+axiom shape of `diseaseEctopicTissue` -- that endometrial tissue is not a
+typical part of an ovary -- and proves it in 0.42 seconds, as MDC292 did for
+bone tissue and muscle in chapter XIII. MDC298 returns `GaveUp` at 11.8
+seconds natively and Vampire was killed at 200 seconds without closing it. The
+three `diseaseEctopicSubstance` facts it needs are in the file and the axiom
+is three lines long.
+
+The obvious explanation is that `Protein` and `Urine` are more connected in
+the knowledge base than `BoneTissue` and `Ovary`, and it does not survive
+checking: `Muscle` occurs 115 times against `Protein`'s 80, and MDC292 proves
+in under half a second. So the cause is not established. What can be said is
+that identical axiom shapes over different class pairs differ by more than two
+orders of magnitude in difficulty, which is worth knowing before concluding
+anything from a single failure.
+
+225 of the 316 prove with the native backend. Of the 91 it does not close, 84
 were recorded as proving with the embedded Vampire -- but 'recorded' is the
 right word for the forall-shaped ones among them, which that backend proves
 regardless of their truth. Run the embedded backend before concluding anything
