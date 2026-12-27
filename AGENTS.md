@@ -197,12 +197,29 @@ other check, and do it in the same script that writes the file so a bad edit
 never reaches disk:
 
 ```python
-d = 0; ins = False
-for c in open(path).read():
-    if c == '"': ins = not ins
-    elif not ins: d += 1 if c == '(' else (-1 if c == ')' else 0)
-assert d == 0, d
+def depth(src):
+    d = 0; ins = False; i = 0
+    while i < len(src):
+        c = src[i]
+        if ins:
+            if c == '"': ins = False
+        elif c == '"': ins = True
+        elif c == ';':                    # skip to end of line
+            while i < len(src) and src[i] != '\n': i += 1
+        elif c == '(': d += 1
+        elif c == ')': d -= 1
+        i += 1
+    return d
+
+assert depth(open(path).read()) == 0
 ```
+
+**Comments must be skipped, not just strings.** A version of this check that
+skipped only string literals reported `Mid-level-ontology.kif` at depth 2 and
+`Merge.kif` at depth 1 — both of which parse perfectly. Commented-out axioms
+leave unbalanced parentheses behind, and there are enough of them in the core
+files to make a naive counter useless. Compare depth against zero, not against
+whatever the file measured before your edit, once comments are skipped.
 
 A term count that falls when nothing was deleted is the other symptom; the
 `ruleaudit.py` figure is worth watching for that reason.
