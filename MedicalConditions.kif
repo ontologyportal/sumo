@@ -266,6 +266,269 @@ by &%VectorBorneTransmission, by &%DirectContactTransmission, by
     (subAttribute ?ROUTE ?GENERAL))
   (diseaseTransmission ?DISEASE ?GENERAL))
 
+;; How often a finding goes with a disease.  &%diseaseSymptom says only that
+;; the disease makes the finding likelier; a differential diagnosis also needs
+;; to know whether nearly everyone with the disease has the finding or almost
+;; no one does, and whether the finding rules the disease out.  The six bands
+;; are those of the Human Phenotype Ontology's frequency subontology, so that
+;; its annotations can be stated without loss.
+
+(subclass FindingFrequencyAttribute ProbabilityAttribute)
+(documentation FindingFrequencyAttribute EnglishWrittenLanguage "A
+&%ProbabilityAttribute that says how often the patients who have a
+&%DiseaseOrSyndrome have a given finding, in one of six bands: always
+(&%ObligateFinding), 80 to 99 percent (&%VeryFrequentFinding), 30 to 79
+percent (&%FrequentFinding), 5 to 29 percent (&%OccasionalFinding), 1 to 4
+percent (&%VeryRareFinding) or never (&%ExcludedFinding).  The bands are those
+of the Human Phenotype Ontology, and are what &%diseaseSymptomFrequency
+relates a disease and a finding to.")
+(termFormat EnglishWrittenLanguage FindingFrequencyAttribute "finding frequency")
+
+(exhaustiveAttribute FindingFrequencyAttribute ObligateFinding
+  VeryFrequentFinding FrequentFinding OccasionalFinding VeryRareFinding
+  ExcludedFinding)
+(contraryAttribute ObligateFinding VeryFrequentFinding FrequentFinding
+  OccasionalFinding VeryRareFinding ExcludedFinding)
+
+(instance ObligateFinding FindingFrequencyAttribute)
+(documentation ObligateFinding EnglishWrittenLanguage "The
+&%FindingFrequencyAttribute of a finding every patient with the disease has:
+a finding without which the diagnosis is not made.")
+(termFormat EnglishWrittenLanguage ObligateFinding "obligate finding")
+
+(instance VeryFrequentFinding FindingFrequencyAttribute)
+(documentation VeryFrequentFinding EnglishWrittenLanguage "The
+&%FindingFrequencyAttribute of a finding that 80 to 99 percent of the patients
+with the disease have.")
+(termFormat EnglishWrittenLanguage VeryFrequentFinding "very frequent finding")
+
+(instance FrequentFinding FindingFrequencyAttribute)
+(documentation FrequentFinding EnglishWrittenLanguage "The
+&%FindingFrequencyAttribute of a finding that 30 to 79 percent of the patients
+with the disease have.")
+(termFormat EnglishWrittenLanguage FrequentFinding "frequent finding")
+
+(instance OccasionalFinding FindingFrequencyAttribute)
+(documentation OccasionalFinding EnglishWrittenLanguage "The
+&%FindingFrequencyAttribute of a finding that 5 to 29 percent of the patients
+with the disease have.")
+(termFormat EnglishWrittenLanguage OccasionalFinding "occasional finding")
+
+(instance VeryRareFinding FindingFrequencyAttribute)
+(documentation VeryRareFinding EnglishWrittenLanguage "The
+&%FindingFrequencyAttribute of a finding that 1 to 4 percent of the patients
+with the disease have.")
+(termFormat EnglishWrittenLanguage VeryRareFinding "very rare finding")
+
+(instance ExcludedFinding FindingFrequencyAttribute)
+(documentation ExcludedFinding EnglishWrittenLanguage "The
+&%FindingFrequencyAttribute of a finding no patient with the disease has, so
+that finding it rules the disease out.")
+(termFormat EnglishWrittenLanguage ExcludedFinding "excluded finding")
+
+(instance diseaseSymptomFrequency TernaryPredicate)
+(domain diseaseSymptomFrequency 1 DiseaseOrSyndrome)
+(domain diseaseSymptomFrequency 2 DiseaseOrSyndrome)
+(domain diseaseSymptomFrequency 3 FindingFrequencyAttribute)
+(documentation diseaseSymptomFrequency EnglishWrittenLanguage
+"(&%diseaseSymptomFrequency ?DISEASE ?FINDING ?BAND) means that the share of
+the patients with the &%DiseaseOrSyndrome ?DISEASE who also have the
+&%DiseaseOrSyndrome ?FINDING lies, by &%precision, in the range of the
+&%FindingFrequencyAttribute ?BAND.  A band other than &%ExcludedFinding entails
+&%diseaseSymptom; &%ObligateFinding entails that every patient with the disease
+has the finding and &%ExcludedFinding that none does; &%VeryFrequentFinding
+makes the finding &%Likely in a patient, and &%OccasionalFinding and
+&%VeryRareFinding make it &%Unlikely.  A disease has one band for a finding.")
+(termFormat EnglishWrittenLanguage diseaseSymptomFrequency "disease symptom frequency")
+(format EnglishWrittenLanguage diseaseSymptomFrequency "%2 %n{isn't} a finding of %1 with frequency %3")
+
+;; One axiom per band rather than one guarded by (not (equal ?BAND
+;; ExcludedFinding)): SUMO does not assume that distinct names denote distinct
+;; things, so that guard could never be discharged.
+(=>
+  (diseaseSymptomFrequency ?DISEASE ?FINDING ObligateFinding)
+  (diseaseSymptom ?DISEASE ?FINDING))
+
+(=>
+  (diseaseSymptomFrequency ?DISEASE ?FINDING VeryFrequentFinding)
+  (diseaseSymptom ?DISEASE ?FINDING))
+
+(=>
+  (diseaseSymptomFrequency ?DISEASE ?FINDING FrequentFinding)
+  (diseaseSymptom ?DISEASE ?FINDING))
+
+(=>
+  (diseaseSymptomFrequency ?DISEASE ?FINDING OccasionalFinding)
+  (diseaseSymptom ?DISEASE ?FINDING))
+
+(=>
+  (diseaseSymptomFrequency ?DISEASE ?FINDING VeryRareFinding)
+  (diseaseSymptom ?DISEASE ?FINDING))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING ObligateFinding)
+    (attribute ?ORGANISM ?DISEASE))
+  (attribute ?ORGANISM ?FINDING))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING ExcludedFinding)
+    (attribute ?ORGANISM ?DISEASE))
+  (not
+    (attribute ?ORGANISM ?FINDING)))
+
+;; What each band means, as the house states a proportion (&%TurnerSyndrome,
+;; &%DownSyndrome): the patients with the disease who also have the finding,
+;; over all the patients with the disease, both counted with &%CardinalityFn
+;; over &%KappaFn, lie in the band's range by &%precision.  The relation is the
+;; one fact a coder or an importer writes; these axioms are what it says.
+;; &%KappaFn has no axiomatic support in Merge.kif, so no prover closes them.
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING ObligateFinding)
+    (equal ?ALL
+      (CardinalityFn
+        (KappaFn ?ORG1
+          (and
+            (instance ?ORG1 Organism)
+            (attribute ?ORG1 ?DISEASE)))))
+    (equal ?WITH
+      (CardinalityFn
+        (KappaFn ?ORG2
+          (and
+            (instance ?ORG2 Organism)
+            (attribute ?ORG2 ?DISEASE)
+            (attribute ?ORG2 ?FINDING))))))
+  (precision
+    (DivisionFn ?WITH ?ALL) 1.0 1.0))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING VeryFrequentFinding)
+    (equal ?ALL
+      (CardinalityFn
+        (KappaFn ?ORG1
+          (and
+            (instance ?ORG1 Organism)
+            (attribute ?ORG1 ?DISEASE)))))
+    (equal ?WITH
+      (CardinalityFn
+        (KappaFn ?ORG2
+          (and
+            (instance ?ORG2 Organism)
+            (attribute ?ORG2 ?DISEASE)
+            (attribute ?ORG2 ?FINDING))))))
+  (precision
+    (DivisionFn ?WITH ?ALL) 0.8 0.99))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING FrequentFinding)
+    (equal ?ALL
+      (CardinalityFn
+        (KappaFn ?ORG1
+          (and
+            (instance ?ORG1 Organism)
+            (attribute ?ORG1 ?DISEASE)))))
+    (equal ?WITH
+      (CardinalityFn
+        (KappaFn ?ORG2
+          (and
+            (instance ?ORG2 Organism)
+            (attribute ?ORG2 ?DISEASE)
+            (attribute ?ORG2 ?FINDING))))))
+  (precision
+    (DivisionFn ?WITH ?ALL) 0.3 0.79))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING OccasionalFinding)
+    (equal ?ALL
+      (CardinalityFn
+        (KappaFn ?ORG1
+          (and
+            (instance ?ORG1 Organism)
+            (attribute ?ORG1 ?DISEASE)))))
+    (equal ?WITH
+      (CardinalityFn
+        (KappaFn ?ORG2
+          (and
+            (instance ?ORG2 Organism)
+            (attribute ?ORG2 ?DISEASE)
+            (attribute ?ORG2 ?FINDING))))))
+  (precision
+    (DivisionFn ?WITH ?ALL) 0.05 0.29))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING VeryRareFinding)
+    (equal ?ALL
+      (CardinalityFn
+        (KappaFn ?ORG1
+          (and
+            (instance ?ORG1 Organism)
+            (attribute ?ORG1 ?DISEASE)))))
+    (equal ?WITH
+      (CardinalityFn
+        (KappaFn ?ORG2
+          (and
+            (instance ?ORG2 Organism)
+            (attribute ?ORG2 ?DISEASE)
+            (attribute ?ORG2 ?FINDING))))))
+  (precision
+    (DivisionFn ?WITH ?ALL) 0.01 0.04))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING ExcludedFinding)
+    (equal ?ALL
+      (CardinalityFn
+        (KappaFn ?ORG1
+          (and
+            (instance ?ORG1 Organism)
+            (attribute ?ORG1 ?DISEASE)))))
+    (equal ?WITH
+      (CardinalityFn
+        (KappaFn ?ORG2
+          (and
+            (instance ?ORG2 Organism)
+            (attribute ?ORG2 ?DISEASE)
+            (attribute ?ORG2 ?FINDING))))))
+  (precision
+    (DivisionFn ?WITH ?ALL) 0.0 0.0))
+
+;; And as the house states a tendency (&%HeartMurmur, &%Epistaxis): a finding
+;; in at least four patients in five is &%Likely in one who has the disease, and
+;; one in fewer than three in ten &%Unlikely.  A &%FrequentFinding, 30 to 79
+;; percent, is neither, because below a half "likely" would be false.
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING VeryFrequentFinding)
+    (attribute ?ORGANISM ?DISEASE))
+  (modalAttribute
+    (attribute ?ORGANISM ?FINDING) Likely))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING OccasionalFinding)
+    (attribute ?ORGANISM ?DISEASE))
+  (modalAttribute
+    (attribute ?ORGANISM ?FINDING) Unlikely))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING VeryRareFinding)
+    (attribute ?ORGANISM ?DISEASE))
+  (modalAttribute
+    (attribute ?ORGANISM ?FINDING) Unlikely))
+
+(=>
+  (and
+    (diseaseSymptomFrequency ?DISEASE ?FINDING ?BAND1)
+    (diseaseSymptomFrequency ?DISEASE ?FINDING ?BAND2))
+  (equal ?BAND1 ?BAND2))
+
 ;; ===========================================================================
 ;; 3.  Routes of transmission
 ;; ===========================================================================
@@ -30986,3 +31249,81 @@ read before anything is done.")
 (diseaseSymptom Leprosy MuscleWeakness)
 (diseaseSymptom Leprosy SubcutaneousMass)
 (processSymptom Leprosy SkinEruption)
+
+;; ===========================================================================
+;; 194. Findings: the signs a disease shows
+;;
+;;      &%ClinicalFindings that the Human Phenotype Ontology annotations of
+;;      the infections of ICD-10 chapters I and II use often and SUMO had no
+;;      term for, so that &%diseaseSymptomFrequency can relate a disease to
+;;      them.  Each is defined through what SUMO already has: the shortage of
+;;      a blood cell through &%diseaseCytopenia, a pain by its site in the way
+;;      &%AbdominalPain is, and the rest by the part they are in.
+;; ===========================================================================
+
+(instance Thrombocytopenia ClinicalFinding)
+(documentation Thrombocytopenia EnglishWrittenLanguage "The &%ClinicalFinding
+of having too few &%Platelets in the &%Blood.")
+(termFormat EnglishWrittenLanguage Thrombocytopenia "thrombocytopenia")
+(termFormat EnglishWrittenLanguage Thrombocytopenia "low platelet count")
+(diseaseCytopenia Thrombocytopenia Platelet)
+
+(instance Leukopenia ClinicalFinding)
+(documentation Leukopenia EnglishWrittenLanguage "The &%ClinicalFinding of
+having too few &%WhiteBloodCells in the &%Blood.  &%Neutropenia is the
+shortage of one kind of them, the &%Neutrophils.")
+(termFormat EnglishWrittenLanguage Leukopenia "leukopenia")
+(termFormat EnglishWrittenLanguage Leukopenia "low white blood cell count")
+(diseaseCytopenia Leukopenia WhiteBloodCell)
+(relatedInternalConcept Leukopenia Neutropenia)
+
+(instance Myalgia ClinicalFinding)
+(documentation Myalgia EnglishWrittenLanguage "The &%ClinicalFinding of &%Pain
+felt in the &%Muscles.  It is stated as &%AbdominalPain is, by the process and
+the site.")
+(termFormat EnglishWrittenLanguage Myalgia "myalgia")
+(termFormat EnglishWrittenLanguage Myalgia "muscle pain")
+(diseaseProcess Myalgia Pain)
+(diseaseSite Myalgia Muscle)
+
+(=>
+  (attribute ?ORGANISM Myalgia)
+  (exists (?PAIN ?MUSCLE)
+    (and
+      (instance ?PAIN Pain)
+      (experiencer ?PAIN ?ORGANISM)
+      (instance ?MUSCLE Muscle)
+      (part ?MUSCLE ?ORGANISM)
+      (located ?PAIN ?MUSCLE))))
+
+(instance Photophobia ClinicalFinding)
+(documentation Photophobia EnglishWrittenLanguage "The &%ClinicalFinding in
+which &%Seeing light causes &%Pain.")
+(termFormat EnglishWrittenLanguage Photophobia "photophobia")
+
+(=>
+  (attribute ?ORGANISM Photophobia)
+  (exists (?SEE ?PAIN)
+    (and
+      (instance ?SEE Seeing)
+      (experiencer ?SEE ?ORGANISM)
+      (instance ?PAIN Pain)
+      (experiencer ?PAIN ?ORGANISM)
+      (causes ?SEE ?PAIN))))
+
+(instance NeckStiffness ClinicalFinding)
+(documentation NeckStiffness EnglishWrittenLanguage "The &%ClinicalFinding of
+a &%Neck that is &%Rigid and resists being bent forward, called nuchal
+rigidity or meningismus.")
+(termFormat EnglishWrittenLanguage NeckStiffness "stiff neck")
+(termFormat EnglishWrittenLanguage NeckStiffness "nuchal rigidity")
+(termFormat EnglishWrittenLanguage NeckStiffness "neck stiffness")
+(diseaseSite NeckStiffness Neck)
+
+(=>
+  (attribute ?ORGANISM NeckStiffness)
+  (exists (?NECK)
+    (and
+      (instance ?NECK Neck)
+      (part ?NECK ?ORGANISM)
+      (attribute ?NECK Rigid))))
