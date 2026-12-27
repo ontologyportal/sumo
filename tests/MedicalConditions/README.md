@@ -57,8 +57,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC330-MDC349 | chapterO | pregnancy and childbirth, the one chapter whose subject is a state rather than an organ: the same hypertension is chapter IX before pregnancy and O10 during it. SUMO already had the state — `Pregnant`, in `Mid-level-ontology.kif` — so the chapter hangs on it once rather than category by category, through `PregnancyRelatedCondition`, a class of attributes like `ToxinMediatedDisease`, whose single axiom gives every member the entailment that its bearer is `Pregnant` and, through MLO's own axiom, `Female`. SUMO also already had the event, spelled `Fertilization` with an s — which is why searching for the American spelling finds only `Fertilizer`, the stuff spread on fields — carrying both axioms this chapter would have written. Its one new relation is `diseaseFetalEffect`, for a condition of one organism whose harm falls on another, which is what O35 and O36's 630 codes are: categories of maternal care for someone else. The relation asserts that the fetus is NOT a part of the mother, and the whole of obstetrics follows from there being two patients |
 | MDC350-MDC369 | chapterP | the perinatal period, the one chapter indexed by a window of time rather than by anything in the world. ICD-10's own note is that its codes are for conditions that originate in the perinatal period "even if death or morbidity occurs later", so a disease of a baby that began after the window is filed elsewhere and a disease of a forty-year-old that began inside it is filed here. That is `PerinatalCondition`, whose single axiom says there was a time at which the bearer bore the condition and was a `Newborn` -- and deliberately not that the bearer is a newborn now, which is what lets the condition outlast the window. `Newborn` is added as the fourth member of MLO's life stages, below `HumanBaby`, because a year is too coarse for a chapter that is over in four weeks. Two subclasses carry the rest: `TransitoryNeonatalCondition`, which is the idea ICD-10 names in P70 to P74 and which no earlier letter had to express -- a condition that ends of itself, stated as a later interval in which the bearer does not bear it -- and `BirthInjury`, whose cause is an event rather than a state. The two new relations run the opposite way to chapter XV's `diseaseFetalEffect`: `diseaseMaternalCause` for P00-P04, and `diseaseMaternalAntibody`, which is chapter XIII's `diseaseAutoantibody` with nothing wrong with either immune system |
 | MDC370-MDC394 | chapterQ | congenital malformations, the only letter whose subject is not something that happened to an organism but the way the organism was built. Eighty-nine categories that look like twelve chapters stacked and are better read as a cross-product: there are about seven ways for a structure to be built wrongly and ICD-10 applies the same seven to one body part after another, so a cleft palate and a hole between the ventricles are the same failure in different tissue. The leverage is entirely in the seven — `diseaseAgenesis`, `diseaseHypoplasia`, `diseaseAtresia`, `diseaseCleft`, `diseaseNonseparation`, `diseaseSupernumerary`, `diseaseMalposition` — and almost none of it in the anatomy, which SUMO already had. The eighth relation, `diseaseChromosomeCount`, carries Q90-Q99 and is a different kind of claim: about a cell rather than an organ. Two pairs of the seven are exact converses (agenesis against hypoplasia, cleft against nonseparation), which is why four of this block's six negative controls exist |
+| MDC395-MDC424 | chapterR | symptoms, signs and abnormal findings -- the letter indexed not by anything in the world but by what the clinician does not know. ICD-10's own note is that these codes are for cases where "no more specific diagnosis can be made even after all the facts bearing on the case have been investigated", so the chapter is the residue of all the others and a code in it records a state of knowledge rather than a state of a body. Three consequences shape the block. First, most of what the letter names already existed: of the 103 terms an R code reaches, 25 were declared elsewhere in SUMO and 5 more already carried a code from another chapter -- `Hematuria` at N02 and R31, `HighBloodPressure` at I10 and R03.0, `Proteinuria` at N06 and R80 -- which is one condition under two codes differing only in what the investigation found. Second, SUMO already had the relation that ties a finding to a disease, three times over and with no axiom on any of them: `pathologicSymptom` in Merge.kif, `processSymptom` in Medicine.kif, `diseaseSymptom` in WMD.kif, differing only in the type of the second argument. This letter declares the missing `subrelation` between the first two and gives the widest of them the rule that "possible manifestation" means, so 73 facts that entailed nothing now entail something. Third, the epistemic point itself, which SUMO could not say: `ClinicalFinding` and `InconclusiveDiagnosis`. What is deliberately NOT asserted is that a finding has a condition behind it -- ICD-10 codes R01.0 as a benign and innocent murmur -- and MDC408 is the control that keeps it that way |
 
-Fifty-six are negative controls that must not prove: MDC020 (cholera is not
+Sixty-three are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -434,7 +435,60 @@ Merge.kif's own documentation for `KappaFn` says there is no axiomatic support
 for it, so this is a known gap being met rather than a defect found, but it
 does mean that every counting claim in this file is asserted and untested.
 
-277 of the 394 prove with the native backend. Of the 117 it does not close, 84
+## Chapter XVIII, symptoms and signs (MDC395-MDC424)
+
+All thirty prove on the native backend: twenty-three close and the seven
+negative controls correctly give up. It is the second clean block in the suite
+after letter P's, and unlike that one it did not need the embedded backend for
+anything.
+
+Seven controls, and they come in two kinds. Five are the converse of a pair
+this letter asserts in one direction only -- MDC410 (making too little urine is
+not making none), MDC411 (a poor voice is not an absent one), MDC412
+(drowsiness is not stupor), MDC415 (starved tissue does not mean blue skin) and
+MDC423 (a Y chromosome does not entail a male bearer). The reduction-and-absence
+pattern recurs through the letter wherever the absence of a function means
+something different from its reduction, which is most places it occurs, and the
+control in each case is what shows the pair of terms is doing work rather than
+duplicating one term. MDC415 is a real clinical trap rather than a formal one:
+a patient with too little hemoglobin can be dangerously hypoxemic and never look
+blue, because the blue is the quantity of hemoglobin carrying no oxygen and not
+the proportion of it.
+
+The other two are about the relations. MDC409 checks that
+`diseaseAbnormalLevel` does not give back its direction, which is the whole
+reason for having it: R74.9 says an enzyme level is abnormal and a prover must
+not be able to conclude which way it ran.
+
+And MDC408 is the one to read. It is the chapter's thesis as a conjecture: a
+patient bears a heart murmur, nothing else is known, and it must NOT follow that
+any condition lies behind it. ICD-10 devotes a whole subcategory, R01.0, to
+murmurs that have been chased and found to mean nothing, so an axiom making
+every finding the symptom of some disease would be false of precisely the cases
+letter R exists to record. A proof here would mean this file had written one.
+
+MDC420-MDC424 are a different kind of test and were added after the fact. The
+maintainer found that `TurnerSyndrome` and `KlinefelterSyndrome` had clauses in
+their documentation -- "those born are female, of short stature", "the Y is
+present, so the body is male", "makes little testosterone" -- with no axiom
+behind any of them, and asked for a second pass over every documentation string
+in the file as standing practice. These five make the repaired claims provable,
+which is the only way to show a repair of that kind actually landed. The term
+`ShortStature` that the first of them needed did not exist and is added in this
+letter at R62.52, so a gap in chapter XVII was filled by a term from chapter
+XVIII. What could not be formalized is recorded in
+`MedicalConditions-unformalized.md` rather than cut from the prose, and the
+practice is written into `AGENTS.md`, section 2.
+
+One test is worth a note on method. MDC395 asks that a `Fever` is a
+`ClinicalFinding`, which follows from any of the 73 `diseaseSymptom` facts in
+the loaded KB. Asked of the KB's own facts the native prover gives up at sixty
+seconds, because it must search 73 candidates for the one that matches; given
+the premise directly it closes in a quarter of a second. The premise is asserted
+in the test file, which is this suite's convention anyway, but the difference is
+worth knowing before reading a `GaveUp` as a claim about the ontology.
+
+300 of the 424 prove with the native backend. Of the 124 it does not close, 84
 were recorded as proving with the embedded Vampire -- but 'recorded' is the
 right word for the forall-shaped ones among them, which that backend proves
 regardless of their truth. Run the embedded backend before concluding anything
