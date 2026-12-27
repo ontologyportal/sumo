@@ -184,6 +184,29 @@ Write axioms in the `Merge.kif` layout:
 
 Use the same layout when you show an axiom in a report or a message.
 
+### Check parenthesis balance yourself
+
+**An unbalanced parenthesis does not show up as a validation error.** The parse
+stops where the imbalance is, every form after it is dropped, and the validator
+then has less to complain about -- so a file truncated two thousand lines early
+can report exactly the error and warning counts it reported when it was whole.
+A clean validate is not evidence that a file parsed.
+
+After any edit, check the depth outside string literals before trusting any
+other check, and do it in the same script that writes the file so a bad edit
+never reaches disk:
+
+```python
+d = 0; ins = False
+for c in open(path).read():
+    if c == '"': ins = not ins
+    elif not ins: d += 1 if c == '(' else (-1 if c == ')' else 0)
+assert d == 0, d
+```
+
+A term count that falls when nothing was deleted is the other symptom; the
+`ruleaudit.py` figure is worth watching for that reason.
+
 ## 5. Files
 
 **New `.kif` files** start with the standard header. Copy it from
