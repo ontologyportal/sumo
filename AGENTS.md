@@ -88,6 +88,39 @@ When writing axioms:
   animals. Leave out a commonsense problem whose answer needs a psychological
   state of an animal, rather than widening a term to `Animal`.
 
+### The second pass over the documentation
+
+Writing the axioms while you write the term is not enough, and relying on it is
+the commonest way this rule is broken. **After a term, a block of terms or a
+chapter is finished, go back over every `documentation` string sentence by
+sentence and check that each factual claim has an axiom behind it.** Do this as
+a separate, deliberate pass, not as part of drafting.
+
+`tools/docaxiom.py` in the Medicine working directory does the mechanical half:
+for each term it lists the `&%` links in its documentation that never co-occur
+with it in any axiom of the loaded KB. Treat its output as a worklist, not as
+background. It does not catch a claim made without a link, so read the prose
+too.
+
+Two failures to guard against:
+
+- **Do not delete documentation to make the check pass.** A factual sentence
+  from a reputable source deserves an axiom. Cutting it is a loss and silently
+  makes the ontology say less.
+- **Do not let the prose generalize beyond the axioms.** If the documentation
+  says a condition always has some property and the axiom says it usually does,
+  one of the two is wrong.
+
+When a claim cannot be formalized now, record it rather than leaving it. Append
+it to `MedicalConditions-unformalized.md` (or the equivalent for the file you
+are working in), saying which term, which sentence, and which of these it is:
+
+- **needs higher-order logic** or some construct SUMO lacks -- ask the
+  maintainer for guidance before inventing one;
+- **blocked on a missing term** -- name the term that would be needed;
+- **skipped for time** -- say so plainly in your report to the maintainer. Never
+  let a time budget silently reduce what a term says.
+
 ## 3. Documentation strings
 
 - **Hyperlink every SUMO concept** with `&%`: `&%Diode`, and for plurals the
