@@ -27245,6 +27245,83 @@ protein that accumulates in Alzheimer's is on this chromosome.")
     (attribute ?ORG DownSyndrome)
     (attribute ?ORG VentricularSeptalDefect)))
 
+;; "A &%VentricularSeptalDefect or an &%AtrialSeptalDefect in about half."  The
+;; &%increasesLikelihood above is the weakening this claim had been reduced to,
+;; and MDC393 is the negative control that keeps it from being read as an
+;; entailment.  Both are kept: the weakening is what a prover can use, and the
+;; proportion is what the sentence actually says.  The disjunction is the
+;; documentation's own, and it matters -- it is half with a septal defect of
+;; either kind, not half with each.
+(=>
+  (and
+    (equal ?AFFECTED
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG DownSyndrome)))))
+    (equal ?WITHDEFECT
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG DownSyndrome)
+            (or
+              (attribute ?ORG VentricularSeptalDefect)
+              (attribute ?ORG AtrialSeptalDefect)))))))
+  (approximateValue
+    (DivisionFn ?WITHDEFECT ?AFFECTED) 0.5))
+
+;; "The commonest chromosomal condition in living people and not the commonest
+;; in conceptions."  Two claims, and the pair is the most interesting
+;; superlative in the chapter, because the second reverses the first at a
+;; different time: the others happen as often and end sooner.  The first is the
+;; maximum shape restricted to the &%Living.  The second says only that some
+;; other chromosomal condition is at least as common when every organism that
+;; ever bore one is counted, which is as much as the sentence claims and no
+;; more -- it does not say which.
+(=>
+  (and
+    (diseaseChromosomeCount ?OTHER ?CHROMOSOME ?COUNT)
+    (not
+      (equal ?OTHER DownSyndrome))
+    (equal ?LIVINGDOWN
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Living)
+            (attribute ?I DownSyndrome)))))
+    (equal ?LIVINGOTHER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Living)
+            (attribute ?I ?OTHER))))))
+  (greaterThan ?LIVINGDOWN ?LIVINGOTHER))
+
+(=>
+  (equal ?EVERDOWN
+    (CardinalityFn
+      (KappaFn ?I
+        (and
+          (instance ?I Organism)
+          (attribute ?I DownSyndrome)))))
+  (exists (?OTHER ?CHROMOSOME ?COUNT ?EVEROTHER)
+    (and
+      (diseaseChromosomeCount ?OTHER ?CHROMOSOME ?COUNT)
+      (not
+        (equal ?OTHER DownSyndrome))
+      (equal ?EVEROTHER
+        (CardinalityFn
+          (KappaFn ?I
+            (and
+              (instance ?I Organism)
+              (attribute ?I ?OTHER)))))
+      (not
+        (greaterThan ?EVERDOWN ?EVEROTHER)))))
+
 (instance Trisomy18 CongenitalMalformation)
 (documentation Trisomy18 EnglishWrittenLanguage "The condition of having three
 copies of &%Chromosome18, ICD-10 Q91.0 to Q91.3.  It is the second commonest
@@ -27292,6 +27369,141 @@ the diagnosis has her aorta looked at.")
 (codeMapping ICD10CM "Q96" TurnerSyndrome)
 (diseaseChromosomeCount TurnerSyndrome XChromosome 1)
 (diseaseHypoplasia TurnerSyndrome Ovary)
+
+;; "About nineteen in twenty end before birth."  A proportion, which this file
+;; had been unable to state and had been leaving in prose.  It is stated with
+;; the &%approximateValue of Mid-level-ontology.kif over the ratio of two
+;; counted populations, which is the shape the maintainer asked for and which
+;; the three proportion claims in this chapter now share.  The population is
+;; every organism that ever bore the condition, and the subpopulation is those
+;; of them that no &%Birth ever happened to -- which is what "ended before
+;; birth" says without needing a term for a conceptus.
+;;
+;; The counting goes through &%CardinalityFn over a &%KappaFn, and the counts
+;; are formed in the antecedent rather than the consequent, which is the shape
+;; &%diseaseCytopenia uses and the one that does not draw
+;; free-var-in-consequent.  Note the consequence recorded for letter XVII: no
+;; counting claim in this file can be proved from, because Merge.kif's own
+;; documentation for &%KappaFn says there is no axiomatic support for it.  The
+;; claim is asserted here so that it is stated at all.
+;;
+;; "Never born" is written as a universal over births rather than as a negated
+;; existential, which says the same thing: an existential anywhere in an
+;; antecedent draws existential-in-antecedent from the validator, and inside a
+;; &%KappaFn that sits in one it is a false positive -- the witness is under a
+;; negation and could never be wanted in the consequent -- but the baseline is
+;; kept clean rather than argued with.
+(=>
+  (and
+    (equal ?CONCEIVED
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Organism)
+            (attribute ?ORG TurnerSyndrome)))))
+    (equal ?UNBORN
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Organism)
+            (attribute ?ORG TurnerSyndrome)
+            (forall (?BIRTH)
+              (=>
+                (instance ?BIRTH Birth)
+                (not
+                  (experiencer ?BIRTH ?ORG)))))))))
+  (approximateValue
+    (DivisionFn ?UNBORN ?CONCEIVED) 0.95))
+
+;; "The only monosomy in a human that is compatible with life at all."  A
+;; superlative, and the second kind of claim this file had been leaving in
+;; prose.  It is stated as the maintainer directed: &%KappaFn names the class
+;; without naming it -- living humans who bear a monosomy -- and two rules say
+;; that every member of it has this condition and that no human without the
+;; condition is a member.  The second is the first's contrapositive and is
+;; written out because a prover that cannot contrapose is the usual case.
+;;
+;; Two details carry real content.
+;;
+;; A monosomy is NOT simply a chromosome count of one.
+;; &%KlinefelterSyndrome carries a count of one &%YChromosome and is not a
+;; monosomy: the Y is the one chromosome that is never paired, so a single copy
+;; of it is the ordinary male complement.  The &%YChromosome is therefore
+;; excluded by name, and without that exclusion the class below would contain
+;; every man with Klinefelter's and the claim would be false.
+;;
+;; "Alive after birth" is split in two.  &%Living goes inside the class and
+;; being born is a conjunct of the rules rather than of the class, because an
+;; existential anywhere inside an antecedent draws existential-in-antecedent --
+;; and an unquantified &%Birth in the antecedent says the same thing, a rule's
+;; free variables being universally quantified over it.
+;;
+;; One more thing about the quantification, since it is easy to misread.  Only
+;; ?I is bound by the &%KappaFn; ?CONDITION and ?CHROMOSOME are free in its body
+;; and so are universally quantified over the whole rule.  The claim is
+;; therefore distributed rather than existential -- for each monosomy, whoever
+;; bears it and was born has this condition -- which says what the sentence says
+;; and avoids an existential in the antecedent.
+(=>
+  (and
+    (equal ?MONOSOMIC
+      (KappaFn ?I
+        (and
+          (instance ?I Human)
+          (attribute ?I Living)
+          (diseaseChromosomeCount ?CONDITION ?CHROMOSOME 1)
+          (not
+            (equal ?CHROMOSOME YChromosome))
+          (attribute ?I ?CONDITION))))
+    (instance ?X ?MONOSOMIC)
+    (instance ?BIRTH Birth)
+    (experiencer ?BIRTH ?X))
+  (attribute ?X TurnerSyndrome))
+
+(=>
+  (and
+    (equal ?MONOSOMIC
+      (KappaFn ?I
+        (and
+          (instance ?I Human)
+          (attribute ?I Living)
+          (diseaseChromosomeCount ?CONDITION ?CHROMOSOME 1)
+          (not
+            (equal ?CHROMOSOME YChromosome))
+          (attribute ?I ?CONDITION))))
+    (instance ?X Human)
+    (not
+      (attribute ?X TurnerSyndrome))
+    (instance ?BIRTH Birth)
+    (experiencer ?BIRTH ?X))
+  (not
+    (instance ?X ?MONOSOMIC)))
+
+;; "The commonest cause of primary absence of menstruation."  A superlative of
+;; the other kind -- a maximum rather than a uniqueness -- and it falls out of
+;; the counting apparatus above: more women have amenorrhea with this condition
+;; than with any other.  The &%increasesLikelihood fact asserted below is the
+;; part a prover can use; this is the part the sentence says.
+(=>
+  (and
+    (instance ?OTHER DiseaseOrSyndrome)
+    (not
+      (equal ?OTHER TurnerSyndrome))
+    (equal ?BYTURNER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Amenorrhea)
+            (attribute ?I TurnerSyndrome)))))
+    (equal ?BYOTHER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Amenorrhea)
+            (attribute ?I ?OTHER))))))
+  (greaterThan ?BYTURNER ?BYOTHER))
 
 ;; Second pass over this term's documentation.  "Those born are female, of
 ;; short stature" and "the commonest cause of primary absence of menstruation
@@ -27387,6 +27599,52 @@ rather than filing them with the trisomies of Q92.")
   (attribute ?ORG Male))
 
 (diseaseHyposecretion KlinefelterSyndrome Testis Testosterone)
+
+;; "Affecting something like one in six hundred."  The denominator is men, and
+;; the numerator needs no sex clause of its own because the axiom above entails
+;; &%Male from the condition.  The ratio is stated the way the English does,
+;; as the number of men per affected man, rather than as a fraction.
+(=>
+  (and
+    (equal ?MEN
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG Male)))))
+    (equal ?AFFECTED
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG KlinefelterSyndrome))))))
+  (approximateValue
+    (DivisionFn ?MEN ?AFFECTED) 600.0))
+
+;; "The commonest chromosomal condition in men."  The same maximum shape as
+;; &%TurnerSyndrome's amenorrhea claim, quantified over the conditions that
+;; have a chromosome count at all, which is how this file says "chromosomal
+;; condition" without defining a class for it.
+(=>
+  (and
+    (diseaseChromosomeCount ?OTHER ?CHROMOSOME ?COUNT)
+    (not
+      (equal ?OTHER KlinefelterSyndrome))
+    (equal ?BYKLINEFELTER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Male)
+            (attribute ?I KlinefelterSyndrome)))))
+    (equal ?BYOTHER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Male)
+            (attribute ?I ?OTHER))))))
+  (greaterThan ?BYKLINEFELTER ?BYOTHER))
 
 (=>
   (attribute ?ORG KlinefelterSyndrome)
@@ -27664,6 +27922,26 @@ many children have one and lose it.")
 (diseaseSite HeartMurmur Heart)
 (diseaseSite HeartMurmur HeartValve)
 
+;; "A great many children have one and lose it."  The losing is the part with
+;; content, and it is stated with &%modalAttribute and &%Likely rather than as
+;; an entailment, because a murmur that persists is the one that matters and an
+;; entailment here would make it impossible.  The two intervals are the shape
+;; letter XVI introduced for &%TransitoryNeonatalCondition, which is the same
+;; idea one life stage earlier.
+(=>
+  (and
+    (attribute ?CHILD HeartMurmur)
+    (attribute ?CHILD HumanChild))
+  (modalAttribute
+    (exists (?EARLIER ?LATER)
+      (and
+        (earlier ?EARLIER ?LATER)
+        (holdsDuring ?EARLIER
+          (attribute ?CHILD HeartMurmur))
+        (holdsDuring ?LATER
+          (not
+            (attribute ?CHILD HeartMurmur))))) Likely))
+
 (=>
   (and
     (attribute ?ORG HeartMurmur)
@@ -27689,6 +27967,26 @@ majority of nosebleeds are coded here because no cause is found.")
 (diseaseProcess Epistaxis Bleeding)
 (diseaseSite Epistaxis NasalCavity)
 (diseaseSite Epistaxis Nose)
+
+;; "The great majority of nosebleeds are coded here because no cause is found."
+;; Stated as &%Likely over the same formula that &%InconclusiveDiagnosis
+;; negates, which is what makes it a claim about this letter rather than about
+;; noses: it is likely, of any given nosebleed, that nothing accounting for it
+;; will be found.
+(=>
+  (and
+    (attribute ?ORG Epistaxis)
+    (instance ?ORG Organism))
+  (modalAttribute
+    (not
+      (exists (?COND)
+        (and
+          (instance ?COND DiseaseOrSyndrome)
+          (not
+            (instance ?COND ClinicalFinding))
+          (increasesLikelihood
+            (attribute ?ORG ?COND)
+            (attribute ?ORG Epistaxis))))) Likely))
 
 (instance Hemoptysis ClinicalFinding)
 (documentation Hemoptysis EnglishWrittenLanguage "The &%ClinicalFinding of
@@ -28169,6 +28467,25 @@ harmless and is looked at carefully all the same, because the death of the
 (termFormat EnglishWrittenLanguage Fasciculation "fasciculation")
 (codeMapping ICD10CM "R253" Fasciculation)
 (diseaseSite Fasciculation Muscle)
+
+;; "Almost always harmless, and looked at carefully all the same."  Harmless is
+;; stated as it is meant -- that no &%LifeThreateningDisease accounts for it --
+;; and as &%Likely rather than as a fact, because the documentation's next
+;; clause is that the death of the nerve supplying a muscle produces it too,
+;; and that disease is life-threatening.  The modal is what lets both sentences
+;; stand.
+(=>
+  (and
+    (attribute ?ORG Fasciculation)
+    (instance ?ORG Organism))
+  (modalAttribute
+    (not
+      (exists (?COND)
+        (and
+          (instance ?COND LifeThreateningDisease)
+          (increasesLikelihood
+            (attribute ?ORG ?COND)
+            (attribute ?ORG Fasciculation))))) Likely))
 
 (instance GaitAbnormality ClinicalFinding)
 (documentation GaitAbnormality EnglishWrittenLanguage "The &%ClinicalFinding
