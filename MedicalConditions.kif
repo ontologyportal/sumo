@@ -20350,6 +20350,36 @@ fused may report that the pain of thirty years has gone.")
 ;; tissue connecting a muscle with its bony attachment", which is a structure
 ;; and is mapped to &%Tendon with a subsuming rather than an equivalence link.
 
+(subclass JointProsthesis MedicalDevice)
+(documentation JointProsthesis EnglishWrittenLanguage "An artificial
+&%BodyJoint, implanted to replace one destroyed by the &%Osteoarthritis of
+M15 to M19 or the &%RheumatoidArthritis of M05.  It is fixed into the &%Bone
+at each end and is stiffer than the bone is, which is the fact the
+&%PeriprostheticFracture of M97 turns on: a stiff thing fixed into a less
+stiff one concentrates load where it ends, and that is where the bone
+breaks.")
+(termFormat EnglishWrittenLanguage JointProsthesis "joint prosthesis")
+(termFormat EnglishWrittenLanguage JointProsthesis "artificial joint")
+
+(=>
+  (instance ?P JointProsthesis)
+  (exists (?B)
+    (and
+      (instance ?B Bone)
+      (meetsSpatially ?P ?B))))
+
+;; The purpose it is put in for, which is what makes it a &%MedicalDevice and
+;; not merely an object inside someone.
+(=>
+  (instance ?P JointProsthesis)
+  (hasPurpose ?P
+    (exists (?M ?H)
+      (and
+        (instance ?M BodyMotion)
+        (instance ?H Human)
+        (experiencer ?M ?H)
+        (instrument ?M ?P)))))
+
 (subclass Bursa BodyPart)
 (subclass Bursa AnimalAnatomicalStructure)
 (documentation Bursa EnglishWrittenLanguage "A closed sac of &%SynovialFluid
@@ -20369,6 +20399,18 @@ across M70 and M71.")
       (instance ?F SynovialFluid)
       (located ?F ?B))))
 
+;; What it is between, which is its whole function and what its documentation
+;; states: two structures that must move over each other, classically a
+;; &%TendonStructure and a &%Bone.
+(=>
+  (instance ?B Bursa)
+  (exists (?T ?BONE)
+    (and
+      (instance ?T TendonStructure)
+      (instance ?BONE Bone)
+      (meetsSpatially ?B ?T)
+      (meetsSpatially ?B ?BONE))))
+
 (subclass SynovialMembrane BodyCovering)
 (documentation SynovialMembrane EnglishWrittenLanguage "The lining of a
 &%BodyJoint, which secretes the &%SynovialFluid the joint runs on.  It is the
@@ -20386,6 +20428,11 @@ between M13 and M65.")
       (instance ?J BodyJoint)
       (part ?M ?J))))
 
+;; What it does, which its documentation states and no axiom did.  Chapter IV
+;; built &%secretesSubstance for the glands and it already carries the process
+;; the secreting consists in, so no new process class is needed.
+(secretesSubstance SynovialMembrane SynovialFluid)
+
 (subclass SynovialFluid BodySubstance)
 (documentation SynovialFluid EnglishWrittenLanguage "The fluid a
 &%SynovialMembrane secretes into a &%BodyJoint, a &%Bursa or a
@@ -20399,6 +20446,16 @@ and neither is M05.")
 (=>
   (instance ?F SynovialFluid)
   (attribute ?F Liquid))
+
+;; Where it comes from, which is the converse of the &%SynovialMembrane axiom
+;; above and is what makes aspirating a joint the test that sorts M00 from
+;; M10 and M11.
+(=>
+  (instance ?F SynovialFluid)
+  (exists (?M)
+    (and
+      (instance ?M SynovialMembrane)
+      (meetsSpatially ?F ?M))))
 
 (subclass TendonStructure BodyPart)
 (subclass TendonStructure AnimalAnatomicalStructure)
@@ -20444,6 +20501,15 @@ practice because a sheath can be injected and a tendon cannot safely be.")
     (and
       (instance ?T TendonStructure)
       (located ?T ?S))))
+
+;; What it is made of, which is why an inflamed sheath is a synovitis and is
+;; filed at M65 with the synovial conditions rather than with the tendon ones.
+(=>
+  (instance ?S TendonSheath)
+  (exists (?M)
+    (and
+      (instance ?M SynovialMembrane)
+      (part ?M ?S))))
 
 (subclass IntervertebralDisc BodyPart)
 (subclass IntervertebralDisc AnimalAnatomicalStructure)
@@ -20527,6 +20593,15 @@ single piece of chemistry is the whole of M10 and M1A, 363 codes.")
 (termFormat EnglishWrittenLanguage UricAcid "uric acid")
 (termFormat EnglishWrittenLanguage UricAcid "urate")
 
+;; The premise of the whole of M10: it is carried in the &%Blood, at a
+;; concentration near the point at which it comes out of solution.
+(=>
+  (instance ?U UricAcid)
+  (exists (?B)
+    (and
+      (instance ?B Blood)
+      (part ?U ?B))))
+
 (subclass Meniscus Cartilage)
 (documentation Meniscus EnglishWrittenLanguage "A crescent of &%Cartilage
 sitting between the bone ends of a &%Knee, spreading the load over a wider
@@ -20535,6 +20610,22 @@ so a tear of it does not heal, and that single fact is why M23 is 111 codes
 and why the injury is a lasting condition rather than an event.")
 (termFormat EnglishWrittenLanguage Meniscus "meniscus")
 (termFormat EnglishWrittenLanguage Meniscus "semilunar cartilage")
+
+;; The term had no axiom of its own.  Where it sits and what it does: between
+;; the bone ends of a &%Knee, spreading a load that would otherwise be carried
+;; on the curved surfaces alone.
+(=>
+  (instance ?M Meniscus)
+  (exists (?K ?B1 ?B2)
+    (and
+      (instance ?K Knee)
+      (located ?M ?K)
+      (instance ?B1 Bone)
+      (instance ?B2 Bone)
+      (not
+        (equal ?B1 ?B2))
+      (meetsSpatially ?M ?B1)
+      (meetsSpatially ?M ?B2))))
 
 (subclass Fascia ConnectiveTissue)
 (documentation Fascia EnglishWrittenLanguage "The sheets of
@@ -20632,6 +20723,16 @@ because there is nothing there to kill.")
 (codeMapping ICD10CM "M02" ReactiveArthropathy)
 (subAttribute ReactiveArthropathy Arthritis)
 (diseaseSite ReactiveArthropathy BodyJoint)
+;; The antecedent the documentation names.  What is not captured is that it is
+;; a fortnight earlier: the relation says only that one makes the other
+;; likelier, and the interval would need a temporal axiom of its own.
+(=>
+  (and
+    (attribute ?ORG Diarrhea)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG Diarrhea)
+    (attribute ?ORG ReactiveArthropathy)))
 
 ;; The negative that defines it, asserted because it is the whole of the
 ;; difference from M00 and the reason the treatments are opposite.
@@ -20679,6 +20780,22 @@ in.")
 (diseaseSite SeronegativeRheumatoidArthritis BodyJoint)
 (diseaseSite SeronegativeRheumatoidArthritis SynovialMembrane)
 
+;; The negative the name asserts and nothing stated: there is no &%Antibody
+;; against the patient's own antibody, which is the only thing separating M06
+;; from M05 and is decided by a test rather than by the joint.
+(=>
+  (attribute ?ORG SeronegativeRheumatoidArthritis)
+  (not
+    (exists (?A1 ?A2)
+      (and
+        (instance ?A1 Antibody)
+        (instance ?A2 Antibody)
+        (located ?A1 ?ORG)
+        (located ?A2 ?ORG)
+        (not
+          (equal ?A1 ?A2))
+        (meetsSpatially ?A1 ?A2)))))
+
 (instance JuvenileArthritis DiseaseOrSyndrome)
 (documentation JuvenileArthritis EnglishWrittenLanguage "The condition of a
 persistent &%Arthritis beginning before adulthood, ICD-10 M08.  It is a
@@ -20691,6 +20808,9 @@ and no joint complaint at all.")
 (codeMapping ICD10CM "M08" JuvenileArthritis)
 (subAttribute JuvenileArthritis Arthritis)
 (diseaseSite JuvenileArthritis BodyJoint)
+;; The documentation says a growing bone beside an inflamed joint grows
+;; differently, which is why M08 is not merely early M05.
+(diseaseSite JuvenileArthritis Bone)
 
 (=>
   (and
@@ -20729,6 +20849,10 @@ medicine and it is caused by a chemical that is present in everyone.")
 (subAttribute Gout Arthritis)
 (diseaseCalculus Gout BodyJoint)
 (diseaseExcess Gout UricAcid)
+;; The documentation's premise, which nothing stated: the excess is in the
+;; &%Blood, and the attack is it coming out of solution in a joint that is
+;; cooler than the rest of the body.
+(diseaseEctopicSubstance Gout UricAcid SynovialFluid)
 (diseaseSite Gout BodyJoint)
 
 ;; What the calculus is made of, which is the whole of the difference from the
@@ -20758,6 +20882,9 @@ store.")
 (subAttribute ChronicGout Gout)
 (diseaseCalculus ChronicGout BodyJoint)
 (diseaseSite ChronicGout Bone)
+;; The deposits are the same urate as the attacks, which is the whole reason
+;; dissolving the store is what treatment aims at.
+(diseaseEctopicSubstance ChronicGout UricAcid SynovialFluid)
 
 (instance CrystalArthropathy DiseaseOrSyndrome)
 (documentation CrystalArthropathy EnglishWrittenLanguage "The condition of a
@@ -20837,6 +20964,9 @@ usually the patient's cartilage.")
 (termFormat EnglishWrittenLanguage Polyosteoarthritis "polyosteoarthritis")
 (codeMapping ICD10CM "M15" Polyosteoarthritis)
 (subAttribute Polyosteoarthritis Osteoarthritis)
+;; &%subAttribute does not carry the relations of its parent, so the site has
+;; to be said again.
+(diseaseSite Polyosteoarthritis BodyJoint)
 
 (instance HipOsteoarthritis DiseaseOrSyndrome)
 (documentation HipOsteoarthritis EnglishWrittenLanguage "The condition of
@@ -20979,6 +21109,10 @@ stays in the skin and does not shorten life.")
 (diseaseSite SystemicLupusErythematosus BodyJoint)
 (diseaseSite SystemicLupusErythematosus Kidney)
 (diseaseSite SystemicLupusErythematosus Skin)
+;; The documentation names the heart lining and the brain as ordinary
+;; sites and nothing said so.
+(diseaseSite SystemicLupusErythematosus Heart)
+(diseaseSite SystemicLupusErythematosus Brain)
 
 (=>
   (attribute ?ORG SystemicLupusErythematosus)
@@ -21003,6 +21137,9 @@ rather than the skin that names it.")
 (diseaseSite SystemicSclerosis Skin)
 (diseaseSite SystemicSclerosis Lung)
 (diseaseSite SystemicSclerosis Esophagus)
+;; The documentation says what kills is the lung and the kidney; only the
+;; lung was stated.
+(diseaseSite SystemicSclerosis Kidney)
 
 (instance Dermatopolymyositis DiseaseOrSyndrome)
 (documentation Dermatopolymyositis EnglishWrittenLanguage "The condition of an
@@ -21018,6 +21155,15 @@ part of the work-up.")
 (diseaseAutoantibody Dermatopolymyositis MuscleTissue)
 (diseaseSite Dermatopolymyositis Muscle)
 (diseaseSite Dermatopolymyositis Skin)
+;; The association the documentation says is close enough that finding a
+;; growth is part of the work-up.
+(=>
+  (and
+    (attribute ?ORG Dermatopolymyositis)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG Dermatopolymyositis)
+    (attribute ?ORG Cancer)))
 
 (instance PolyarteritisNodosa DiseaseOrSyndrome)
 (documentation PolyarteritisNodosa EnglishWrittenLanguage "The condition of an
@@ -21145,6 +21291,9 @@ rather than a back.")
 (subAttribute Spondylosis Osteoarthritis)
 (diseaseLocalDeficiency Spondylosis Cartilage BodyJoint)
 (diseaseSite Spondylosis SpinalColumn)
+;; What the spurs grow into, which is the whole reason the spine has its own
+;; osteoarthritis category.
+(diseaseSite Spondylosis SpinalCord)
 
 (instance SpinalStenosis DiseaseOrSyndrome)
 (documentation SpinalStenosis EnglishWrittenLanguage "The condition of a
@@ -21173,6 +21322,15 @@ and not backache is the presenting complaint.")
 (codeMapping ICD10CM "M51" LumbarDiscDisorder)
 (diseaseHerniation LumbarDiscDisorder IntervertebralDisc)
 (diseaseSite LumbarDiscDisorder IntervertebralDisc)
+;; What the documentation says the presenting complaint actually is: pain down
+;; the leg in the territory of the compressed nerve, not backache.
+(=>
+  (and
+    (attribute ?ORG LumbarDiscDisorder)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG LumbarDiscDisorder)
+    (attribute ?ORG Sciatica)))
 
 (instance CervicalDiscDisorder DiseaseOrSyndrome)
 (documentation CervicalDiscDisorder EnglishWrittenLanguage "The condition of a
@@ -21241,6 +21399,18 @@ sounds.")
       (part ?M ?ORG)
       (instance ?I
         (InflammationFn ?M)))))
+
+;; The danger the documentation states and nothing formalised: muscle broken
+;; down fast enough releases enough of its contents to block the kidney, which
+;; is why aching muscles are taken seriously out of proportion to how it
+;; sounds.
+(=>
+  (and
+    (attribute ?ORG Myositis)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG Myositis)
+    (attribute ?ORG AcuteKidneyFailure)))
 
 (instance MyositisOssificans DiseaseOrSyndrome)
 (documentation MyositisOssificans EnglishWrittenLanguage "The condition of
@@ -21409,6 +21579,7 @@ a joint that has stiffened.")
 (termFormat EnglishWrittenLanguage RotatorCuffSyndrome "rotator cuff syndrome")
 (codeMapping ICD10CM "M75" RotatorCuffSyndrome)
 (diseaseSite RotatorCuffSyndrome Shoulder)
+(diseaseSite RotatorCuffSyndrome Humerus)
 (diseaseSite RotatorCuffSyndrome TendonStructure)
 (diseaseTissue RotatorCuffSyndrome Tendon)
 
@@ -21462,6 +21633,25 @@ M40.")
     (attribute ?ORG Osteoporosis)
     (attribute ?ORG Kyphosis)))
 
+;; The mechanism the documentation states and no axiom did: bone is removed
+;; faster than it is replaced, so both cells are present and doing their own
+;; work and the balance between them is what has failed.  This is what
+;; distinguishes N81 from the &%Osteomalacia of M83, where the quantity is
+;; normal and the mineral is not.
+(=>
+  (attribute ?ORG Osteoporosis)
+  (exists (?B ?OC ?OB ?REMOVING)
+    (and
+      (instance ?B Bone)
+      (part ?B ?ORG)
+      (instance ?OC Osteoclast)
+      (part ?OC ?B)
+      (instance ?OB Osteoblast)
+      (part ?OB ?B)
+      (instance ?REMOVING Removing)
+      (eventLocated ?REMOVING ?OC)
+      (patient ?REMOVING ?B))))
+
 (instance OsteoporoticFracture DiseaseOrSyndrome)
 (documentation OsteoporoticFracture EnglishWrittenLanguage "The condition of a
 &%Bone broken because &%Osteoporosis had weakened it, ICD-10 M80 and 324
@@ -21498,6 +21688,15 @@ cause looked for, and a femur broken in a fall does not.")
 (subAttribute PathologicalFracture BoneFracture)
 (diseaseFragility PathologicalFracture Bone)
 (diseaseSite PathologicalFracture Bone)
+;; The commonest of the causes the documentation lists, which is also why M80
+;; exists as a category between this and M81.
+(=>
+  (and
+    (attribute ?ORG Osteoporosis)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG Osteoporosis)
+    (attribute ?ORG PathologicalFracture)))
 
 (instance Osteomalacia DiseaseOrSyndrome)
 (documentation Osteomalacia EnglishWrittenLanguage "The condition of &%Bone
@@ -21512,6 +21711,8 @@ giving vitamin D cures this and does little for that.")
 (termFormat EnglishWrittenLanguage Osteomalacia "osteomalacia")
 (codeMapping ICD10CM "M83" Osteomalacia)
 (diseaseDeficiency Osteomalacia VitaminD)
+;; The documentation names two deficiencies and only one was stated.
+(diseaseDeficiency Osteomalacia Phosphorus)
 (diseaseLocalDeficiency Osteomalacia Calcium Bone)
 (diseaseFragility Osteomalacia Bone)
 (diseaseSite Osteomalacia Bone)
@@ -21556,6 +21757,10 @@ is lost.")
 (diseaseProcess Osteonecrosis Necrosis)
 (diseaseFragility Osteonecrosis Bone)
 (diseaseSite Osteonecrosis Bone)
+;; The sites the documentation names, each fed by a single vessel entering
+;; at one point, which is why one interruption kills the whole of them.
+(diseaseSite Osteonecrosis Femur)
+(diseaseSite Osteonecrosis Humerus)
 
 (=>
   (attribute ?ORG Osteonecrosis)
@@ -21654,6 +21859,26 @@ arise for any other fracture.")
 (codeMapping ICD10CM "M97" PeriprostheticFracture)
 (subAttribute PeriprostheticFracture BoneFracture)
 (diseaseSite PeriprostheticFracture Bone)
+(diseaseFragility PeriprostheticFracture Bone)
+
+;; The whole content of the category, and what separates it from the
+;; &%PathologicalFracture of M84: the patient has a &%JointProsthesis, the
+;; &%Bone that is broken is the one the prosthesis is fixed into, and the
+;; prosthesis is the &%instrument of the &%Breaking.  Without the last clause
+;; the axiom would say only that someone with an implant happens also to have
+;; a broken bone, which is not what M97 means.
+(=>
+  (attribute ?ORG PeriprostheticFracture)
+  (exists (?PROSTHESIS ?BONE ?BREAK)
+    (and
+      (instance ?PROSTHESIS JointProsthesis)
+      (located ?PROSTHESIS ?ORG)
+      (instance ?BONE Bone)
+      (part ?BONE ?ORG)
+      (meetsSpatially ?PROSTHESIS ?BONE)
+      (instance ?BREAK Breaking)
+      (patient ?BREAK ?BONE)
+      (instrument ?BREAK ?PROSTHESIS))))
 
 (instance BiomechanicalLesion DiseaseOrSyndrome)
 (documentation BiomechanicalLesion EnglishWrittenLanguage "The condition
@@ -21817,6 +22042,19 @@ and can leak.")
       (instance ?K Kidney)
       (part ?G ?K))))
 
+;; What the structure is FOR, which its documentation states and no axiom did:
+;; &%Blood is filtered across it and &%Urine is what comes out.
+(=>
+  (instance ?G Glomerulus)
+  (exists (?FILTERING ?BLOOD ?URINE)
+    (and
+      (instance ?FILTERING Separating)
+      (located ?FILTERING ?G)
+      (instance ?BLOOD Blood)
+      (resource ?FILTERING ?BLOOD)
+      (instance ?URINE Urine)
+      (result ?FILTERING ?URINE))))
+
 (subclass Nephron BodyPart)
 (subclass Nephron AnimalAnatomicalStructure)
 (documentation Nephron EnglishWrittenLanguage "The functional unit of a
@@ -21837,6 +22075,19 @@ chronic kidney disease progresses after whatever started it has been cured.")
       (part ?G ?N)
       (instance ?K Kidney)
       (part ?N ?K))))
+
+;; The second half of what a nephron is: a tubule that takes back most of what
+;; the &%Glomerulus filtered out of the &%Blood.
+(=>
+  (instance ?N Nephron)
+  (exists (?G ?FILTERING ?BLOOD)
+    (and
+      (instance ?G Glomerulus)
+      (part ?G ?N)
+      (instance ?FILTERING Separating)
+      (located ?FILTERING ?G)
+      (instance ?BLOOD Blood)
+      (resource ?FILTERING ?BLOOD))))
 
 (subclass UterineCervix BodyPart)
 (subclass UterineCervix AnimalAnatomicalStructure)
@@ -21875,6 +22126,15 @@ where there is no way out.")
       (instance ?U Uterus)
       (part ?E ?U))))
 
+;; The fact that makes &%Endometriosis the disease it is: this tissue is shed
+;; in each &%Menstruation, and it does that wherever it happens to be.
+(=>
+  (instance ?E Endometrium)
+  (exists (?M)
+    (and
+      (instance ?M Menstruation)
+      (patient ?M ?E))))
+
 (subclass EndometrialTissue Tissue)
 (documentation EndometrialTissue EnglishWrittenLanguage "The tissue an
 &%Endometrium is made of.  &%Endometrium is the lining as a structure -- a
@@ -21909,6 +22169,15 @@ period and a bulky uterus rather than as the pelvic pain of the rest of N80.")
     (and
       (instance ?U Uterus)
       (part ?M ?U))))
+
+;; Its position relative to the lining, which is the distinction N80.0 turns
+;; on: &%Adenomyosis is endometrium that has got into this and not past it.
+(=>
+  (instance ?M Myometrium)
+  (exists (?E)
+    (and
+      (instance ?E Endometrium)
+      (meetsSpatially ?M ?E))))
 
 (subclass FallopianTube BodyVessel)
 (documentation FallopianTube EnglishWrittenLanguage "The tube carrying an egg
@@ -21945,6 +22214,15 @@ one blocks, which is one of the causes of the &%MaleInfertility of N46.")
     (and
       (instance ?T Testis)
       (meetsSpatially ?E ?T))))
+
+;; What it holds, which is why a blocked one is a cause of the
+;; &%MaleInfertility of N46.
+(=>
+  (instance ?E Epididymis)
+  (exists (?S)
+    (and
+      (instance ?S Sperm)
+      (located ?S ?E))))
 
 (subclass Scrotum BodyPart)
 (subclass Scrotum AnimalAnatomicalStructure)
@@ -21999,6 +22277,14 @@ geometry rather than of a tissue.")
       (instance ?P Penis)
       (meetsSpatially ?F ?P))))
 
+;; What it is made of, which its documentation says and no axiom did.
+(=>
+  (instance ?F Foreskin)
+  (exists (?SK)
+    (and
+      (instance ?SK Skin)
+      (part ?SK ?F))))
+
 (subclass BartholinGland Gland)
 (documentation BartholinGland EnglishWrittenLanguage "Either of the two glands
 that secrete &%Mucus into the &%Vagina.  ICD-10 gives them N75 of their own,
@@ -22014,6 +22300,9 @@ fills and then becomes an &%Abscess.")
       (instance ?V Vagina)
       (meetsSpatially ?B ?V))))
 
+;; What it secretes, which its documentation states and no axiom did.
+(secretesSubstance BartholinGland Mucus)
+
 (subclass Albumin Protein)
 (documentation Albumin EnglishWrittenLanguage "The commonest &%Protein in
 &%Blood, and the one a damaged &%Glomerulus loses first because it is among
@@ -22022,6 +22311,15 @@ into the &%Urine is what causes the swelling of the nephrotic syndrome at N04:
 the protein leaves, the water follows it out of the circulation, and the
 patient is simultaneously waterlogged and short of circulating volume.")
 (termFormat EnglishWrittenLanguage Albumin "albumin")
+
+;; Where it is, which is the premise of everything the nephrotic syndrome of
+;; N04 does: it is in the &%Blood, and the disease is it leaving.
+(=>
+  (instance ?A Albumin)
+  (exists (?B)
+    (and
+      (instance ?B Blood)
+      (part ?A ?B))))
 
 ;; 119. ICD-10 chapter XIV, N00-N08: the filter
 ;;
@@ -22115,6 +22413,7 @@ combination that looks arbitrary and is a single protein in three places.")
 (codeMapping ICD10CM "N07" HereditaryNephropathy)
 (diseaseSite HereditaryNephropathy Glomerulus)
 (diseaseTissue HereditaryNephropathy Collagen)
+(diseaseSite HereditaryNephropathy Kidney)
 
 ;; 120. ICD-10 chapter XIV, N10-N19: infection of the kidney, and its failure
 ;;
@@ -22168,6 +22467,9 @@ of dialysing someone who is not going to need dialysis permanently.")
 (diseaseProcess AcuteKidneyFailure AcuteKidneyInjury)
 (diseaseExcess AcuteKidneyFailure Urea)
 (diseaseExcess AcuteKidneyFailure Creatinine)
+;; The documentation says what is measured and what kills are different
+;; things.  &%Potassium is the second, and nothing said so.
+(diseaseExcess AcuteKidneyFailure Potassium)
 (diseaseSite AcuteKidneyFailure Kidney)
 
 (=>
@@ -22226,6 +22528,9 @@ tube contracting on something that will not move.")
 (codeMapping ICD10CM "N20" KidneyStone)
 (diseaseCalculus KidneyStone Kidney)
 (diseaseCalculus KidneyStone Ureter)
+;; What the stone is made of and where it came out of solution, which the
+;; documentation states and &%diseaseCalculus alone does not.
+(diseaseEctopicSubstance KidneyStone Calcium Urine)
 (diseaseSite KidneyStone Kidney)
 
 (=>
@@ -22362,6 +22667,22 @@ never empties, and the stagnant residue that becomes the
 (codeMapping ICD10CM "N40" BenignProstaticHyperplasia)
 (diseaseStenosis BenignProstaticHyperplasia Urethra)
 (diseaseSite BenignProstaticHyperplasia Prostate)
+;; The consequences the documentation traces: a bladder that never empties,
+;; and the stagnant residue that becomes a stone and an infection.
+(=>
+  (and
+    (attribute ?ORG BenignProstaticHyperplasia)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG BenignProstaticHyperplasia)
+    (attribute ?ORG LowerUrinaryTractCalculus)))
+(=>
+  (and
+    (attribute ?ORG BenignProstaticHyperplasia)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG BenignProstaticHyperplasia)
+    (attribute ?ORG Cystitis)))
 
 ;; The negative that the word "benign" in the category name is doing: this is
 ;; more of the normal cell and not a growth, which is what separates N40 from
@@ -22420,6 +22741,16 @@ which is one of the causes of the &%MaleInfertility of N46.")
 (codeMapping ICD10CM "N45" Orchitis)
 (diseaseSite Orchitis Testis)
 (diseaseSite Orchitis Epididymis)
+;; The permanent damage the documentation describes: the testis is enclosed in
+;; a capsule that will not stretch, so swelling inside it compresses what it
+;; contains.
+(=>
+  (and
+    (attribute ?ORG Orchitis)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG Orchitis)
+    (attribute ?ORG MaleInfertility)))
 
 (=>
   (attribute ?ORG Orchitis)
@@ -22447,6 +22778,15 @@ and those have opposite treatments.")
 ;; takes any &%Cell.
 (diseaseCytopenia MaleInfertility Sperm)
 
+;; Where the shortage is, which the documentation states and the cytopenia
+;; fact alone does not: in the &%Semen, which is what is examined.
+(=>
+  (attribute ?ORG MaleInfertility)
+  (exists (?S)
+    (and
+      (instance ?S Semen)
+      (located ?S ?ORG))))
+
 (instance ErectileDysfunction DiseaseOrSyndrome)
 (documentation ErectileDysfunction EnglishWrittenLanguage "The condition of a
 &%Penis that will not stiffen enough for intercourse, ICD-10 N52.  The
@@ -22458,6 +22798,16 @@ therefore fail first.")
 (termFormat EnglishWrittenLanguage ErectileDysfunction "erectile dysfunction")
 (codeMapping ICD10CM "N52" ErectileDysfunction)
 (diseaseSite ErectileDysfunction Penis)
+;; The mechanism the documentation says is vascular before it is anything
+;; else, and the reason the condition is an early sign of disease elsewhere.
+(=>
+  (attribute ?ORG ErectileDysfunction)
+  (exists (?P ?B)
+    (and
+      (instance ?P Penis)
+      (part ?P ?ORG)
+      (instance ?B Blood)
+      (located ?B ?P))))
 
 (=>
   (and
@@ -22497,6 +22847,9 @@ alone it becomes an &%Abscess.")
 (codeMapping ICD10CM "N61" Mastitis)
 (diseasePathogen Mastitis StaphylococcusAureus)
 (diseaseSite Mastitis Breast)
+;; What the documentation says happens if it is not emptied, and what nothing
+;; stated.
+(diseaseSequela Mastitis Abscess)
 
 (=>
   (attribute ?ORG Mastitis)
@@ -22557,6 +22910,9 @@ that does not work at all.")
 (diseaseSite PelvicInflammatoryDisease FallopianTube)
 (diseaseSite PelvicInflammatoryDisease Ovary)
 (diseaseSite PelvicInflammatoryDisease Uterus)
+;; The route the documentation describes, station by station.
+(diseaseSite PelvicInflammatoryDisease Vagina)
+(diseaseSite PelvicInflammatoryDisease UterineCervix)
 (diseaseSequela PelvicInflammatoryDisease Scarring)
 
 (=>
@@ -22609,6 +22965,9 @@ new opening rather than to remove the gland.")
 (codeMapping ICD10CM "N75" BartholinGlandDisorder)
 (diseaseStenosis BartholinGlandDisorder BartholinGland)
 (diseaseSite BartholinGlandDisorder BartholinGland)
+;; The end of the sequence its documentation describes: blocked, then filled,
+;; then an &%Abscess.
+(diseaseSequela BartholinGlandDisorder Abscess)
 
 ;; 126. ICD-10 chapter XIV, N80-N98: the female tract, uninflamed
 ;;
@@ -22635,6 +22994,8 @@ the pain is cyclical and therefore easily attributed to ordinary
 (codeMapping ICD10CM "N80" Endometriosis)
 (diseaseEctopicTissue Endometriosis EndometrialTissue Ovary)
 (diseaseEctopicTissue Endometriosis EndometrialTissue FallopianTube)
+;; The documentation lists where else it gets to.
+(diseaseEctopicTissue Endometriosis EndometrialTissue Bladder)
 (diseaseSite Endometriosis Ovary)
 (diseaseSequela Endometriosis Scarring)
 
@@ -22670,6 +23031,8 @@ descended.")
 (termFormat EnglishWrittenLanguage FemaleGenitalProlapse "uterine prolapse")
 (codeMapping ICD10CM "N81" FemaleGenitalProlapse)
 (diseaseProlapse FemaleGenitalProlapse Uterus)
+;; The documentation names three structures and only one was stated.
+(diseaseProlapse FemaleGenitalProlapse Bladder)
 (diseaseSite FemaleGenitalProlapse Vagina)
 
 (instance OvarianCyst DiseaseOrSyndrome)
@@ -22685,6 +23048,20 @@ survive it.")
 (termFormat EnglishWrittenLanguage OvarianCyst "ovarian cyst")
 (codeMapping ICD10CM "N83" OvarianCyst)
 (diseaseSite OvarianCyst Ovary)
+;; What makes one an emergency, which is mechanical and not cellular: an ovary
+;; with a heavy cyst can twist on its own blood supply.
+(=>
+  (and
+    (attribute ?ORG OvarianCyst)
+    (instance ?ORG Human))
+  (increasesLikelihood
+    (attribute ?ORG OvarianCyst)
+    (exists (?O ?ISCH)
+      (and
+        (instance ?O Ovary)
+        (part ?O ?ORG)
+        (instance ?ISCH Ischemia)
+        (located ?ISCH ?O)))))
 
 (instance CervicalDysplasia DiseaseOrSyndrome)
 (documentation CervicalDysplasia EnglishWrittenLanguage "The condition of
@@ -22739,6 +23116,9 @@ that anemia is investigated differently by sex.")
 (termFormat EnglishWrittenLanguage Menorrhagia "menorrhagia")
 (codeMapping ICD10CM "N92" Menorrhagia)
 (diseaseSite Menorrhagia Uterus)
+;; What is excessive, which the documentation says and the site fact does not:
+;; the &%Menstruation itself.
+(diseaseProcess Menorrhagia Menstruation)
 
 (instance FemaleInfertility DiseaseOrSyndrome)
 (documentation FemaleInfertility EnglishWrittenLanguage "The condition of
@@ -22752,6 +23132,7 @@ cause.")
 (codeMapping ICD10CM "N97" FemaleInfertility)
 (diseaseSite FemaleInfertility FallopianTube)
 (diseaseSite FemaleInfertility Ovary)
+(diseaseSite FemaleInfertility Uterus)
 
 ;; 127. ICD-10 chapter XIV, N99: the complications of treatment
 ;;
