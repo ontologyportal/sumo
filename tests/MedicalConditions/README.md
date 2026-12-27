@@ -65,8 +65,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC441-MDC452 | precision | six pieces of guidance that landed together and interlock. `precision`, a new `TernaryPredicate` in Mid-level-ontology.kif stating the range a `Quantity` is known to lie in -- a refinement of `approximateValue`, which says two numbers are nearly equal and declines to say how nearly. The `Urethra` retyped from `BodyOrifice` to `BodyVessel`, since its own documentation calls it "a tube that connects the urinary bladder to the urinary meatus" and the meatus is the orifice; `Vagina` likewise. `BodyOrifice`'s axiom corrected, which said an orifice is the `HoleHostFn` of some hole -- the body part rather than the opening -- against its own documentation. `Azoospermia` added, which is what Klinefelter's "no sperm" needed all along rather than a way to count cells. `Pallor`'s disjunction written out at length. And the sedimentation rate stated as equal times and unequal distances, since SUMO has no relation for a rate of any kind. MDC447 is the one to read: it would have PASSED before this work, because `Semen` carried an axiom asserting that every instance contains a sperm cell, which made azoospermic semen impossible and contradicted the term's own documentation three lines above it. MDC451 and MDC452 do not close, on the same nesting limit MDC436 found |
 | MDC453-MDC472 | chapterZ | factors influencing health status -- the chapter for codes assigned when a diagnosis was not what the encounter was about, as letter R is the chapter for codes assigned when no diagnosis could be made. Ninety categories in four kinds with almost nothing in common: encounters (half the letter, a `Process` whose code names the purpose of a visit), statuses (an attribute that is not a disease), histories (a claim about another time or another person) and circumstances (not about the body at all). Letter Q was a cross-product of seven failure modes over body parts; this is the same idea one level up and larger -- about ten relations applied to the other twenty-one chapters, so thirty subcategories of screening differ only in what is screened for and thirty of personal history only in the body system. The suite therefore tests relations and not categories. `HealthStatus` is declared BESIDE `DiseaseOrSyndrome` where letter R's `ClinicalFinding` went inside it, and that contrast is the point of both. `Screening`'s axiom is the one place the letter depends on letter R: without `ClinicalFinding` there is no way to say that nothing prompted the test. Five of the six negative controls are one point in different vocabularies -- a history, a carrier state, a susceptibility and an exposure are none of them the disease -- and if any proved, the chapter would collapse into the twenty-one beside it. MDC463 is the only deontic code in ICD-10: do-not-resuscitate, as a `Prohibition` |
 | MDC473-MDC475 | cellshortage | two false facts, found while answering another session's question about which of its terms already existed. Eleven `diseaseCytopenia` facts were on master and two were wrong in the same way: the relation's DOMAIN takes any `Cell` and its AXIOM counts cells in `Blood`, so a shortage asserted over a cell that is not in blood said the cells were missing from the bloodstream. Melanocytes are the cells of the skin and sperm are in semen. `diseaseCellShortage` is `diseaseCytopenia` with the medium made an argument, and `diseaseCytopenia` is now derived from it with the medium fixed to `Blood`, so the nine genuinely haematological facts gain the general consequence and lose nothing. The third argument had to be a `SelfConnectedObject` subclass: `Blood` and `Semen` are `BodySubstance`s and so `Substance`s, `Skin` is an `AnatomicalStructure` and so a `CorpuscularObject`, and Merge.kif declares those two disjoint. MDC474 and MDC475 are regression guards rather than controls — they test no distinction the ontology draws, and fail if either false fact returns |
+| MDC484-MDC486 | kappa | the correction to what this file said about `KappaFn`. It had claimed, in several commit messages and above, that every counting claim here is assertable and unprovable — citing Merge.kif's documentation and the `GaveUp` results on MDC379 and MDC382. Both were weaker evidence than they looked. SUPr computes a cardinality over a `KappaFn` from asserted instances (MDC484) and computes two and compares them in under a second (MDC485). MDC486 is the control that keeps those from being a closed-world default: with no instances asserted the count does not come out zero. What actually fails is the comparative relations' axioms, where the cell type and medium are variables inside the `KappaFn` needing unification against a ground instance — the MDC436 limitation, not a counting one. The practical upshot is that MDC379 and MDC382 are rewritable to prove |
 
-Seventy-six are negative controls that must not prove: MDC020 (cholera is not
+Seventy-seven are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -438,9 +439,24 @@ positive will not close.
 The `KappaFn` pair is the one worth acting on eventually. Two of this file's
 relations now count things with it, `diseaseCytopenia` from chapter III and
 `diseaseChromosomeCount` from this chapter, and neither can be proved from.
-Merge.kif's own documentation for `KappaFn` says there is no axiomatic support
-for it, so this is a known gap being met rather than a defect found, but it
-does mean that every counting claim in this file is asserted and untested.
+
+**That used to read "every counting claim in this file is asserted and untested",
+on the authority of Merge.kif's documentation for `KappaFn` -- "the use of this
+function is discouraged, since there is currently no axiomatic support for it" --
+together with these two failures. It was too broad and is corrected by
+MDC484-MDC486.** SUPr computes `CardinalityFn` over a `KappaFn` perfectly well:
+one count from asserted instances proves, and two counts computed and compared
+prove in under a second. What fails is narrower and is not about `KappaFn` at
+all. It is these relations' own axioms, in which the cell type, the medium or the
+chromosome are variables inside the `KappaFn` that must be unified against a
+ground instance -- unification inside a reified formula argument, which is the
+MDC436 limitation. Asked through `diseaseCytopenia` the question gives up at 75
+seconds; asked in the ground shape it answers in one.
+
+So a counting claim here can be tested, by asserting the scenario and asking the
+ground counting question rather than asking for a relation's consequent. MDC379
+and MDC382 should be rewritten that way, and the failures above should be read as
+a fact about reified-formula unification rather than about counting.
 
 ## Chapter XVIII, symptoms and signs (MDC395-MDC424)
 
@@ -495,7 +511,7 @@ the premise directly it closes in a quarter of a second. The premise is asserted
 in the test file, which is this suite's convention anyway, but the difference is
 worth knowing before reading a `GaveUp` as a claim about the ontology.
 
-332 of the 475 prove with the native backend. Of the 143 it does not close, 84
+334 of the 478 prove with the native backend. Of the 144 it does not close, 84
 were recorded as proving with the embedded Vampire -- but 'recorded' is the
 right word for the forall-shaped ones among them, which that backend proves
 regardless of their truth. Run the embedded backend before concluding anything
