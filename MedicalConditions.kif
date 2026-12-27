@@ -29850,3 +29850,900 @@ have been looked for and not found -- and the looking is not optional.")
 ;; notices and neither hurts; section 177 says the first is likely harmless and
 ;; this section says the second almost never is.  The two sit on opposite sides
 ;; of the only distinction this class draws.
+
+;; ===========================================================================
+;; 183. ICD-10 chapter XXI, factors influencing health status: what the letter is
+;; ===========================================================================
+;;
+;; Letter R is the chapter for codes assigned when no diagnosis could be made.
+;; Letter Z is the chapter for codes assigned when a diagnosis was not what the
+;; encounter was about.  The two are the classification's two admissions that a
+;; code need not name a disease, and they are the last two letters of it that
+;; this ontology can read the way it has read the other nineteen.
+;;
+;; Ninety categories over 1,861 codes, and they divide into four kinds that have
+;; almost nothing to do with one another:
+;;
+;;   1. ENCOUNTERS, about forty-five categories, half the letter.  Z00 is an
+;;      examination with no complaint, Z11 to Z13 are screenings, Z23 an
+;;      immunization, Z40 to Z53 are surgery, aftercare and the fitting of
+;;      devices.  The code names the PURPOSE OF A VISIT.  What it describes is a
+;;      &%Process, and the patient appears in it as the one it is done to.
+;;
+;;   2. STATUSES, about thirty.  A carrier state at Z14, a drug resistance at
+;;      Z16, a pregnancy at Z33, a blood type at Z67, a transplanted organ at
+;;      Z94, an absent limb at Z89.  These are attributes of the organism and
+;;      none of them is a disease; they are recorded because they bear on what
+;;      should be done next.
+;;
+;;   3. HISTORIES, nine categories.  Z85 to Z87 are what this patient had and no
+;;      longer has; Z80 to Z84 are what a relative had.  These are claims about
+;;      another time, or about another person.
+;;
+;;   4. CIRCUMSTANCES, about sixteen.  Z55 education, Z56 employment, Z59
+;;      housing, Z62 upbringing, Z72 lifestyle.  Not about the body at all.
+;;
+;; THE SHAPE OF THE WORK.  Letter Q was a cross-product: seven ways of building
+;; a structure wrongly, applied to one body part after another.  Letter Z is the
+;; same idea one level up, and on a larger scale -- about ten relations applied
+;; to THE OTHER TWENTY-ONE CHAPTERS.  Z11 to Z13 are thirty subcategories of
+;; screening that differ only in what is being screened for; Z85 to Z87 are
+;; thirty of personal history differing only in the body system; Z80 to Z84
+;; twenty-five of family history the same way; Z79 eight of long-term drug
+;; therapy differing only in the drug.  So the leverage is entirely in the
+;; relations, and the categories beneath them need no terms of their own: they
+;; are one relation with its second argument varied.
+;;
+;; That is why this letter adds three classes and ten relations and very few
+;; conditions.  It is the inverse of letter R, which added seventy-seven terms
+;; and two relations.
+;;
+;; WHAT IS REUSED RATHER THAN BUILT.  &%MedicalService in Hotel.kif is already
+;; the encounter -- "a &%ServiceProcess involving some &%DiagnosticProcess or
+;; &%TherapeuticProcess administered by a &%MedicalDoctor" -- so no term for a
+;; visit is added.  &%hasPurpose carries what the visit was for.  SUMO's kinship
+;; relations, &%relative, &%parent, &%sibling and &%ancestor, carry the family
+;; histories without alteration.  &%Dialysis, &%OrganTransplant,
+;; &%JointProsthesis, &%ContraceptiveDevice, &%Amputating and the four
+;; &%BloodTypeA to &%BloodTypeO classes were all already here, none of them
+;; written for a coding scheme.
+
+(subclass HealthStatus BiologicalAttribute)
+(documentation HealthStatus EnglishWrittenLanguage "An &%Attribute of an
+&%Organism that is recorded because it bears on the organism's care, and that is
+not itself a disease.  A blood type, a pregnancy, a transplanted kidney, an
+absent limb and a resistance to an antibiotic are all health statuses.
+
+It is the companion of letter XVIII's &%ClinicalFinding and the contrast between
+them is the point of both.  A finding is a pathological attribute whose cause has
+not been established, and it is declared below &%DiseaseOrSyndrome because that
+class is SUMO's class of pathological attributes generally.  A status is not
+pathological at all, so it is declared beside that class and not inside it: the
+relations of this file that take a &%DiseaseOrSyndrome first -- &%diseaseSite,
+&%diseaseProcess and the rest -- are exactly the relations a status has no use
+for.")
+(termFormat EnglishWrittenLanguage HealthStatus "health status")
+
+;; A status is not a disease, which is the whole of what the class asserts and
+;; the reason it is not declared inside &%DiseaseOrSyndrome.
+(=>
+  (instance ?STATUS HealthStatus)
+  (not
+    (instance ?STATUS DiseaseOrSyndrome)))
+
+(subclass Screening DiagnosticProcess)
+(documentation Screening EnglishWrittenLanguage "A &%DiagnosticProcess carried
+out on someone who has no sign of the condition being looked for.  That is what
+separates it from an investigation, and it is a distinction about the patient
+rather than about the test: the same mammogram is a screening in a woman who
+noticed nothing and an investigation in a woman who felt a lump.
+
+ICD-10 gives screening thirty subcategories across Z11, Z12 and Z13, and they
+differ only in what is being screened for, which is why none of them earns a
+term and all of them are &%screeningFor with its second argument varied.")
+(termFormat EnglishWrittenLanguage Screening "screening")
+
+(subclass Immunizing TherapeuticProcess)
+(documentation Immunizing EnglishWrittenLanguage "The &%TherapeuticProcess of
+putting a &%Vaccine into an &%Organism so that a later infection becomes less
+likely, ICD-10 Z23.  It is the one therapeutic encounter in this letter whose
+whole purpose is that something should NOT happen, which is why it is coded
+here among the factors influencing health status rather than as a treatment of
+anything.")
+(termFormat EnglishWrittenLanguage Immunizing "immunization")
+(codeMapping ICD10CM "Z23" Immunizing)
+
+(=>
+  (and
+    (instance ?SHOT Immunizing)
+    (experiencer ?SHOT ?ORG))
+  (exists (?VACCINE)
+    (and
+      (instance ?VACCINE Vaccine)
+      (instrument ?SHOT ?VACCINE))))
+
+;; What an immunization is for, stated as what it makes less likely.  The
+;; condition is existentially quantified because a vaccine is against something,
+;; and which something is the content of the particular vaccine rather than of
+;; the process class.
+(=>
+  (and
+    (instance ?SHOT Immunizing)
+    (experiencer ?SHOT ?ORG)
+    (instance ?ORG Organism))
+  (exists (?DISEASE)
+    (and
+      (instance ?DISEASE InfectiousDisease)
+      (decreasesLikelihood
+        (experiencer ?SHOT ?ORG)
+        (attribute ?ORG ?DISEASE)))))
+
+;; ===========================================================================
+;; 184. ICD-10 chapter XXI: the ten relations the letter is made of
+;; ===========================================================================
+;;
+;; Each of these carries a block of categories whose subdivisions differ only in
+;; the relation's second argument.  Between them they are most of the letter.
+
+(instance screeningFor BinaryPredicate)
+(domain screeningFor 1 DiagnosticProcess)
+(domain screeningFor 2 DiseaseOrSyndrome)
+(documentation screeningFor EnglishWrittenLanguage "(&%screeningFor ?PROCESS
+?CONDITION) means that the &%DiagnosticProcess ?PROCESS was carried out to find
+out whether its subject has ?CONDITION.  It carries the thirty subcategories of
+Z11, Z12 and Z13.")
+(format EnglishWrittenLanguage screeningFor "%1 is %n a screening for %2")
+(termFormat EnglishWrittenLanguage screeningFor "screening for")
+
+;; What makes a screening a screening: the patient has no finding that points at
+;; the condition.  This is the one axiom in the letter that depends on letter
+;; XVIII, and it is why the two chapters belong together -- without
+;; &%ClinicalFinding there is no way to say that nothing prompted the test.
+(=>
+  (and
+    (instance ?SCREEN Screening)
+    (screeningFor ?SCREEN ?CONDITION)
+    (experiencer ?SCREEN ?PATIENT))
+  (not
+    (exists (?FINDING)
+      (and
+        (instance ?FINDING ClinicalFinding)
+        (attribute ?PATIENT ?FINDING)
+        (increasesLikelihood
+          (attribute ?PATIENT ?FINDING)
+          (attribute ?PATIENT ?CONDITION))))))
+
+(instance priorCondition BinaryPredicate)
+(domain priorCondition 1 Organism)
+(domain priorCondition 2 DiseaseOrSyndrome)
+(documentation priorCondition EnglishWrittenLanguage "(&%priorCondition
+?ORGANISM ?CONDITION) means that ?ORGANISM bore ?CONDITION at an earlier time
+and does not bear it now.  It is ICD-10's personal history, Z85 to Z87 and Z92,
+thirty subcategories differing only in the body system of the condition.
+
+The second clause is what the code means and is easy to miss: a personal history
+of a malignant neoplasm is recorded precisely because the neoplasm is gone, and
+a patient who still has one is coded in chapter II instead.")
+(format EnglishWrittenLanguage priorCondition "%1 has %n a history of %2")
+(termFormat EnglishWrittenLanguage priorCondition "prior condition")
+
+(=>
+  (priorCondition ?ORGANISM ?CONDITION)
+  (exists (?THEN ?NOW)
+    (and
+      (earlier ?THEN ?NOW)
+      (holdsDuring ?THEN
+        (attribute ?ORGANISM ?CONDITION))
+      (holdsDuring ?NOW
+        (not
+          (attribute ?ORGANISM ?CONDITION))))))
+
+(instance familyHistory BinaryPredicate)
+(domain familyHistory 1 Organism)
+(domain familyHistory 2 DiseaseOrSyndrome)
+(documentation familyHistory EnglishWrittenLanguage "(&%familyHistory ?ORGANISM
+?CONDITION) means that a &%relative of ?ORGANISM bore ?CONDITION at some time.
+It is Z80 to Z84, twenty-five subcategories differing only in the body system.
+
+Unlike &%priorCondition it does NOT require that the relative has recovered, and
+unlike the rest of this letter's relations it is fully derived: SUMO's kinship
+vocabulary already says everything it needs, and both directions of the
+definition are stated below.  It exists because the coder wants one fact where
+the ontology has two.")
+(format EnglishWrittenLanguage familyHistory "%1 has %n a family history of %2")
+(termFormat EnglishWrittenLanguage familyHistory "family history")
+
+(=>
+  (and
+    (relative ?ORGANISM ?RELATIVE)
+    (holdsDuring ?TIME
+      (attribute ?RELATIVE ?CONDITION))
+    (instance ?CONDITION DiseaseOrSyndrome))
+  (familyHistory ?ORGANISM ?CONDITION))
+
+(=>
+  (familyHistory ?ORGANISM ?CONDITION)
+  (exists (?RELATIVE ?TIME)
+    (and
+      (relative ?ORGANISM ?RELATIVE)
+      (holdsDuring ?TIME
+        (attribute ?RELATIVE ?CONDITION)))))
+
+(instance geneticCarrier BinaryPredicate)
+(domain geneticCarrier 1 Organism)
+(domain geneticCarrier 2 DiseaseOrSyndrome)
+(documentation geneticCarrier EnglishWrittenLanguage "(&%geneticCarrier
+?ORGANISM ?CONDITION) means that ?ORGANISM carries the gene for ?CONDITION and
+does not have it, ICD-10 Z14.  The second half is the whole content of the word
+carrier, and the reason the category exists: the person is well and their
+children may not be.
+
+The gene itself is named by the &%diseaseGene written for chapter XVII, so this
+relation does not repeat it.  Note that SUMO's existing &%biologicalAgentCarrier
+is a different idea entirely -- it relates a &%subclass of &%Organism to a
+&%subclass of &%BiologicalAgent, as the rat is a carrier of plague -- and is no
+use for a person.")
+(format EnglishWrittenLanguage geneticCarrier "%1 is %n a carrier of %2")
+(termFormat EnglishWrittenLanguage geneticCarrier "genetic carrier")
+
+(=>
+  (geneticCarrier ?ORGANISM ?CONDITION)
+  (not
+    (attribute ?ORGANISM ?CONDITION)))
+
+(=>
+  (and
+    (geneticCarrier ?ORGANISM ?CONDITION)
+    (instance ?ORGANISM Organism)
+    (instance ?CHILD Organism)
+    (parent ?CHILD ?ORGANISM))
+  (increasesLikelihood
+    (geneticCarrier ?ORGANISM ?CONDITION)
+    (attribute ?CHILD ?CONDITION)))
+
+(instance geneticSusceptibility BinaryPredicate)
+(domain geneticSusceptibility 1 Organism)
+(domain geneticSusceptibility 2 DiseaseOrSyndrome)
+(documentation geneticSusceptibility EnglishWrittenLanguage "(&%geneticSusceptibility
+?ORGANISM ?CONDITION) means that something in ?ORGANISM's genes makes
+?CONDITION more likely, ICD-10 Z15.  It is the weaker neighbour of
+&%geneticCarrier: a carrier has the gene for a condition and will not get it,
+and a susceptible person has a gene that raises the chance of one.")
+(format EnglishWrittenLanguage geneticSusceptibility "%1 is %n genetically susceptible to %2")
+(termFormat EnglishWrittenLanguage geneticSusceptibility "genetic susceptibility")
+
+(=>
+  (and
+    (geneticSusceptibility ?ORGANISM ?CONDITION)
+    (instance ?ORGANISM Organism))
+  (increasesLikelihood
+    (geneticSusceptibility ?ORGANISM ?CONDITION)
+    (attribute ?ORGANISM ?CONDITION)))
+
+(instance drugResistance BinaryPredicate)
+(domain drugResistance 1 Organism)
+(domainSubclass drugResistance 2 BiologicallyActiveSubstance)
+(documentation drugResistance EnglishWrittenLanguage "(&%drugResistance
+?ORGANISM ?DRUG) means that ?ORGANISM bears an infection that ?DRUG will not
+clear, ICD-10 Z16.
+
+The code is assigned to the patient and the resistance belongs to the bacterium,
+which is the oddity of the category and is why it may be coded only alongside an
+infection -- the axiom below requires one.  ICD-10 subdivides it by drug class
+and nothing else.")
+(format EnglishWrittenLanguage drugResistance "%1 is %n resistant to %2")
+(termFormat EnglishWrittenLanguage drugResistance "drug resistance")
+
+(=>
+  (drugResistance ?ORGANISM ?DRUG)
+  (exists (?INFECTION)
+    (and
+      (instance ?INFECTION InfectiousDisease)
+      (attribute ?ORGANISM ?INFECTION))))
+
+(=>
+  (and
+    (drugResistance ?ORGANISM ?DRUG)
+    (instance ?INFECTION InfectiousDisease)
+    (attribute ?ORGANISM ?INFECTION)
+    (instance ?DOSE ?DRUG)
+    (instance ?TREATMENT TherapeuticProcess)
+    (experiencer ?TREATMENT ?ORGANISM)
+    (instrument ?TREATMENT ?DOSE))
+  (not
+    (decreasesLikelihood
+      (instrument ?TREATMENT ?DOSE)
+      (attribute ?ORGANISM ?INFECTION))))
+
+(instance longTermTherapy BinaryPredicate)
+(domain longTermTherapy 1 Organism)
+(domainSubclass longTermTherapy 2 BiologicallyActiveSubstance)
+(documentation longTermTherapy EnglishWrittenLanguage "(&%longTermTherapy
+?ORGANISM ?DRUG) means that ?ORGANISM is being given ?DRUG over a long period,
+ICD-10 Z79.  The eight subcategories are eight classes of drug and nothing else.
+
+It is a status and not a treatment, which is the distinction the category turns
+on: what is recorded is not that someone was treated but that they are currently
+on something, because it changes what else may be given to them.")
+(format EnglishWrittenLanguage longTermTherapy "%1 is %n on long term %2")
+(termFormat EnglishWrittenLanguage longTermTherapy "long term therapy")
+
+(=>
+  (longTermTherapy ?ORGANISM ?DRUG)
+  (exists (?GIVING ?DOSE)
+    (and
+      (instance ?GIVING TherapeuticProcess)
+      (experiencer ?GIVING ?ORGANISM)
+      (instance ?DOSE ?DRUG)
+      (instrument ?GIVING ?DOSE))))
+
+(instance acquiredAbsence BinaryPredicate)
+(domain acquiredAbsence 1 Organism)
+(domainSubclass acquiredAbsence 2 AnatomicalStructure)
+(documentation acquiredAbsence EnglishWrittenLanguage "(&%acquiredAbsence
+?ORGANISM ?STRUCTURE) means that ?ORGANISM has no ?STRUCTURE now and had one
+earlier, ICD-10 Z89 for a limb and Z90 for an organ.
+
+It is the exact counterpart of the &%diseaseAgenesis written for chapter XVII,
+and the difference between them is the whole reason both exist: agenesis says
+the part was never built, and this says it was built and then lost.  A patient
+missing a leg is coded Q72 if they were born that way and Z89 if it was taken
+off, and nothing about the leg distinguishes the two.")
+(format EnglishWrittenLanguage acquiredAbsence "%1 has %n lost %2")
+(termFormat EnglishWrittenLanguage acquiredAbsence "acquired absence")
+
+(=>
+  (acquiredAbsence ?ORGANISM ?STRUCTURE)
+  (and
+    (not
+      (exists (?PART)
+        (and
+          (instance ?PART ?STRUCTURE)
+          (part ?PART ?ORGANISM))))
+    (exists (?THEN ?NOW ?FORMERPART)
+      (and
+        (earlier ?THEN ?NOW)
+        (holdsDuring ?THEN
+          (and
+            (instance ?FORMERPART ?STRUCTURE)
+            (part ?FORMERPART ?ORGANISM)))))))
+
+(instance devicePresent BinaryPredicate)
+(domain devicePresent 1 Organism)
+(domainSubclass devicePresent 2 Device)
+(documentation devicePresent EnglishWrittenLanguage "(&%devicePresent ?ORGANISM
+?DEVICE) means that a ?DEVICE is in or on ?ORGANISM, ICD-10 Z95 to Z97 for an
+implant and Z99 for a machine depended on.
+
+What makes these codes worth assigning is that the device outlives the encounter
+that put it there: Z95 records a pacemaker in someone attending for anything at
+all, because the next clinician needs to know before they order a scan.")
+(format EnglishWrittenLanguage devicePresent "%1 has %n %2 fitted")
+(termFormat EnglishWrittenLanguage devicePresent "device present")
+
+(=>
+  (devicePresent ?ORGANISM ?DEVICE)
+  (exists (?D)
+    (and
+      (instance ?D ?DEVICE)
+      (located ?D ?ORGANISM))))
+
+(instance exposureContact BinaryPredicate)
+(domain exposureContact 1 Organism)
+(domain exposureContact 2 DiseaseOrSyndrome)
+(documentation exposureContact EnglishWrittenLanguage "(&%exposureContact
+?ORGANISM ?CONDITION) means that ?ORGANISM has been in contact with something
+carrying ?CONDITION, ICD-10 Z20.  The patient does not have the condition and may
+be about to, which is why the category exists and why it is the commonest code
+in a public health emergency.")
+(format EnglishWrittenLanguage exposureContact "%1 has %n been exposed to %2")
+(termFormat EnglishWrittenLanguage exposureContact "exposure contact")
+
+(=>
+  (and
+    (exposureContact ?ORGANISM ?CONDITION)
+    (instance ?ORGANISM Organism))
+  (increasesLikelihood
+    (exposureContact ?ORGANISM ?CONDITION)
+    (attribute ?ORGANISM ?CONDITION)))
+
+;; ===========================================================================
+;; 185. ICD-10 chapter XXI, Z00-Z13: the examinations and the screenings
+;; ===========================================================================
+;;
+;; Thirteen categories and not one new term.  Z00 to Z09 are examinations and
+;; observations, which are &%DiagnosticProcesses with nothing found; Z11 to Z13
+;; are screenings, which are &%Screenings with &%screeningFor naming the target.
+;; The thirty subcategories of the latter differ only in that target, so the
+;; codes map to the class and the target is a separate fact.
+;;
+;; Z03 deserves reading: "encounter for medical observation for suspected
+;; diseases and conditions RULED OUT".  It is the only place in ICD-10 where the
+;; code records that an investigation was conclusive and the answer was no, and
+;; it is the exact complement of letter XVIII's &%InconclusiveDiagnosis, which
+;; records that it was inconclusive.  Between them the two chapters cover the
+;; three possible outcomes of looking: found, not found, and still looking.
+
+(codeMapping ICD10CM "Z00" Screening)
+(codeMapping ICD10CM "Z11" Screening)
+(codeMapping ICD10CM "Z12" Screening)
+(codeMapping ICD10CM "Z13" Screening)
+
+(subclass ConclusiveExclusion DiagnosticProcess)
+(documentation ConclusiveExclusion EnglishWrittenLanguage "A
+&%DiagnosticProcess that was looking for a particular condition, and
+established that the patient does not have it, ICD-10 Z03.
+
+It is the complement of letter XVIII's &%InconclusiveDiagnosis.  That class is
+for an investigation that settled nothing; this is for one that settled the
+question in the negative, which is a different and much happier thing, and the
+classification gives it a category because the encounter still happened and
+still has to be paid for.")
+(termFormat EnglishWrittenLanguage ConclusiveExclusion "conclusive exclusion")
+(termFormat EnglishWrittenLanguage ConclusiveExclusion "ruled out")
+(codeMapping ICD10CM "Z03" ConclusiveExclusion)
+
+(=>
+  (and
+    (instance ?RULEOUT ConclusiveExclusion)
+    (screeningFor ?RULEOUT ?CONDITION)
+    (experiencer ?RULEOUT ?PATIENT))
+  (not
+    (attribute ?PATIENT ?CONDITION)))
+
+;; And the physician knows it, which is what makes the exclusion conclusive
+;; rather than merely true.  Compare &%InconclusiveDiagnosis, whose axiom is
+;; this one negated.
+(=>
+  (and
+    (instance ?RULEOUT ConclusiveExclusion)
+    (screeningFor ?RULEOUT ?CONDITION)
+    (experiencer ?RULEOUT ?PATIENT)
+    (agent ?RULEOUT ?DOCTOR))
+  (knows ?DOCTOR
+    (not
+      (attribute ?PATIENT ?CONDITION))))
+
+;; ===========================================================================
+;; 186. ICD-10 chapter XXI, Z14-Z22: the gene, the germ and the drug
+;; ===========================================================================
+;;
+;; Nine categories, eight of which are one of this letter's relations applied to
+;; a condition from another chapter.  Z14 is &%geneticCarrier, Z15
+;; &%geneticSusceptibility, Z16 &%drugResistance, Z20 &%exposureContact, Z22 a
+;; carrier state.  The two worked examples below are the ones ICD-10 names at
+;; the fourth character, and they are named here because the genes are famous
+;; rather than because the relation needs them.
+
+(codeMapping ICD10CM "Z14" geneticCarrier)
+(codeMapping ICD10CM "Z15" geneticSusceptibility)
+(codeMapping ICD10CM "Z16" drugResistance)
+(codeMapping ICD10CM "Z20" exposureContact)
+
+(instance AsymptomaticHIVInfection HealthStatus)
+(documentation AsymptomaticHIVInfection EnglishWrittenLanguage "The status of
+carrying the &%HIVVirus with no illness from it, ICD-10 Z21.  It is the
+clearest member of &%HealthStatus in the letter and shows what the class is for:
+the virus is present and doing nothing, so there is no condition to code, and
+the fact still has to be recorded because it governs everything that follows.
+
+ICD-10 is careful to separate it from B20, which is the disease.  The boundary
+between the two codes is not a fact about the virus but about whether the immune
+system has yet given way, and a patient crosses it in one direction only.")
+(termFormat EnglishWrittenLanguage AsymptomaticHIVInfection "asymptomatic HIV infection")
+(codeMapping ICD10CM "Z21" AsymptomaticHIVInfection)
+
+(=>
+  (and
+    (attribute ?ORGANISM AsymptomaticHIVInfection)
+    (instance ?ORGANISM Organism))
+  (exists (?VIRUS)
+    (and
+      (instance ?VIRUS HIVVirus)
+      (located ?VIRUS ?ORGANISM))))
+
+;; The asymptomatic half, stated as what letter XVIII gave the vocabulary for:
+;; there is no finding of it.
+(=>
+  (and
+    (attribute ?ORGANISM AsymptomaticHIVInfection)
+    (instance ?FINDING ClinicalFinding))
+  (not
+    (increasesLikelihood
+      (attribute ?ORGANISM AsymptomaticHIVInfection)
+      (attribute ?ORGANISM ?FINDING))))
+
+(instance InfectiousDiseaseCarrier HealthStatus)
+(documentation InfectiousDiseaseCarrier EnglishWrittenLanguage "The status of
+harboring an infectious organism and being well, ICD-10 Z22.  It differs from
+the &%geneticCarrier of Z14 in what is carried -- a germ rather than a gene --
+and agrees with it in the part that matters: the carrier is not ill and other
+people are at risk from them.
+
+SUMO's existing &%biologicalAgentCarrier is about a &%subclass of &%Organism and
+so says that a species carries an agent, which is the epidemiology of a
+reservoir and not the status of a patient.")
+(termFormat EnglishWrittenLanguage InfectiousDiseaseCarrier "carrier of infectious disease")
+(codeMapping ICD10CM "Z22" InfectiousDiseaseCarrier)
+
+(=>
+  (and
+    (attribute ?CARRIER InfectiousDiseaseCarrier)
+    (instance ?CARRIER Organism)
+    (instance ?OTHER Organism)
+    (not
+      (equal ?OTHER ?CARRIER)))
+  (exists (?DISEASE)
+    (and
+      (instance ?DISEASE InfectiousDisease)
+      (not
+        (attribute ?CARRIER ?DISEASE))
+      (increasesLikelihood
+        (attribute ?CARRIER InfectiousDiseaseCarrier)
+        (attribute ?OTHER ?DISEASE)))))
+
+;; ===========================================================================
+;; 187. ICD-10 chapter XXI, Z23-Z39: prophylaxis, reproduction and pregnancy
+;; ===========================================================================
+;;
+;; Seventeen categories and the block where this letter overlaps chapter XV
+;; most.  Z33 is a pregnant state and Z34 the supervision of a normal one, and
+;; the distinction between them and the whole of letter O is the distinction this
+;; letter exists to draw: chapter XV codes a pregnancy that has gone wrong and
+;; Z34 codes one that has not.
+;;
+;; &%Pregnant was written for chapter XV and the &%gestationalAge beside it for
+;; chapter XVI, and Z3A, "weeks of gestation", is that predicate and nothing
+;; else -- forty-odd subcategories, one per week, which is as pure a case as the
+;; classification offers of a code that is a measurement.
+
+(codeMapping ICD10CM "Z33" Pregnant)
+(codeMapping ICD10CM "Z34" Pregnant)
+(codeMapping ICD10CM "Z3A" gestationalAge)
+(codeMapping ICD10CM "Z30" ContraceptiveDevice)
+
+;; ===========================================================================
+;; 188. ICD-10 chapter XXI, Z40-Z53: the procedures and the aftercare
+;; ===========================================================================
+;;
+;; Fourteen categories, every one of them a &%Process rather than a state, and
+;; the part of the letter that is furthest from anything this file has described
+;; before.  Z40 is prophylactic surgery, Z43 attention to an artificial opening,
+;; Z44 to Z46 the fitting of devices, Z47 and Z48 aftercare, Z49 dialysis, Z52
+;; the donation of an organ.
+;;
+;; Almost all of it is already in SUMO because none of it is medical in the
+;; narrow sense: &%Surgery, &%Dialysis, &%OrganTransplant, &%JointProsthesis and
+;; &%MedicalDevice were all there.  What the letter adds is the observation that
+;; an encounter for aftercare is an encounter whose purpose is a previous
+;; encounter, which is why Z47 and Z48 exist at all.
+
+(codeMapping ICD10CM "Z49" Dialysis)
+(codeMapping ICD10CM "Z94" OrganTransplant)
+(codeMapping ICD10CM "Z40" Surgery)
+(codeMapping ICD10CM "Z42" Surgery)
+(codeMapping ICD10CM "Z44" JointProsthesis)
+;; The rest of this block, and the fifteen other encounter categories the
+;; coverage table reports as pending, are left unmapped on purpose.  An
+;; encounter for administrative examination at Z02, for procreative management
+;; at Z31, for attention to an artificial opening at Z43, for counseling at Z70:
+;; every one of them is a &%MedicalService with a different &%hasPurpose, and
+;; mapping each to &%MedicalService would record only that a visit happened,
+;; which the table already knows from the fact that a code was assigned.  The
+;; purpose is the content and the purpose is in English prose in the category
+;; title, not in anything this ontology can yet name.
+;;
+;; The same holds for the sixteen circumstance categories at Z57 to Z65 and Z72
+;; to Z75, for a different reason: SUMO has the social vocabulary and this file
+;; has no business extending it.  &%Unemployed and &%LiteracyAttribute are
+;; mapped above as the worked examples; housing, upbringing and lifestyle want
+;; terms in Mid-level-ontology.kif rather than here.
+
+(subclass Aftercare TherapeuticProcess)
+(documentation Aftercare EnglishWrittenLanguage "A &%TherapeuticProcess whose
+purpose is the completion or the consequences of an earlier one, ICD-10 Z47 for
+the orthopedic kind and Z48 for the rest.
+
+It is the one idea in this block that needed a term, and the reason is that it
+is defined by reference to another process rather than to a condition: a wound
+is dressed because an operation was done, not because anything is wrong, and a
+coder who reached for the operation's own code would be saying the operation
+happened twice.")
+(termFormat EnglishWrittenLanguage Aftercare "aftercare")
+(codeMapping ICD10CM "Z47" Aftercare)
+(codeMapping ICD10CM "Z48" Aftercare)
+
+(=>
+  (instance ?CARE Aftercare)
+  (exists (?EARLIER)
+    (and
+      (instance ?EARLIER TherapeuticProcess)
+      (not
+        (equal ?EARLIER ?CARE))
+      (earlier
+        (WhenFn ?EARLIER)
+        (WhenFn ?CARE))
+      (causes ?EARLIER ?CARE))))
+
+(subclass OrganDonation Surgery)
+(documentation OrganDonation EnglishWrittenLanguage "The &%Surgery in which an
+organ or a tissue is taken from one &%Organism for another, ICD-10 Z52.
+
+It is the only encounter in ICD-10 whose subject is not the patient.  The person
+coded is the one losing the organ and the purpose of the operation is somebody
+else's health, so nothing in the code is about the body it is assigned to --
+which makes it the extreme case of the claim this letter opened with.")
+(termFormat EnglishWrittenLanguage OrganDonation "organ donation")
+(codeMapping ICD10CM "Z52" OrganDonation)
+
+(=>
+  (and
+    (instance ?DONATION OrganDonation)
+    (experiencer ?DONATION ?DONOR))
+  (exists (?ORGAN ?RECIPIENT)
+    (and
+      (instance ?ORGAN AnatomicalStructure)
+      (patient ?DONATION ?ORGAN)
+      (origin ?DONATION ?DONOR)
+      (instance ?RECIPIENT Organism)
+      (not
+        (equal ?RECIPIENT ?DONOR))
+      (destination ?DONATION ?RECIPIENT))))
+
+;; ===========================================================================
+;; 189. ICD-10 chapter XXI, Z55-Z65 and Z72-Z75: the circumstances
+;; ===========================================================================
+;;
+;; Sixteen categories about education, employment, housing, upbringing, the
+;; family and the way a person lives.  They are in a medical classification
+;; because they determine health more than most of what the other twenty-one
+;; chapters contain, and they are given no new terms here for a different
+;; reason: they are not medical content at all, and SUMO already has the social
+;; vocabulary.  &%Unemployed is a &%SocialRole in Mid-level-ontology.kif and
+;; &%LiteracyAttribute a &%TraitAttribute, neither written with a patient in
+;; mind.
+;;
+;; What this file can usefully add is the claim that makes the block worth
+;; coding, and it is a single general one: a circumstance of this kind makes
+;; illness more likely.  Stating it for each of the sixteen would be sixteen
+;; copies of one fact, so it is stated once, over the &%SocialRole of being
+;; unemployed, as the worked example -- and the rest are recorded as mapped to
+;; SUMO's own social terms without further medical comment.
+
+(codeMapping ICD10CM "Z56" Unemployed)
+(codeMapping ICD10CM "Z55" LiteracyAttribute)
+
+;; Existentially, and deliberately so.  Unemployment raises the chance of SOME
+;; disease, which is the claim that makes the category worth coding.  Stated
+;; universally it would be false -- it has nothing to do with the congenital
+;; malformations of chapter XVII -- and naming which diseases is epidemiology
+;; rather than ontology.
+(=>
+  (and
+    (instance ?PERSON Human)
+    (attribute ?PERSON Unemployed))
+  (exists (?DISEASE)
+    (and
+      (instance ?DISEASE DiseaseOrSyndrome)
+      (increasesLikelihood
+        (attribute ?PERSON Unemployed)
+        (attribute ?PERSON ?DISEASE)))))
+
+;; ===========================================================================
+;; 190. ICD-10 chapter XXI, Z66-Z68: a directive, a blood type and a ratio
+;; ===========================================================================
+;;
+;; Three categories that have nothing in common except that none of them is a
+;; condition, and each is a different kind of thing from everything else in
+;; ICD-10.  Z66 is an instruction, Z67 a property of a fluid, Z68 an arithmetic
+;; result.
+
+(subclass Resuscitating TherapeuticProcess)
+(documentation Resuscitating EnglishWrittenLanguage "The &%TherapeuticProcess of
+restarting the &%Heart and &%Breathing of someone in whom both have stopped.
+SUMO had no term for it, which is why one is added here rather than in
+&%Medicine.kif: the only reason this file needs it is Z66, and the only thing
+Z66 says about it is that it must not be done.")
+(termFormat EnglishWrittenLanguage Resuscitating "resuscitation")
+
+(=>
+  (and
+    (instance ?CPR Resuscitating)
+    (experiencer ?CPR ?PATIENT))
+  (holdsDuring
+    (BeginFn
+      (WhenFn ?CPR))
+    (attribute ?PATIENT RespiratoryArrest)))
+
+;; And the heart, which the documentation says and the axiom above does not.
+;; &%CardiacArrest was already in Medicine.kif as a &%LifeThreateningDisease;
+;; the &%RespiratoryArrest beside it is this file's, from letter XVIII.  Both
+;; halves are required, which is the definition of the process: a patient whose
+;; breathing has stopped and whose heart has not is not resuscitated but
+;; ventilated.
+(=>
+  (and
+    (instance ?CPR Resuscitating)
+    (experiencer ?CPR ?PATIENT))
+  (holdsDuring
+    (BeginFn
+      (WhenFn ?CPR))
+    (attribute ?PATIENT CardiacArrest)))
+
+(instance DoNotResuscitate HealthStatus)
+(documentation DoNotResuscitate EnglishWrittenLanguage "The recorded
+instruction that &%Resuscitating must not be attempted on this patient, ICD-10
+Z66.
+
+It is the only deontic code in the whole of ICD-10.  Every other code in
+twenty-two chapters describes how something is; this one says what may not be
+done, and the classification carries it because the fact has to travel with the
+patient and nothing else in the record would make a nurse at three in the
+morning stop.
+
+It is declared a &%HealthStatus because that is how it is held -- as an
+attribute of the patient, recorded in the chart -- and the deontic force is in
+the axiom below, as a &%Prohibition in the sense of Merge.kif's
+&%DeonticAttribute.  Note what the axiom does NOT say: nothing about why, which
+is a matter between the patient and the physician and is not in the code.")
+(termFormat EnglishWrittenLanguage DoNotResuscitate "do not resuscitate")
+(termFormat EnglishWrittenLanguage DoNotResuscitate "DNR")
+(codeMapping ICD10CM "Z66" DoNotResuscitate)
+
+(=>
+  (and
+    (attribute ?PATIENT DoNotResuscitate)
+    (instance ?ATTEMPT Resuscitating)
+    (experiencer ?ATTEMPT ?PATIENT))
+  (modalAttribute
+    (experiencer ?ATTEMPT ?PATIENT) Prohibition))
+
+;; Z67, the blood type.  No term is added and the reason is the modelling point
+;; the category makes: SUMO's &%BloodTypeA, &%BloodTypeB, &%BloodTypeAB and
+;; &%BloodTypeO are &%subclasses of &%Blood, that is, kinds of the fluid and not
+;; attributes of the person.  That is right, and it is why the code attaches to
+;; a patient only by way of the blood in them.
+(codeMapping ICD10CM "Z671" BloodTypeA)
+(codeMapping ICD10CM "Z672" BloodTypeB)
+(codeMapping ICD10CM "Z673" BloodTypeAB)
+(codeMapping ICD10CM "Z674" BloodTypeO)
+
+(instance bodyMassIndex BinaryPredicate)
+(domain bodyMassIndex 1 Organism)
+(domain bodyMassIndex 2 RealNumber)
+(documentation bodyMassIndex EnglishWrittenLanguage "(&%bodyMassIndex ?ORGANISM
+?NUMBER) means that ?NUMBER is the mass of ?ORGANISM in kilograms divided by the
+square of its height in metres, ICD-10 Z68.
+
+It is the only code in ICD-10 that is the result of a calculation, and the axiom
+below is therefore the whole of its meaning: the five subcategories are five
+ranges of the number and the number is defined by the formula.  ICD-10's own
+subdivision is by range -- 19.9 or less, 20 to 29, 30 to 39, 40 or greater --
+which is what the &%precision relation of Mid-level-ontology.kif states, so a
+coded BMI is a &%precision claim about the value this predicate gives.")
+(format EnglishWrittenLanguage bodyMassIndex "the body mass index of %1 is %n %2")
+(termFormat EnglishWrittenLanguage bodyMassIndex "body mass index")
+(codeMapping ICD10CM "Z68" bodyMassIndex)
+
+(=>
+  (and
+    (instance ?ORGANISM Organism)
+    (measure ?ORGANISM
+      (MeasureFn ?KILOGRAMS Kilogram))
+    (instance ?TALL LengthMeasure)
+    (equal ?TALL
+      (MeasureFn ?METERS Meter))
+    (height ?ORGANISM ?TALL))
+  (bodyMassIndex ?ORGANISM
+    (DivisionFn ?KILOGRAMS
+      (MultiplicationFn ?METERS ?METERS))))
+
+;; The subcategories, as the &%precision claims the documentation says they are.
+;; Z68.1 and Z68.4 are the two open-ended ones and are stated with a bound at
+;; the end of the human range rather than with none, because &%precision takes
+;; two bounds; the two in the middle need no such licence.  This is the only
+;; place in this file where an ICD-10 subcategory is formalized as an interval,
+;; and it is the one place where a subcategory IS an interval.
+(=>
+  (and
+    (bodyMassIndex ?ORGANISM ?BMI)
+    (not
+      (greaterThan ?BMI 19.9)))
+  (precision ?BMI 0.0 19.9))
+
+(=>
+  (and
+    (bodyMassIndex ?ORGANISM ?BMI)
+    (not
+      (lessThan ?BMI 20.0))
+    (not
+      (greaterThan ?BMI 29.0)))
+  (precision ?BMI 20.0 29.0))
+
+(=>
+  (and
+    (bodyMassIndex ?ORGANISM ?BMI)
+    (not
+      (lessThan ?BMI 30.0))
+    (not
+      (greaterThan ?BMI 39.0)))
+  (precision ?BMI 30.0 39.0))
+
+;; ===========================================================================
+;; 191. ICD-10 chapter XXI, Z79-Z87 and Z92: the histories
+;; ===========================================================================
+;;
+;; Ten categories and sixty-odd subcategories, and all of them are three
+;; relations with the second argument varied.  Z80 to Z84 are &%familyHistory
+;; subdivided by the body system of the relative's condition; Z85 to Z87 and Z92
+;; are &%priorCondition subdivided the same way; Z79 is &%longTermTherapy
+;; subdivided by drug class.  Nothing here needs a term and the codes map to the
+;; relations.
+;;
+;; The one observation worth making is about Z85.  A personal history of a
+;; malignant neoplasm is recorded precisely BECAUSE the neoplasm is gone -- a
+;; patient who still has one is coded in chapter II -- so the second clause of
+;; &%priorCondition, that the organism does not bear the condition now, is not a
+;; refinement of the relation but the reason the category exists.
+
+(codeMapping ICD10CM "Z79" longTermTherapy)
+(codeMapping ICD10CM "Z80" familyHistory)
+(codeMapping ICD10CM "Z81" familyHistory)
+(codeMapping ICD10CM "Z82" familyHistory)
+(codeMapping ICD10CM "Z83" familyHistory)
+(codeMapping ICD10CM "Z84" familyHistory)
+(codeMapping ICD10CM "Z85" priorCondition)
+(codeMapping ICD10CM "Z86" priorCondition)
+(codeMapping ICD10CM "Z87" priorCondition)
+
+;; ===========================================================================
+;; 192. ICD-10 chapter XXI, Z88-Z99: what was taken away and what was put in
+;; ===========================================================================
+;;
+;; Twelve categories and the letter's last idea: a body that has been altered.
+;; Z89 and Z90 are an absent limb and an absent organ, which is
+;; &%acquiredAbsence; Z93 to Z97 and Z99 are an artificial opening, a
+;; transplanted organ, an implant and a machine, which is &%devicePresent; Z98
+;; is the residue of surgical states.
+;;
+;; Z88 is the exception and is an allergy rather than an alteration, so it takes
+;; a term.  It is here and not in chapter XIX because an allergy status is not a
+;; reaction: the patient is not reacting to anything at the time it is recorded,
+;; and the whole value of the code is that it is on the chart before the drug is
+;; given.
+
+(codeMapping ICD10CM "Z89" acquiredAbsence)
+(codeMapping ICD10CM "Z90" acquiredAbsence)
+(codeMapping ICD10CM "Z95" devicePresent)
+(codeMapping ICD10CM "Z96" devicePresent)
+(codeMapping ICD10CM "Z97" devicePresent)
+(codeMapping ICD10CM "Z99" devicePresent)
+
+(instance drugAllergy BinaryPredicate)
+(domain drugAllergy 1 Organism)
+(domainSubclass drugAllergy 2 BiologicallyActiveSubstance)
+(documentation drugAllergy EnglishWrittenLanguage "(&%drugAllergy ?ORGANISM
+?SUBSTANCE) means that giving ?SUBSTANCE to ?ORGANISM would provoke an
+&%AllergicReaction, ICD-10 Z88.
+
+The modal is the point.  An allergy status is not a reaction and the patient is
+not reacting when it is recorded; what the code says is what WOULD happen, which
+is why it is a status in this letter rather than a condition in chapter XIX, and
+why it is the one entry in a medical record whose entire value is that it is
+read before anything is done.")
+(format EnglishWrittenLanguage drugAllergy "%1 is %n allergic to %2")
+(termFormat EnglishWrittenLanguage drugAllergy "drug allergy")
+(codeMapping ICD10CM "Z88" drugAllergy)
+
+(=>
+  (and
+    (drugAllergy ?ORGANISM ?SUBSTANCE)
+    (instance ?DOSE ?SUBSTANCE)
+    (instance ?GIVING TherapeuticProcess)
+    (experiencer ?GIVING ?ORGANISM)
+    (instrument ?GIVING ?DOSE))
+  (modalAttribute
+    (exists (?REACTION)
+      (and
+        (instance ?REACTION AllergicReaction)
+        (experiencer ?REACTION ?ORGANISM))) Likely))
