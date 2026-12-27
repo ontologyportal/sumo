@@ -55,8 +55,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC317-MDC324 | docaxiom | the axioms added when chapters XIII and XIV were audited against their own documentation. `PeriprostheticFracture` prompted it: M97's prose said the implant is stiffer than the bone and concentrates load where it ends, and its facts said `BoneFracture` + `diseaseSite Bone`, which is true of every fracture in the file. `docaxiom.py` could not have caught it — the tool flags `&%` links that never co-occur with the term, and SUMO had no prosthesis of any kind, so there was no link to flag. MDC318 is the negative control in MDC317's exact shape (a pathological fracture is not caused by a prosthesis), which is what shows MDC317's proof uses the real `instrument` clause rather than merely the fact that a bone is broken |
 | MDC325-MDC329 | docaxiom | the axioms added when letters A to L were audited the same way. The audit's main result was negative and is recorded in the commit: most of the 640 flags over those letters are over-reporting, and the largest apparent group — fourteen endocrine conditions whose documentation says a gland puts something "into the Blood" — is an artefact in its entirety, because `diseaseHypersecretion` and `diseaseHyposecretion` already carry that comparison over `Blood` in their own axioms. What was genuinely missing was mostly scars: `Cirrhosis` is documented as a liver replaced by scar, with hepatic failure and portal hypertension said to follow from it and nothing else needing to be said — and it had neither the scar nor either entailment. `Splenomegaly` had no formula of any kind. MDC328 is the negative control in MDC327's shape |
 | MDC330-MDC349 | chapterO | pregnancy and childbirth, the one chapter whose subject is a state rather than an organ: the same hypertension is chapter IX before pregnancy and O10 during it. SUMO already had the state — `Pregnant`, in `Mid-level-ontology.kif` — so the chapter hangs on it once rather than category by category, through `PregnancyRelatedCondition`, a class of attributes like `ToxinMediatedDisease`, whose single axiom gives every member the entailment that its bearer is `Pregnant` and, through MLO's own axiom, `Female`. SUMO also already had the event, spelled `Fertilization` with an s — which is why searching for the American spelling finds only `Fertilizer`, the stuff spread on fields — carrying both axioms this chapter would have written. Its one new relation is `diseaseFetalEffect`, for a condition of one organism whose harm falls on another, which is what O35 and O36's 630 codes are: categories of maternal care for someone else. The relation asserts that the fetus is NOT a part of the mother, and the whole of obstetrics follows from there being two patients |
+| MDC350-MDC369 | chapterP | the perinatal period, the one chapter indexed by a window of time rather than by anything in the world. ICD-10's own note is that its codes are for conditions that originate in the perinatal period "even if death or morbidity occurs later", so a disease of a baby that began after the window is filed elsewhere and a disease of a forty-year-old that began inside it is filed here. That is `PerinatalCondition`, whose single axiom says there was a time at which the bearer bore the condition and was a `Newborn` -- and deliberately not that the bearer is a newborn now, which is what lets the condition outlast the window. `Newborn` is added as the fourth member of MLO's life stages, below `HumanBaby`, because a year is too coarse for a chapter that is over in four weeks. Two subclasses carry the rest: `TransitoryNeonatalCondition`, which is the idea ICD-10 names in P70 to P74 and which no earlier letter had to express -- a condition that ends of itself, stated as a later interval in which the bearer does not bear it -- and `BirthInjury`, whose cause is an event rather than a state. The two new relations run the opposite way to chapter XV's `diseaseFetalEffect`: `diseaseMaternalCause` for P00-P04, and `diseaseMaternalAntibody`, which is chapter XIII's `diseaseAutoantibody` with nothing wrong with either immune system |
 
-Forty-five are negative controls that must not prove: MDC020 (cholera is not
+Fifty are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -95,8 +96,25 @@ disturbance of movement and nothing about tissue), MDC300 (hematuria puts no
 protein in the urine, which is the distinction the whole first block of
 chapter XIV is sorted by), MDC307 (a pelvic infection puts no endometrial
 tissue in an ovary -- the same ground shape as MDC306, which is how MDC306's
-proof is known to use the real `diseaseEctopicTissue` fact) and MDC316
-(nothing is mapped to N29).
+proof is known to use the real `diseaseEctopicTissue` fact), MDC316
+(nothing is mapped to N29), MDC332 (pre-eclampsia puts no protein in the
+amniotic fluid -- the leak is into the urine, and the two fluids are what
+chapter XV keeps apart), MDC336 (an ectopic pregnancy implants nothing in the
+uterus, which is the whole of the category), MDC349 (nothing is mapped to
+O9A), MDC353 (a human baby is not thereby a newborn: the four weeks are
+narrower than the year, so the `subAttribute` runs one way only), MDC361
+(hemolytic disease does not entail kernicterus -- broken red cells leave
+bilirubin and bilirubin may reach the brain, but it is the quantity that
+decides, and an entailment here would make the treatment of the whole
+P50-P61 block pointless), MDC367 (neonatal jaundice puts no bilirubin in the
+brain, the same chain asked at the other end, which is the difference between
+the ordinary yellow infant of the third day and the rare one who is harmed)
+and MDC369 (a stillbirth is not a perinatal condition, because a perinatal
+condition is one its bearer bore while a newborn and a stillborn infant never
+is one).
+
+Also negative, and omitted from the list above until chapter XVI was added:
+MDC062, MDC318 and MDC328.
 
 MDC116 and MDC132 are the two negative controls in the suite whose negative is
 *asserted* rather than merely absent: in type 2 diabetes the pancreas is
@@ -118,10 +136,22 @@ that way and corrected.
 follows its disease, that shingles follows chickenpox, that panencephalitis
 follows measles, that a carcinogen was taken in at an earlier time
 (`diseaseCarcinogen`) and that a herpesvirus stays in a living host are present
-in the ontology and absent from any proof fed by them. No test asserts them;
-MDC079 and MDC087 ask only for the facts those axioms act on, and say so in
-their own derivation notes. A test that asked for the consequence would fail
-for a reason that is not about the content.
+in the ontology and absent from any proof fed by them. MDC079 and MDC087 ask
+only for the facts those axioms act on, and say so in their own derivation
+notes.
+
+This was read for eleven letters as meaning that a `holdsDuring` axiom cannot
+be tested at all, and that is wrong. The sentence that used to stand here --
+that a test asking for the consequence would fail for a reason that is not
+about the content -- was disproved by chapter XVI, where MDC354, MDC355 and
+MDC363 each ask for the consequent of a `holdsDuring` axiom and each proves on
+the native backend in about a second. The drop happens in the FOF and TFF
+*translations*, which is to say on the subprocess and embedded backends; the
+native prover treats `holdsDuring` as an ordinary predicate. So a temporal
+axiom is testable, natively, even though it would not survive export -- and
+the right conclusion from the eleven letters is only that such a test must be
+run natively and its failure interpreted with care, not that it must not be
+written.
 
 **MDC007 is fragile.** It asks that a vector carries the pathogen of the disease
 it carries, of every disease having both a `diseaseVector` and a
@@ -325,7 +355,32 @@ not incidental to it. MDC342 asks a nested negative and proves in 0.44
 seconds, so the shape is not uniformly fatal either; which of these the prover
 closes is not predictable from the formula.
 
-246 of the 349 prove with the native backend. Of the 103 it does not close, 84
+Chapter P is **twenty of twenty** -- sixteen positives as `Theorem` and all
+four negative controls giving up -- which is the first clean block in the
+suite and, after fifteen letters, worth saying plainly. Nothing about it was
+expected: three of the twenty were written down as likely failures.
+
+MDC354, MDC355 and MDC363 each rest on `holdsDuring`, which is this chapter's
+defining machinery -- a perinatal condition is one borne at a time when its
+bearer was a newborn, a transitory one has a later time at which the bearer
+does not bear it, and a low birth weight is a weight measured while the bearer
+was a newborn. They were asked expecting them *not* to close, on the ground
+recorded in the prover notes above that `holdsDuring` is dropped in FOF and
+TFF. All three proved, in about a second each.
+
+The expectation was wrong and the distinction it missed is the useful part:
+`holdsDuring` is dropped by the FOF and TFF *translations*, not by the native
+prover, which treats it as an ordinary predicate. A temporal axiom is
+therefore testable here even though it would not survive export. That is worth
+knowing before writing a temporal axiom off as untestable, which this project
+had been doing since chapter X.
+
+The four negatives are the only part of the block that took time: MDC353
+returns `Timeout` at 45.6 seconds and MDC361, MDC367 and MDC369 return
+`GaveUp` at 29.9, 19.8 and 43.8 seconds, against sixteen positives that
+average under one and a half.
+
+262 of the 369 prove with the native backend. Of the 107 it does not close, 84
 were recorded as proving with the embedded Vampire -- but 'recorded' is the
 right word for the forall-shaped ones among them, which that backend proves
 regardless of their truth. Run the embedded backend before concluding anything
