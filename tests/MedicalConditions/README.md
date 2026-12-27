@@ -56,8 +56,9 @@ further of its own, and it needs `emotion.kif` only because
 | MDC325-MDC329 | docaxiom | the axioms added when letters A to L were audited the same way. The audit's main result was negative and is recorded in the commit: most of the 640 flags over those letters are over-reporting, and the largest apparent group — fourteen endocrine conditions whose documentation says a gland puts something "into the Blood" — is an artefact in its entirety, because `diseaseHypersecretion` and `diseaseHyposecretion` already carry that comparison over `Blood` in their own axioms. What was genuinely missing was mostly scars: `Cirrhosis` is documented as a liver replaced by scar, with hepatic failure and portal hypertension said to follow from it and nothing else needing to be said — and it had neither the scar nor either entailment. `Splenomegaly` had no formula of any kind. MDC328 is the negative control in MDC327's shape |
 | MDC330-MDC349 | chapterO | pregnancy and childbirth, the one chapter whose subject is a state rather than an organ: the same hypertension is chapter IX before pregnancy and O10 during it. SUMO already had the state — `Pregnant`, in `Mid-level-ontology.kif` — so the chapter hangs on it once rather than category by category, through `PregnancyRelatedCondition`, a class of attributes like `ToxinMediatedDisease`, whose single axiom gives every member the entailment that its bearer is `Pregnant` and, through MLO's own axiom, `Female`. SUMO also already had the event, spelled `Fertilization` with an s — which is why searching for the American spelling finds only `Fertilizer`, the stuff spread on fields — carrying both axioms this chapter would have written. Its one new relation is `diseaseFetalEffect`, for a condition of one organism whose harm falls on another, which is what O35 and O36's 630 codes are: categories of maternal care for someone else. The relation asserts that the fetus is NOT a part of the mother, and the whole of obstetrics follows from there being two patients |
 | MDC350-MDC369 | chapterP | the perinatal period, the one chapter indexed by a window of time rather than by anything in the world. ICD-10's own note is that its codes are for conditions that originate in the perinatal period "even if death or morbidity occurs later", so a disease of a baby that began after the window is filed elsewhere and a disease of a forty-year-old that began inside it is filed here. That is `PerinatalCondition`, whose single axiom says there was a time at which the bearer bore the condition and was a `Newborn` -- and deliberately not that the bearer is a newborn now, which is what lets the condition outlast the window. `Newborn` is added as the fourth member of MLO's life stages, below `HumanBaby`, because a year is too coarse for a chapter that is over in four weeks. Two subclasses carry the rest: `TransitoryNeonatalCondition`, which is the idea ICD-10 names in P70 to P74 and which no earlier letter had to express -- a condition that ends of itself, stated as a later interval in which the bearer does not bear it -- and `BirthInjury`, whose cause is an event rather than a state. The two new relations run the opposite way to chapter XV's `diseaseFetalEffect`: `diseaseMaternalCause` for P00-P04, and `diseaseMaternalAntibody`, which is chapter XIII's `diseaseAutoantibody` with nothing wrong with either immune system |
+| MDC370-MDC394 | chapterQ | congenital malformations, the only letter whose subject is not something that happened to an organism but the way the organism was built. Eighty-nine categories that look like twelve chapters stacked and are better read as a cross-product: there are about seven ways for a structure to be built wrongly and ICD-10 applies the same seven to one body part after another, so a cleft palate and a hole between the ventricles are the same failure in different tissue. The leverage is entirely in the seven — `diseaseAgenesis`, `diseaseHypoplasia`, `diseaseAtresia`, `diseaseCleft`, `diseaseNonseparation`, `diseaseSupernumerary`, `diseaseMalposition` — and almost none of it in the anatomy, which SUMO already had. The eighth relation, `diseaseChromosomeCount`, carries Q90-Q99 and is a different kind of claim: about a cell rather than an organ. Two pairs of the seven are exact converses (agenesis against hypoplasia, cleft against nonseparation), which is why four of this block's six negative controls exist |
 
-Fifty are negative controls that must not prove: MDC020 (cholera is not
+Fifty-six are negative controls that must not prove: MDC020 (cholera is not
 vector-borne), MDC021 (cholera is not a viral disease), MDC031 (yaws is not
 passed from mother to child), MDC038 (Creutzfeldt-Jakob disease has no
 pathogen), MDC039 (Lyme disease has no toxin), MDC047 (nothing is mapped to
@@ -112,6 +113,22 @@ the ordinary yellow infant of the third day and the rare one who is harmed)
 and MDC369 (a stillbirth is not a perinatal condition, because a perinatal
 condition is one its bearer bore while a newborn and a stillborn infant never
 is one).
+
+MDC373, MDC378, MDC392 and MDC394 are chapter XVII's controls on its own
+relations, and they are the reason that chapter's eight relations can be said
+to be doing work rather than merely being asserted. Two pairs of them are
+exact converses: `diseaseAgenesis` entails that no part of the type exists and
+`diseaseHypoplasia` that one does, so MDC373 asks whether renal agenesis
+leaves a kidney; `diseaseCleft` says two parts of a type are not connected and
+`diseaseNonseparation` that they are, so MDC378 asks whether a cleft palate
+joins two palates. MDC392 asks whether syndactyly gives extra fingers, which
+separates two relations that both act on `Finger` and say unrelated things,
+and MDC394 asks whether an undescended testis is an absent one, which
+separates malposition from agenesis. The other two are MDC391 (a cleft lip
+does not entail a cleft palate -- if it did, ICD-10's Q36 would be empty) and
+MDC393 (Down syndrome does not entail a septal defect, which is the difference
+between `increasesLikelihood` and entailment, and a proof there would make the
+half without a heart defect impossible).
 
 Also negative, and omitted from the list above until chapter XVI was added:
 MDC062, MDC318 and MDC328.
@@ -380,7 +397,44 @@ returns `Timeout` at 45.6 seconds and MDC361, MDC367 and MDC369 return
 `GaveUp` at 29.9, 19.8 and 43.8 seconds, against sixteen positives that
 average under one and a half.
 
-262 of the 369 prove with the native backend. Of the 107 it does not close, 84
+Chapter Q is fifteen of twenty-five positives natively, with all six negative
+controls giving up, and the four that do not close divide cleanly into two
+shapes -- which is more informative than chapter XVI's clean sweep was.
+
+MDC376 and MDC377 ask the consequents of `diseaseCleft` and
+`diseaseNonseparation`, each of which requires **two distinct witnesses of the
+same type**: two palates that are not connected, two fingers that are. The
+prover has to produce two constants and show they differ, and
+`(not (equal ?P1 ?P2))` inside an existential in a rule's consequent is the
+same shape chapter XIV found trouble with. MDC379 and MDC382 are the two that
+go through `CardinalityFn` over a `KappaFn` -- the comparative count of
+`diseaseSupernumerary` and the chromosome count -- and Merge.kif says of
+`KappaFn` in as many words that "the use of this function is discouraged, since
+there is currently no axiomatic support for it", so a failure there is
+documented in advance rather than surprising. Chapter III's `diseaseCytopenia`
+uses the same idiom and has never been asked for either.
+
+The embedded Vampire backend closed none of the four either. It was given all
+four together and killed at 900 seconds having returned no verdict on even the
+first, which is a weaker result than chapters XIII and XIV got -- there, the
+backend at least settled some of what the native prover gave up on.
+
+So the four failures are two facts about the prover and none about the
+content: a distinctness requirement between two witnesses, and a function with
+no axiomatic support. None returns a disproof. What they do mean is that the
+two converse relations cannot be confirmed by proof in the direction that
+matters, and the negative controls MDC373 and MDC378 are what carry the
+confidence instead -- they show the relations are not vacuous even where the
+positive will not close.
+
+The `KappaFn` pair is the one worth acting on eventually. Two of this file's
+relations now count things with it, `diseaseCytopenia` from chapter III and
+`diseaseChromosomeCount` from this chapter, and neither can be proved from.
+Merge.kif's own documentation for `KappaFn` says there is no axiomatic support
+for it, so this is a known gap being met rather than a defect found, but it
+does mean that every counting claim in this file is asserted and untested.
+
+277 of the 394 prove with the native backend. Of the 117 it does not close, 84
 were recorded as proving with the embedded Vampire -- but 'recorded' is the
 right word for the forall-shaped ones among them, which that backend proves
 regardless of their truth. Run the embedded backend before concluding anything
