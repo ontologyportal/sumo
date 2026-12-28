@@ -35139,3 +35139,351 @@ what separates the two.")
 (codeMapping ICD10CM "X98" Assault)
 (codeMapping ICD10CM "X99" Assault)
 
+
+;; ===========================================================================
+;; 221. ICD-10 chapter XX, Y00-Y99: the chapter closes on what is not known
+;; ===========================================================================
+;;
+;; Forty-seven categories over 2,230 codes, and the last letter of ICD-10.  It
+;; finishes the assault block, adds the two things letters V to X left out, and
+;; then stops being a classification of causes at all.
+;;
+;;     Y00-Y08  assault, continuing X92-X99
+;;     Y07      the perpetrator
+;;     Y21-Y33  undetermined intent
+;;     Y35-Y38  legal intervention, war, military operations, terrorism
+;;     Y62-Y84  what went wrong in medical care
+;;     Y90-Y99  place, activity, status and blood alcohol
+;;
+;; Y21 TO Y33 IS THE FOURTH COPY OF THE MECHANISM LIST, and it is the one this
+;; file has been waiting for.  Letter W has it with nobody intending, letter X
+;; has it twice over with the patient and with an assailant intending, and here
+;; it is a fourth time with the intent UNDETERMINED: drowning, handgun, rifle,
+;; firearm, explosive, fire, hot objects, sharp object, blunt object, a high
+;; place, a moving object, a motor vehicle.
+;;
+;; AND IT IS NOT A THIRD KIND OF EVENT.  &%IntentionalInjury and
+;; &%AccidentalInjury were made disjoint by letter X, and nothing is both; an
+;; event of undetermined intent is one of the two and the coder cannot tell
+;; which.  So the fourth branch is not a branch of the taxonomy at all -- it is a
+;; statement about what somebody KNOWS, and this file has had the vocabulary for
+;; that since letter XVIII: &%ICD10Coding is the act of putting a code in a
+;; record, with the coder as its &%agent, and &%knows is SUMO's own epistemic
+;; relation.
+;;
+;; THAT MAKES THIS THE THIRD EPISTEMIC CODE BLOCK IN THE CLASSIFICATION, and the
+;; three are worth seeing together because the pattern is the same each time:
+;;
+;;   R69     letter XVIII: no diagnosis could be made.
+;;   T74/T76 letter XIX: maltreatment confirmed against suspected, two codes for
+;;           one finding, differing in whether the coder knows.
+;;   Y21-Y33 here: the mechanism is known and the intent is not.
+;;
+;; Each records the limits of what the coder knows rather than anything about the
+;; patient, and none of the three can be an attribute of a body.  &%ICD10Coding
+;; was written to explain why a lump recoded on Tuesday is not a new lump; it has
+;; turned out to be the only thing in this file that can express any of them.
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingCode ?CODING "Y21")
+    (agent ?CODING ?CODER)
+    (instance ?EVENT Injuring)
+    (codingSubject ?CODING ?VICTIM)
+    (patient ?EVENT ?VICTIM))
+  (and
+    (not
+      (knows ?CODER
+        (instance ?EVENT IntentionalInjury)))
+    (not
+      (knows ?CODER
+        (instance ?EVENT AccidentalInjury)))))
+
+;; And both remain possible, which is the other half of undetermined and the
+;; half that distinguishes it from a residual.  A Y21 coding does not mean the
+;; question was never asked; it means it was asked and not answered.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingCode ?CODING "Y21")
+    (instance ?EVENT Injuring)
+    (codingSubject ?CODING ?VICTIM)
+    (patient ?EVENT ?VICTIM))
+  (and
+    (modalAttribute
+      (instance ?EVENT IntentionalInjury) Possibility)
+    (modalAttribute
+      (instance ?EVENT AccidentalInjury) Possibility)))
+
+;; Y07 IS THE ONLY CODE IN ICD-10 THAT DESCRIBES SOMEBODY OTHER THAN THE PATIENT.
+;; Its subdivisions are a list of relationships -- spouse, parent, other family
+;; member, carer -- and they record who committed the assault or the neglect.
+;; Twenty-two chapters describe a body and its circumstances; this one category
+;; describes a person who is not the subject of the record at all, and it exists
+;; because the relationship is what decides whether a child goes home.
+(instance assaultPerpetrator BinaryPredicate)
+(domain assaultPerpetrator 1 ICD10Coding)
+(domain assaultPerpetrator 2 Human)
+(documentation assaultPerpetrator EnglishWrittenLanguage "(&%assaultPerpetrator
+?CODING ?PERSON) means that the record ?CODING was made against names ?PERSON as
+the person who assaulted or neglected its subject.  It is ICD-10 Y07.
+
+ITS FIRST ARGUMENT IS THE CODING AND NOT THE INJURY, which is the whole reason
+the relation exists.  The assailant is already recoverable from the event -- an
+&%Assault has an &%agent -- so a relation from the injury to the person would be
+redundant.  What Y07 adds is that somebody WROTE IT DOWN in this patient's
+record, and that is a fact about the record.  A clinician who suspects a parent
+and codes Y07.1 has done something with consequences, and the consequences
+follow from the entry rather than from the assault.")
+(format EnglishWrittenLanguage assaultPerpetrator "%2 is named %n in %1 as responsible")
+(termFormat EnglishWrittenLanguage assaultPerpetrator "named perpetrator")
+
+(=>
+  (and
+    (assaultPerpetrator ?CODING ?PERSON)
+    (codingSubject ?CODING ?VICTIM))
+  (not
+    (equal ?PERSON ?VICTIM)))
+
+(=>
+  (and
+    (assaultPerpetrator ?CODING ?PERSON)
+    (codingSubject ?CODING ?VICTIM)
+    (agent ?CODING ?CODER))
+  (believes ?CODER
+    (exists (?EVENT)
+      (and
+        (instance ?EVENT IntentionalInjury)
+        (agent ?EVENT ?PERSON)
+        (patient ?EVENT ?VICTIM)))))
+
+;; ===========================================================================
+;; 222. ICD-10 chapter XX, Y35-Y38: the fifth agent
+;; ===========================================================================
+;;
+;; Four categories, and a kind of agent the first four letters have no room for.
+;; Letters V and W are accidents, X71 to X83 are self-directed and X92 to Y09 are
+;; one person attacking another.  Y35 to Y38 are none of those: the agent is a
+;; state, an army or an organization, acting as such.
+;;
+;; THE CLASSIFICATION SEPARATES THEM BECAUSE RESPONSIBILITY DIFFERS, which is the
+;; only reason it could have.  A bullet wound is a bullet wound; whether it was
+;; fired by a mugger, a police officer effecting an arrest, a soldier in a war or
+;; a terrorist changes nothing about the tissue and everything about what follows
+;; from the record.  That is why these are four categories and not subdivisions of
+;; assault.
+;;
+;; SUMO HAD THREE OF THE FOUR: &%War, &%Terrorism and &%MilitaryOperation, with
+;; &%LawEnforcement for the fourth.  &%War and &%Terrorism are both declared
+;; &%ViolentContest, and that parent is right for one and questionable for the
+;; other in exactly the way letter X found for assault: a war has two sides that
+;; are both fighting, and the victim of a terrorist attack is not a participant
+;; in a contest.  The observation is recorded rather than acted on, because
+;; &%Terrorism is another file's term.
+
+(subclass LegalIntervention IntentionalInjury)
+(documentation LegalIntervention EnglishWrittenLanguage "An &%IntentionalInjury
+inflicted by somebody acting under legal authority, ICD-10 Y35.
+
+Its subdivisions are the means -- a firearm, a blunt object, gas, a dog -- and
+its defining feature is none of them: it is that the injuring was part of a
+&%LawEnforcement process, which is what the axiom below says.  ICD-10 includes
+the injury of a bystander under this heading as well as of the person being
+arrested, which is the right choice for a classification of morbidity and is why
+the axiom constrains the &%agent rather than the &%patient.
+
+It is kept distinct from &%Assault, which it would otherwise satisfy, because
+assault in this file means one person injuring another on their own account.
+Nothing here is a judgement about whether a particular intervention was lawful;
+that is not a question a knowledge base of medicine can answer, and ICD-10 does
+not ask it either.")
+(termFormat EnglishWrittenLanguage LegalIntervention "legal intervention")
+
+(=>
+  (and
+    (instance ?EVENT LegalIntervention)
+    (agent ?EVENT ?OFFICER))
+  (exists (?ENFORCEMENT)
+    (and
+      (instance ?ENFORCEMENT LawEnforcement)
+      (agent ?ENFORCEMENT ?OFFICER)
+      (subProcess ?EVENT ?ENFORCEMENT))))
+
+(=>
+  (instance ?EVENT LegalIntervention)
+  (not
+    (instance ?EVENT AccidentalInjury)))
+
+;; And the distinctness the documentation claims, which is not entailed by
+;; anything above: an officer effecting an arrest satisfies every clause of
+;; &%Assault -- the agent is a person, the patient is another, the purpose is the
+;; injury -- so the two must be separated by assertion or they collapse.  Y35
+;; exists in ICD-10 precisely because the classification will not call that an
+;; assault.
+(=>
+  (instance ?EVENT LegalIntervention)
+  (not
+    (instance ?EVENT Assault)))
+
+;; ===========================================================================
+;; 223. ICD-10 chapter XX, Y62-Y84: what went wrong, as against what it did
+;; ===========================================================================
+;;
+;; Twenty-three categories, and the second half of a division letter XIX made
+;; without finishing.  T79 to T88 code the HARM a patient suffered from medical
+;; care; Y62 to Y84 code the FAILURE that produced it.  One event, two codes, and
+;; the pair is the chapter's own thesis applied to medicine itself: letter XIX
+;; says what is wrong with the body and letter XX says how that came about.
+;;
+;; The failures are four, and then the devices:
+;;
+;;     Y62  sterile precautions failed
+;;     Y63  the dose was wrong
+;;     Y64  the substance was contaminated
+;;     Y65  other misadventure
+;;     Y70-Y82  a device was involved, by thirteen specialties
+;;     Y83-Y84  a procedure, with no misadventure mentioned at all
+;;
+;; THE THIRTEEN DEVICE CATEGORIES ARE ONE IDEA AT THIRTEEN ADDRESSES.  Y70 is
+;; anaesthesiology, Y71 cardiovascular, Y77 ophthalmic; the specialty is a fact
+;; about which clinic owns the incident report and not about the patient, so they
+;; map to one term and the device is carried by &%instrument on the procedure.
+;;
+;; AND Y83-Y84 ARE THE MOST CAREFUL CODES IN THE CHAPTER, because their titles
+;; say "without mention of misadventure at the time of the procedure".  They
+;; record a bad outcome from a procedure correctly performed -- which is letter
+;; XIX's &%AdverseDrugEffect generalized from drugs to operations, and is the
+;; same idea that nobody did anything wrong and harm followed.
+
+(subclass MedicalMisadventure AccidentalInjury)
+(documentation MedicalMisadventure EnglishWrittenLanguage "An
+&%AccidentalInjury in which something was done wrongly during medical care,
+ICD-10 Y62 to Y82.
+
+It is an &%AccidentalInjury and not an &%IntentionalInjury, which is the point of
+the word misadventure: a wrong dose or a lapse in sterility is a mistake, and the
+classification is careful not to allege more than that.  What it leaves in the
+patient is letter XIX's &%IatrogenicInjury, so the event is coded here and the
+state there.
+
+Y83 and Y84 are NOT instances of this.  Their titles exclude misadventure
+expressly -- they are bad outcomes of procedures correctly performed -- and the
+distinction is the same one &%AdverseDrugEffect draws for drugs.")
+(termFormat EnglishWrittenLanguage MedicalMisadventure "medical misadventure")
+
+(=>
+  (and
+    (instance ?EVENT MedicalMisadventure)
+    (patient ?EVENT ?PATIENT)
+    (instance ?PATIENT Organism))
+  (and
+    (attribute ?PATIENT IatrogenicInjury)
+    (exists (?CARE)
+      (and
+        (instance ?CARE TherapeuticProcess)
+        (experiencer ?CARE ?PATIENT)
+        (causes ?CARE ?EVENT)))))
+
+;; ===========================================================================
+;; 224. ICD-10 chapter XX, Y90-Y99: where the classification stops
+;; ===========================================================================
+;;
+;; Four categories, and none of them is a cause of anything.  Y90 is a blood
+;; alcohol level, Y92 the place the external cause occurred, Y93 the activity the
+;; patient was engaged in, and Y99 the status under which they were engaged in it
+;; -- civilian, military, volunteer, for pay.
+;;
+;; THEY ARE AXES AND NOT CATEGORIES.  Every one of them is assigned ALONGSIDE
+;; another code and qualifies it: a fall is W01, in a kitchen is Y92.010, while
+;; cooking is Y93.G1, and for pay is Y99.0.  Four facts about one event, three of
+;; which say nothing about the body.
+;;
+;; So the last letter of ICD-10 ends where letter XXI began.  Letter Z opened
+;; with codes assigned when a diagnosis was not what the encounter was about;
+;; these are codes that are not about an injury even when an injury is what is
+;; being coded.  Between them they are the classification admitting how much of
+;; what a health record holds is not clinical at all -- and it is the right note
+;; for twenty-two chapters to finish on, because a coder's day is mostly spent
+;; here.
+;;
+;; Y92 needs no relation: an &%Injuring is a &%Process and &%located already
+;; relates a process to where it happened.  Y93 does, because an activity is not
+;; a place and the patient's doing of it is not part of the injuring.
+
+(instance accidentActivity BinaryPredicate)
+(domain accidentActivity 1 AccidentalInjury)
+(domainSubclass accidentActivity 2 IntentionalProcess)
+(documentation accidentActivity EnglishWrittenLanguage "(&%accidentActivity
+?INJURY ?ACTIVITY) means that the person injured in ?INJURY was engaged in an
+activity of class ?ACTIVITY when it happened.  It is ICD-10 Y93.
+
+Its second argument is an &%IntentionalProcess subclass because an activity in
+Y93's sense is something the patient was DOING -- cooking, running, swimming,
+playing a sport -- and not something happening to them.  That is also what
+separates it from &%accidentCounterpart and &%fallOrigin: those name what the
+patient met, and this names what the patient was up to when they met it.
+
+It is the sixth relation in this file to put the varying thing on the event, and
+the last.")
+(format EnglishWrittenLanguage accidentActivity "%1 happened %n while %2")
+(termFormat EnglishWrittenLanguage accidentActivity "activity at the time")
+
+(=>
+  (and
+    (accidentActivity ?INJURY ?ACTIVITYCLASS)
+    (patient ?INJURY ?PERSON))
+  (exists (?ACTIVITY)
+    (and
+      (instance ?ACTIVITY ?ACTIVITYCLASS)
+      (agent ?ACTIVITY ?PERSON)
+      (overlapsTemporally
+        (WhenFn ?ACTIVITY)
+        (WhenFn ?INJURY)))))
+
+;; ===========================================================================
+;; 225. ICD-10 chapter XX, letter Y: the code mappings
+;; ===========================================================================
+;;
+;; Forty-seven categories and five terms, three of them reused.  &%Assault from
+;; letter X carries Y00 to Y08, &%War, &%Terrorism and &%MilitaryOperation were
+;; in SUMO already, and &%IatrogenicInjury from letter XIX is what a
+;; &%MedicalMisadventure leaves behind.
+;;
+;; Y21 TO Y33 ARE MAPPED TO NOTHING, and that is the one deliberate blank in the
+;; letter.  An event of undetermined intent is not a kind of event -- it is one
+;; of the two kinds with the coder unable to say which -- so there is no term for
+;; a mapping to point at.  Section 221 states them instead as facts about the
+;; &%ICD10Coding, which is where an epistemic claim belongs.  The coverage table
+;; records them as variants rather than as gaps for that reason.
+;;
+;; Y90 to Y99 are mapped to nothing either, and for a different reason: they are
+;; axes applied alongside another code, not categories of their own.
+
+(codeMapping ICD10CM "Y00" Assault)
+(codeMapping ICD10CM "Y01" Assault)
+(codeMapping ICD10CM "Y02" Assault)
+(codeMapping ICD10CM "Y03" Assault)
+(codeMapping ICD10CM "Y04" Assault)
+(codeMapping ICD10CM "Y35" LegalIntervention)
+(codeMapping ICD10CM "Y36" War)
+(codeMapping ICD10CM "Y37" MilitaryOperation)
+(codeMapping ICD10CM "Y38" Terrorism)
+(codeMapping ICD10CM "Y62" MedicalMisadventure)
+(codeMapping ICD10CM "Y63" MedicalMisadventure)
+(codeMapping ICD10CM "Y64" MedicalMisadventure)
+(codeMapping ICD10CM "Y70" MedicalMisadventure)
+(codeMapping ICD10CM "Y71" MedicalMisadventure)
+(codeMapping ICD10CM "Y72" MedicalMisadventure)
+(codeMapping ICD10CM "Y73" MedicalMisadventure)
+(codeMapping ICD10CM "Y74" MedicalMisadventure)
+(codeMapping ICD10CM "Y75" MedicalMisadventure)
+(codeMapping ICD10CM "Y76" MedicalMisadventure)
+(codeMapping ICD10CM "Y77" MedicalMisadventure)
+(codeMapping ICD10CM "Y78" MedicalMisadventure)
+(codeMapping ICD10CM "Y79" MedicalMisadventure)
+(codeMapping ICD10CM "Y80" MedicalMisadventure)
+(codeMapping ICD10CM "Y81" MedicalMisadventure)
+(codeMapping ICD10CM "Y83" IatrogenicInjury)
+(codeMapping ICD10CM "Y84" IatrogenicInjury)
+
