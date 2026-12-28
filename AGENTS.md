@@ -337,8 +337,6 @@ Known prover pitfalls:
   so list excluded values explicitly or assert `(not (equal A B))`.
 - **`SingleValuedRelation` isn't used.** Its axiom has row variables and isn't
   selected, so state `(=> (and (r ?X ?A) (r ?X ?B)) (equal ?A ?B))` directly.
-- **Two-rule chains can time out** even when each step proves. State the
-  composed rule too.
 - **Unit arithmetic over `MeasureFn`** (for example, ampere hours to coulombs)
   times out in TFF.
 - **Use the current repository.** If every TFF query proves, check whether the
