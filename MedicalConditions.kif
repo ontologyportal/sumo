@@ -36346,3 +36346,405 @@ ICD-10 separates them at H53 and H54 for that reason.")
 (codeMapping ICD10CM "Z93" ArtificialOpeningStatus)
 
 (codeMapping ICD10CM "H53" VisualDisturbance)
+
+;; ===========================================================================
+;; 233. ICD-10 at the second level: what the subcategory digit does
+;; ===========================================================================
+;;
+;; Every section above this one formalizes categories -- the three-character
+;; codes from A00 to Z99, of which there are 1,921 and of which none is now
+;; left pending.  Below the category sits the subcategory, the digit after the
+;; point, and there are 10,109 of those.  This section opens the pass over
+;; them, and the first thing it has to say is what they are, because the answer
+;; is not what the first level would lead one to expect.
+;;
+;; AT THE FIRST LEVEL THE DIGIT NAMES A CONDITION.  AT THE SECOND IT MOSTLY
+;; NAMES AN AXIS OVER A CONDITION THAT IS ALREADY NAMED.  Of the 6,237
+;; subcategories that no rule of this file yet accounts for, sorted by what the
+;; title adds to its parent's:
+;;
+;;     ~30%   a site           "Tuberculosis of lung"
+;;     ~14%   a complication   "Scarlet fever with otitis media"
+;;      ~7%   a severity       "Severe persistent asthma", "stage 3"
+;;      ~6%   an etiology      "Lead-induced gout"
+;;      ~1%   a laterality     "Malignant neoplasm of right ovary"
+;;      ~1%   a pathogen       "Salmonella enteritis"
+;;
+;; and the remaining two fifths are conditions in their own right, of which a
+;; good many are a pathogen or a strain under another phrasing -- "Paratyphoid
+;; fever B", "Foodborne Bacillus cereus intoxication".
+;;
+;; So the second level is not six thousand terms.  Most of it is the axes this
+;; file built for the first level, applied one level down: &%diseaseSite for
+;; the first group, &%diseaseSubstance and &%diseaseToxin for the etiologies,
+;; &%diseasePathogen for the last.  The work of the pass is therefore less to
+;; name conditions than to say which axis each subcategory is a value of, and
+;; the claim is falsifiable in the ordinary way -- if the axes will not carry
+;; the subcategories, the proportions above are wrong.
+;;
+;; TWO AXES WERE MISSING, and they are the two largest after the site.  Nothing
+;; in SUMO said that one condition may complicate another, and nothing said how
+;; bad a case of a condition is.  Sections 234 and 235 add them and section 236
+;; spends them on the one block of ICD-10 that is built out of nothing else.
+;;
+;; THE TWO ARE NOT THE SAME SHAPE, and that is the thing to take from them.  A
+;; COMPLICATION IS A FACT ABOUT THE DISEASE AND A SEVERITY IS A FACT ABOUT THE
+;; CASE.  That ketoacidosis may follow diabetes is true of diabetes, so it is
+;; stated of the condition, as &%diseaseSymptom and &%diseaseSequela are.  That
+;; a particular person's asthma is severe is true of the person and not of
+;; asthma, so it is stated of the organism, as &%burnSurfaceFraction is.  This
+;; file has drawn that distinction in almost every letter, but never before
+;; with both sides of it arriving at once, and it is the whole reason the two
+;; relations below have different arities and different first arguments.
+
+;; ===========================================================================
+;; 234. One condition complicating another
+;; ===========================================================================
+;;
+;; ICD-10 writes the relation into its titles with the word "with".  E10.1 is
+;; type 1 diabetes WITH ketoacidosis, A38.0 is scarlet fever WITH otitis media,
+;; and 839 subcategories have that shape.  None of them is a condition.  A
+;; patient coded E10.1 has two conditions, and what the code records is that
+;; the second arose out of the first.
+;;
+;; SO THE CODE CANNOT BE GIVEN A TERM, and the attempt would repeat the error
+;; letter XIX nearly made with &%injuredPart.  A term purporting to be
+;; "diabetes with ketoacidosis" would have to be a &%DiseaseOrSyndrome, and
+;; then either every bearer of it bears it, which says nothing, or it is a
+;; &%subAttribute of diabetes, which says that ketoacidosis is a kind of
+;; diabetes.  The content is in the pairing, and this relation holds it.
+;;
+;; It is the third relation of that family and the family is now worth naming.
+;; &%diseaseSymptom pairs a disease with what it looks like, &%diseaseSequela
+;; with what it leaves behind once it has gone, and this with a second disease
+;; it can bring on while it lasts.  The three are told apart by time and by
+;; standing: a symptom is the disease showing, a sequela is what remains when
+;; the disease is over, and a complication is a disease in its own right that
+;; the first one caused.
+
+(instance diseaseComplication BinaryPredicate)
+(domain diseaseComplication 1 DiseaseOrSyndrome)
+(domain diseaseComplication 2 DiseaseOrSyndrome)
+(documentation diseaseComplication EnglishWrittenLanguage "(&%diseaseComplication
+?DISEASE ?COMPLICATION) means that an &%Organism bearing ?DISEASE may come to
+bear ?COMPLICATION as a consequence of bearing it.  Both arguments are
+conditions, which is what separates this from &%diseaseSymptom -- a symptom is
+how a disease presents and a complication is a second disease -- and from
+&%diseaseSequela, whose second argument is an effect left behind rather than a
+condition, and which holds after the first disease has gone rather than while
+it lasts.
+
+What is asserted is a possibility and nothing more.  Most bearers of most
+diseases acquire none of their complications, so the axiom below reaches only
+&%Possibility; how often a complication actually follows would be a frequency,
+which is what &%diseaseSymptomFrequency says for findings and what this
+relation deliberately does not say.
+
+The relation is NOT asserted to be asymmetric, which is a decision and not an
+omission.  Two conditions can each bring the other on: kidney disease raises
+blood pressure and high blood pressure damages the kidney, and ICD-10 codes
+both directions.")
+(termFormat EnglishWrittenLanguage diseaseComplication "disease complication")
+(format EnglishWrittenLanguage diseaseComplication "%2 %n{isn't} a complication of %1")
+
+;; A bearer of the disease may come to bear the complication.  This is the
+;; whole content of the relation and it is modal on purpose: a complication is
+;; what can happen, not what does.
+(=>
+  (and
+    (diseaseComplication ?DISEASE ?COMPLICATION)
+    (attribute ?ORGANISM ?DISEASE))
+  (modalAttribute
+    (attribute ?ORGANISM ?COMPLICATION) Possibility))
+
+;; Nothing complicates itself.
+(=>
+  (diseaseComplication ?DISEASE ?COMPLICATION)
+  (not
+    (equal ?DISEASE ?COMPLICATION)))
+
+;; ===========================================================================
+;; 235. How bad a case is
+;; ===========================================================================
+;;
+;; The other missing axis, and the one that cannot be stated of a condition.
+;; "Severe persistent asthma" is J45.5 and "mild intermittent asthma" is J45.2,
+;; and the difference between them is not a difference between two diseases but
+;; between two patients who have the same one.  Asthma is not severe; a case of
+;; asthma is.  So the relation below takes an &%Organism first, as
+;; &%burnSurfaceFraction does and as none of the fifty-odd relations of this
+;; file shaped like &%diseaseSite do.
+;;
+;; THREE BANDS, because that is what the classification uses.  ICD-10 grades in
+;; the words mild, moderate and severe wherever it grades at all, and SUMO
+;; already had the pattern twice over in one condition's worth of attributes:
+;; &%MildHearingLoss, &%ModerateHearingLoss and &%SevereHearingLoss are
+;; instances of &%AuditoryAcuityAttribute, and &%MinorInteractionSeverity,
+;; &%ModerateInteractionSeverity and &%MajorInteractionSeverity are instances
+;; of &%DrugInteractionSeverity.  What was missing was the general one, and the
+;; naming below follows &%DrugInteractionSeverity's because that is the closer
+;; precedent.
+;;
+;; Staging is NOT the same thing and is not formalized here.  The five stages
+;; of N18 chronic kidney disease are defined by thresholds of filtration rate,
+;; the four stages of a neoplasm by how far it has spread, and neither is a
+;; grading -- they are measurements with the bands drawn on them, which is the
+;; shape &%burnSurfaceFraction already has for T31.  A stage is reported as a
+;; measurement and a severity is a judgment, and running them together would
+;; lose what is good about both.
+
+(subclass DiseaseSeverityAttribute RelationalAttribute)
+(documentation DiseaseSeverityAttribute EnglishWrittenLanguage "A
+&%RelationalAttribute saying how severe one &%Organism's case of one
+&%DiseaseOrSyndrome is, in one of the three bands ICD-10 grades in: mild,
+moderate or severe.  It is relational because severity is not a property of
+either the patient or the disease alone but of the two together, which is why
+&%conditionSeverity, the relation that carries it, is ternary.
+
+It is a judgment and not a measurement, and is therefore distinct from a stage.
+Compare &%DrugInteractionSeverity, which grades an interaction the same way and
+on which this is modeled.")
+(termFormat EnglishWrittenLanguage DiseaseSeverityAttribute "disease severity")
+
+(instance MildDiseaseSeverity DiseaseSeverityAttribute)
+(documentation MildDiseaseSeverity EnglishWrittenLanguage "The least of the
+three bands of &%DiseaseSeverityAttribute: a case of a &%DiseaseOrSyndrome
+that is present and is doing little.")
+(termFormat EnglishWrittenLanguage MildDiseaseSeverity "mild")
+
+(instance ModerateDiseaseSeverity DiseaseSeverityAttribute)
+(documentation ModerateDiseaseSeverity EnglishWrittenLanguage "The middle band
+of &%DiseaseSeverityAttribute: a case of a &%DiseaseOrSyndrome worse than
+&%MildDiseaseSeverity and short of &%SevereDiseaseSeverity.")
+(termFormat EnglishWrittenLanguage ModerateDiseaseSeverity "moderate")
+
+(instance SevereDiseaseSeverity DiseaseSeverityAttribute)
+(documentation SevereDiseaseSeverity EnglishWrittenLanguage "The worst of the
+three bands of &%DiseaseSeverityAttribute.")
+(termFormat EnglishWrittenLanguage SevereDiseaseSeverity "severe")
+
+(exhaustiveAttribute DiseaseSeverityAttribute MildDiseaseSeverity ModerateDiseaseSeverity SevereDiseaseSeverity)
+(contraryAttribute MildDiseaseSeverity ModerateDiseaseSeverity SevereDiseaseSeverity)
+(successorAttribute MildDiseaseSeverity ModerateDiseaseSeverity)
+(successorAttribute ModerateDiseaseSeverity SevereDiseaseSeverity)
+
+;; The three bands are all there are.  &%exhaustiveAttribute says so in one
+;; fact, but it is a &%VariableArityRelation and a first-order translation does
+;; not carry it, so the claim is stated again as a rule -- as
+;; &%FindingFrequencyAttribute's six bands are.
+(=>
+  (instance ?BAND DiseaseSeverityAttribute)
+  (or
+    (equal ?BAND MildDiseaseSeverity)
+    (equal ?BAND ModerateDiseaseSeverity)
+    (equal ?BAND SevereDiseaseSeverity)))
+
+(instance conditionSeverity TernaryPredicate)
+(domain conditionSeverity 1 Organism)
+(domain conditionSeverity 2 DiseaseOrSyndrome)
+(domain conditionSeverity 3 DiseaseSeverityAttribute)
+(documentation conditionSeverity EnglishWrittenLanguage "(&%conditionSeverity
+?ORGANISM ?CONDITION ?BAND) means that ?ORGANISM's case of ?CONDITION is of
+severity ?BAND.  The first argument is the patient and not the condition, which
+is the point of the relation: of the sixty-odd relations this file declares it
+is the only one besides &%burnSurfaceFraction that says something about a case
+rather than about a kind, because severity is the one thing in ICD-10's
+subcategories that cannot be true of every bearer of a condition.
+
+A case gets worse and better, so the band holds at a time rather than for good.
+The rule below says a case has one band at a time and says it with
+&%holdsDuring, which a first-order translation drops; it is therefore a claim
+to check against a native backend.")
+(termFormat EnglishWrittenLanguage conditionSeverity "condition severity")
+(format EnglishWrittenLanguage conditionSeverity "%1's %2 %n{isn't} %3")
+
+;; Being of a severity entails having the condition.
+(=>
+  (conditionSeverity ?ORGANISM ?CONDITION ?BAND)
+  (attribute ?ORGANISM ?CONDITION))
+
+;; And at any one time a case is of one band.  It is stated at a time because a
+;; case that was mild last year and is severe now is the ordinary history of a
+;; chronic disease, not a contradiction.
+(=>
+  (and
+    (holdsDuring ?TIME
+      (conditionSeverity ?ORGANISM ?CONDITION ?BAND1))
+    (holdsDuring ?TIME
+      (conditionSeverity ?ORGANISM ?CONDITION ?BAND2)))
+  (equal ?BAND1 ?BAND2))
+
+;; ===========================================================================
+;; 236. ICD-10 E08-E13: the block that is nothing but complications
+;; ===========================================================================
+;;
+;; Fifty-one subcategories over five categories, and a cross-product as clean
+;; as letter S's: the five categories are five kinds of diabetes and the
+;; subcategory digit is the same list of complications under every one of them.
+;;
+;;     .0  hyperosmolarity        .1  ketoacidosis
+;;     .2  kidney                 .3  ophthalmic
+;;     .4  neurological           .5  circulatory
+;;     .6  other specified        .8  unspecified
+;;     .9  without complications
+;;
+;; NOT ONE OF THE FIFTY-ONE IS A CONDITION, and this block is the reason
+;; section 234 exists.  A patient coded E11.1 has type 2 diabetes and has
+;; ketoacidosis; the code is the pair, and &%diseaseComplication is the pair.
+;; So the mappings this block earns are not &%codeMapping facts -- there is
+;; nothing to map them to -- but relation facts, and the coverage table counts
+;; the subcategories as declared rather than as named.
+;;
+;; THE TYPE 1 COLUMN IS MISSING ITS .0 AND THAT IS NOT AN OVERSIGHT.  E10 has
+;; no hyperosmolarity subcategory and E11 has no ketoacidosis-only emphasis,
+;; because the two crises belong to the two diseases: a type 1 patient without
+;; insulin burns fat and makes ketones, and a type 2 patient with some insulin
+;; left cannot make ketones in quantity but loses water until the blood is
+;; syrup.  ICD-10 encodes that by the shape of the grid rather than by saying
+;; it, and the facts below say it.
+;;
+;; MOST OF THE COMPLICATIONS WERE ALREADY IN SUMO, which is what the thesis of
+;; section 233 predicts and is worth recording as a count: of the conditions
+;; this block needs, &%Hypoglycemia, &%Hyperglycemia, &%Cataract, &%Gangrene,
+;; &%Coma, &%Polyneuropathy and &%Mononeuropathy were all there, and six terms
+;; are added.  Four of the six are the named diabetic lesions of the .2 to .5
+;; columns, which ICD-10 gives at its third level and which are distinct
+;; entities rather than ordinary conditions that happen to co-occur -- diabetic
+;; nephropathy has a histology of its own.
+
+(instance Ketoacidosis DiseaseOrSyndrome)
+(documentation Ketoacidosis EnglishWrittenLanguage "The condition of having too
+much of a &%Ketone in the body and an acid blood with it, ICD-10 E10.1, E11.1
+and the .1 column throughout E08 to E13.  An &%Organism starved of usable
+&%Glucose breaks down fat instead and ketones are what is left of it, so the
+condition is what metabolism does when the sugar in the blood cannot be
+reached: in diabetes the sugar is there and the insulin to admit it is not.
+
+&%LacticAcidosis in Pharmacology.kif is the other acidosis of a failing
+metabolism and is declared a &%PathologicProcess rather than a condition.  This
+one is declared as a condition, which is this file's convention throughout and
+the reason it can be the second argument of &%diseaseComplication.")
+(termFormat EnglishWrittenLanguage Ketoacidosis "ketoacidosis")
+(termFormat EnglishWrittenLanguage Ketoacidosis "diabetic ketoacidosis")
+(diseaseExcess Ketoacidosis Ketone)
+
+(instance HyperosmolarHyperglycemicState DiseaseOrSyndrome)
+(documentation HyperosmolarHyperglycemicState EnglishWrittenLanguage "The
+condition of a &%Blood so loaded with &%Glucose that water leaves the body's
+cells to dilute it, ICD-10 E11.0 and the .0 column of E08, E09 and E13.  It is
+type 2 diabetes's crisis as &%Ketoacidosis is type 1's, and the difference
+between them is how much insulin is left: enough insulin to stop the breakdown
+of fat is not enough to clear the sugar, so the sugar climbs far higher here
+than in ketoacidosis and the harm is done by the thirst and the loss of water
+rather than by acid.
+
+&%Hyperglycemia is obligate in it, which is the one finding the name asserts,
+and the &%diseaseSymptomFrequency fact below says so.")
+(termFormat EnglishWrittenLanguage HyperosmolarHyperglycemicState "hyperosmolar hyperglycemic state")
+(termFormat EnglishWrittenLanguage HyperosmolarHyperglycemicState "hyperosmolarity")
+(diseaseExcess HyperosmolarHyperglycemicState Glucose)
+(diseaseSymptomFrequency HyperosmolarHyperglycemicState Hyperglycemia ObligateFinding)
+
+(instance DiabeticNephropathy DiseaseOrSyndrome)
+(documentation DiabeticNephropathy EnglishWrittenLanguage "Damage to the filters
+of the &%Kidney done by long-standing &%Diabetes, ICD-10 E10.21 and E11.21 and
+the .2 column of the block.  It is the leading cause of kidney failure wherever
+diabetes is common, and it is a lesion of its own rather than any kidney
+disease that a diabetic happens to have -- the thickened membrane and the
+nodules in the glomerulus are what a pathologist recognizes it by.")
+(termFormat EnglishWrittenLanguage DiabeticNephropathy "diabetic nephropathy")
+(diseaseSite DiabeticNephropathy Kidney)
+
+(instance DiabeticRetinopathy DiseaseOrSyndrome)
+(documentation DiabeticRetinopathy EnglishWrittenLanguage "Damage to the vessels
+of the &%Retina done by long-standing &%Diabetes, ICD-10 E10.31 to E10.35 and
+E11.31 to E11.35, the .3 column of the block.  ICD-10 grades it at its third
+level -- mild, moderate and severe nonproliferative, then proliferative -- and
+those are the three bands of &%DiseaseSeverityAttribute with a fourth stage
+beyond them, which is the clearest instance in the classification of the
+grading section 235 describes.  The grading is a fact about the eye in front of
+the ophthalmoscope, so it is carried by &%conditionSeverity and this file
+asserts no ground fact of it.")
+(termFormat EnglishWrittenLanguage DiabeticRetinopathy "diabetic retinopathy")
+(diseaseSite DiabeticRetinopathy Retina)
+
+(instance DiabeticNeuropathy DiseaseOrSyndrome)
+(documentation DiabeticNeuropathy EnglishWrittenLanguage "Damage to a &%Nerve
+done by long-standing &%Diabetes, ICD-10 E10.40 to E10.44 and E11.40 to E11.44,
+the .4 column of the block.  ICD-10 subdivides it by how many nerves and which
+-- &%Mononeuropathy, &%Polyneuropathy, the autonomic nerves, and the wasting of
+muscle called amyotrophy -- and all four were formalizable from terms SUMO
+already had.  It is why a diabetic does not feel the injury that becomes the
+foot ulcer, which is the link between this column and the .5 one.")
+(termFormat EnglishWrittenLanguage DiabeticNeuropathy "diabetic neuropathy")
+(diseaseSite DiabeticNeuropathy Nerve)
+
+(instance DiabeticAngiopathy DiseaseOrSyndrome)
+(documentation DiabeticAngiopathy EnglishWrittenLanguage "Damage to a
+&%BloodVessel done by long-standing &%Diabetes, ICD-10 E10.51 and E10.52 and
+the .5 column of the block.  ICD-10 divides it by whether &%Gangrene has
+followed, which is the only place in the block where one complication is
+subdivided by a second one, and the reason is that the pair is what costs a
+foot: the vessel fails, the tissue dies, and the &%DiabeticNeuropathy of the .4
+column is why nobody noticed in time.")
+(termFormat EnglishWrittenLanguage DiabeticAngiopathy "diabetic angiopathy")
+(termFormat EnglishWrittenLanguage DiabeticAngiopathy "diabetic peripheral angiopathy")
+(diseaseSite DiabeticAngiopathy BloodVessel)
+
+;; Each of the four lesions is of diabetes and not merely with it: a bearer of
+;; one bears &%Diabetes.  &%DiabetesType1 and &%DiabetesType2 are
+;; &%subAttribute of it in Medicine.kif, so the entailment reaches both.
+(=>
+  (attribute ?ORGANISM DiabeticNephropathy)
+  (attribute ?ORGANISM Diabetes))
+
+(=>
+  (attribute ?ORGANISM DiabeticRetinopathy)
+  (attribute ?ORGANISM Diabetes))
+
+(=>
+  (attribute ?ORGANISM DiabeticNeuropathy)
+  (attribute ?ORGANISM Diabetes))
+
+(=>
+  (attribute ?ORGANISM DiabeticAngiopathy)
+  (attribute ?ORGANISM Diabetes))
+
+;; The columns of the grid, stated once for each kind of diabetes that has a
+;; term.  E08 and E09 are declared residual at the first level -- diabetes with
+;; its cause stated separately is not a kind of diabetes -- so their columns
+;; carry no facts, and E13 is the classification's own residual.
+(diseaseComplication DiabetesType1 Ketoacidosis)
+(diseaseComplication DiabetesType1 DiabeticNephropathy)
+(diseaseComplication DiabetesType1 DiabeticRetinopathy)
+(diseaseComplication DiabetesType1 DiabeticNeuropathy)
+(diseaseComplication DiabetesType1 DiabeticAngiopathy)
+(diseaseComplication DiabetesType1 Hypoglycemia)
+(diseaseComplication DiabetesType1 Coma)
+
+(diseaseComplication DiabetesType2 Ketoacidosis)
+(diseaseComplication DiabetesType2 HyperosmolarHyperglycemicState)
+(diseaseComplication DiabetesType2 DiabeticNephropathy)
+(diseaseComplication DiabetesType2 DiabeticRetinopathy)
+(diseaseComplication DiabetesType2 DiabeticNeuropathy)
+(diseaseComplication DiabetesType2 DiabeticAngiopathy)
+(diseaseComplication DiabetesType2 Hypoglycemia)
+(diseaseComplication DiabetesType2 Coma)
+
+;; The third level of the .3 and .5 columns, which needed no new terms.  Note
+;; what is NOT asserted here: ICD-10 subdivides the .4 column into diabetic
+;; mononeuropathy, polyneuropathy, autonomic neuropathy and amyotrophy, and
+;; those are KINDS of &%DiabeticNeuropathy rather than complications of it, so
+;; &%diseaseComplication is the wrong relation for them and no fact is written.
+;; The cataract of E11.36 is a complication of the diabetes and not of the
+;; &%DiabeticRetinopathy it is coded beside; the gangrene of E11.52 genuinely
+;; is a complication of the angiopathy, since the vessel fails first.
+(diseaseComplication DiabetesType1 Cataract)
+(diseaseComplication DiabetesType2 Cataract)
+(diseaseComplication DiabeticAngiopathy Gangrene)
+
+;; Ketoacidosis and hyperosmolarity are each subdivided at the third level by
+;; whether &%Coma followed, and the coma is a complication of the crisis rather
+;; than of the diabetes behind it.
+(diseaseComplication Ketoacidosis Coma)
+(diseaseComplication HyperosmolarHyperglycemicState Coma)
