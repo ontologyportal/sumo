@@ -184,6 +184,25 @@ Write axioms in the `Merge.kif` layout:
 
 Use the same layout when you show an axiom in a report or a message.
 
+### Search for an existing term case-insensitively, with checkdupes.py
+
+Before declaring a term, search for it **case-insensitively**. SUMO's
+capitalization of compound names is not consistent -- it has `BathTub` and
+`WhirlpoolBathtub` within one concept family, and `Covid19` alongside
+documentation that links to `COVID19` -- so a case-sensitive grep for the name
+you are about to declare finds nothing and you declare it anyway.
+
+This project has made three duplicate terms that way: a second `Anosmia`, a
+second bath tub, and a second COVID-19. **Twice after the rule had been written
+down.** A rule that has to be remembered is not a rule, so it is now mechanical:
+
+    python3 -I tools/checkdupes.py MedicalConditions.kif
+
+It reports any term the file declares that collides, ignoring case, with a term
+declared in another constituent, and exits non-zero if there are any. Run it
+alongside `checkdefs.py` and `ruleaudit.py` before every commit. It would have
+caught two of the three.
+
 ### Check parenthesis balance yourself
 
 **An unbalanced parenthesis does not show up as a validation error.** The parse
