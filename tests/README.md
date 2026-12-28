@@ -30,7 +30,7 @@ sumo test tests/ROE/*.kif.tq
 | Attributes | Detect incompatible properties |
 | Capabilities | Infer what an individual or class can do |
 | CaseAnalysis | Derive the same conclusion from alternative premises |
-| Chaining | Chain several SUMO rules, such as parent, ancestor and location rules, to reach a conclusion no single rule gives |
+| Chaining | Chain several SUMO rules, such as parent, ancestor and location rules, to reach a conclusion no single rule gives. CH13 is a control on the knowledge base rather than on the rules: it is a two-rule chain that closes here in about a second and does not close at all once MedicalConditions.kif is loaded, which is where that file's MDC641 limitation comes from |
 | Classification | Apply inheritance, disjointness and classification rules |
 | Constraints | Check prerequisites and feasibility |
 | [DateTime](DateTime/README.md) | Compute calendar dates and solve scheduling problems |
