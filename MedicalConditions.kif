@@ -36692,8 +36692,17 @@ column is why nobody noticed in time.")
 (diseaseSite DiabeticAngiopathy BloodVessel)
 
 ;; Each of the four lesions is of diabetes and not merely with it: a bearer of
-;; one bears &%Diabetes.  &%DiabetesType1 and &%DiabetesType2 are
-;; &%subAttribute of it in Medicine.kif, so the entailment reaches both.
+;; one bears &%Diabetes.  The consequent is the general condition rather than
+;; either type, which is the right level because the lesion follows from both.
+;;
+;; A WARNING ABOUT THE OTHER DIRECTION, found while writing section 239 and
+;; corrected here.  &%DiabetesType1 and &%DiabetesType2 are &%subAttribute of
+;; &%Diabetes in Medicine.kif, and it is tempting to read that as carrying
+;; (attribute ?ORGANISM Diabetes) to anybody recorded as having either type.
+;; IT DOES NOT.  Merge.kif states &%subAttribute's inheritance over &%property,
+;; and &%attribute is a &%subrelation of &%property, so the conclusion lands one
+;; relation up and cannot come back down.  See MDC629 and MDC637, which test
+;; both shapes on &%TuberculousMeningitis.
 (=>
   (attribute ?ORGANISM DiabeticNephropathy)
   (attribute ?ORGANISM Diabetes))
@@ -36748,3 +36757,230 @@ column is why nobody noticed in time.")
 ;; than of the diabetes behind it.
 (diseaseComplication Ketoacidosis Coma)
 (diseaseComplication HyperosmolarHyperglycemicState Coma)
+
+;; ===========================================================================
+;; 237. The largest axis: where the disease is in THIS patient
+;; ===========================================================================
+;;
+;; Thirty per cent of the pending subcategories add a site to their parent, and
+;; that is the largest group by some way -- 1,903 codes against the 839 that add
+;; a complication.  Section 233 promised that the axes built for the first level
+;; would carry the second, and for this group the promise is only half kept,
+;; which is what this section is about.
+;;
+;; &%diseaseSite IS A UNIVERSAL CLAIM AND SAYS SO.  Its documentation reads
+;; "every &%Organism that has ?DISEASE has a part of that kind", and its axiom
+;; delivers exactly that.  So it fits a condition whose name contains its site:
+;; &%TongueCancer is of the tongue in every patient who has it, and
+;; &%PulmonaryTuberculosis is of the lung in every patient who has it.  It does
+;; NOT fit a site subcategory of a site-neutral parent.  A15.0 is tuberculosis
+;; of the lung and A18.5 is tuberculosis of the eye, and (diseaseSite
+;; Tuberculosis Lung) would say that everybody with tuberculosis has it in the
+;; lung, which is false of every patient coded A18.5.
+;;
+;; SO THE SITE SPLITS THE SAME WAY THE SEVERITY DID, and the parallel is exact
+;; enough to be worth stating twice.  Section 235 found that severity is a fact
+;; about the case and built &%conditionSeverity for it; the site of a case is
+;; the same shape, and &%conditionSite below is the same relation one argument
+;; different.  What is new here is that the site has a kind-level form as well,
+;; so this is the first axis in the file with BOTH -- and the two are ordered:
+;; a disease with a site gives every case that site, which the bridging axiom in
+;; section 238 asserts and MDC627 checks.
+;;
+;; WHEN DOES A SITE EARN A TERM?  The question has to be answered or the pass
+;; mints twenty terms per disease and ICD-10 has rather a lot of diseases.  The
+;; criterion this file adopts:
+;;
+;;     A SITE EARNS A TERM WHEN SOMETHING IS TRUE OF EVERY CASE AT THAT SITE
+;;     BEYOND THE LOCATION.  Otherwise the site is a fact about the case.
+;;
+;; It is not a counsel of thrift; it is what &%diseaseSite's universal reading
+;; forces.  A term whose only content is its site has exactly one fact to its
+;; name, and the relation already carried that fact without it.
+;;
+;; The tuberculosis block of section 239 is the fairest test of the criterion
+;; available, because ICD-10 gives one disease about twenty sites over three
+;; levels and the criterion has to say yes to some and no to most.  It admits
+;; four of the twenty and SUMO already had two of them, and each of the four is
+;; admitted for a DIFFERENT reason -- transmission, dissemination, treatment and
+;; timing -- while the sixteen are refused for the same one.  That the
+;; exceptions differ and the rule does not is the evidence it is doing work.
+
+;; ===========================================================================
+;; 238. The site of one case
+;; ===========================================================================
+
+(instance conditionSite TernaryPredicate)
+(domain conditionSite 1 Organism)
+(domain conditionSite 2 DiseaseOrSyndrome)
+(domainSubclass conditionSite 3 AnatomicalStructure)
+(documentation conditionSite EnglishWrittenLanguage "(&%conditionSite ?ORGANISM
+?CONDITION ?PARTTYPE) means that ?ORGANISM's case of ?CONDITION is at an
+&%AnatomicalStructure of the &%subclass ?PARTTYPE.  It is &%diseaseSite for one
+patient instead of for a kind, and it exists because the site subcategories of
+ICD-10 are mostly not facts about kinds: tuberculosis of the eye and
+tuberculosis of the spine are the same disease in two patients, and nothing
+about tuberculosis in general chooses between them.
+
+It is the second relation in this file to take the patient first, after
+&%conditionSeverity, and the pair is now the file's way of saying what is true
+of a case rather than of a condition.  The difference from &%burnSurfaceFraction,
+the third, is that these two name the condition as well, because a patient may
+have several and what is being said is about one of them.
+
+A case may be at more than one site at once and nothing here forbids it --
+&%MiliaryTuberculosis is defined by being at many -- so unlike
+&%conditionSeverity this relation has no uniqueness rule.")
+(termFormat EnglishWrittenLanguage conditionSite "condition site")
+(format EnglishWrittenLanguage conditionSite "%1's %2 %n{isn't} at the %3")
+
+;; Having a case at a site is having the condition, and having a part of that
+;; kind with something pathological going on in it.  The consequent is
+;; &%diseaseSite's, which is the point: the two relations differ in what they
+;; quantify over and not in what they claim about the patient.
+(=>
+  (conditionSite ?ORGANISM ?CONDITION ?PARTTYPE)
+  (attribute ?ORGANISM ?CONDITION))
+
+(=>
+  (and
+    (conditionSite ?ORGANISM ?CONDITION ?PARTTYPE)
+    (instance ?ORGANISM Organism))
+  (exists (?PART ?PROC)
+    (and
+      (instance ?PART ?PARTTYPE)
+      (part ?PART ?ORGANISM)
+      (instance ?PROC PathologicProcess)
+      (located ?PROC ?PART))))
+
+;; THE BRIDGE, and the reason both relations can coexist without redundancy: a
+;; disease that has a site gives every one of its cases that site.  So
+;; &%diseaseSite is strictly the stronger claim and a kind-level fact is never
+;; weakened by being restated per case.  The converse does not hold and must
+;; not: that one patient's tuberculosis is in the lung says nothing about
+;; anybody else's.
+(=>
+  (and
+    (diseaseSite ?DISEASE ?PARTTYPE)
+    (attribute ?ORGANISM ?DISEASE))
+  (conditionSite ?ORGANISM ?DISEASE ?PARTTYPE))
+
+;; ===========================================================================
+;; 239. ICD-10 A15-A19: one disease and twenty sites
+;; ===========================================================================
+;;
+;; The fairest test of section 237's criterion in the classification.  ICD-10
+;; gives tuberculosis about twenty sites over three levels -- lung,
+;; intrathoracic lymph nodes, larynx, pleura, meninges, brain, spine, other
+;; bones, joints, kidney, ureter, bladder, prostate, cervix, female pelvis,
+;; peripheral nodes, peritoneum, intestine, skin, eye in four layers, ear,
+;; adrenal, thyroid, heart and spleen -- and almost nothing distinguishes any
+;; one of them from the others except where the organism settled.
+;;
+;; THE CRITERION ADMITS FOUR OF THE TWENTY AND SUMO ALREADY HAD TWO.
+;;
+;;   &%PulmonaryTuberculosis (A15.0).  Earns it on transmission and not on
+;;   location: the lung is the only site from which tuberculosis spreads, which
+;;   is why it is the form that matters epidemiologically and why letter A
+;;   already gave it &%diseaseTransmission facts that no other site could carry.
+;;   A15 and A15.0 are the same condition at two levels, so the subcategory is
+;;   mapped to the term the category already has.
+;;
+;;   &%MiliaryTuberculosis (A19).  Earns it by not being a site at all -- it is
+;;   tuberculosis at many sites at once, which is why letter A gave it five
+;;   &%diseaseSite facts rather than one.
+;;
+;;   &%TuberculousMeningitis (A17.0), added here.  Earns it on everything except
+;;   location: it needs twice the duration of treatment and a corticosteroid
+;;   besides, it disables or kills most of those it is not treated in, and it is
+;;   the form in which childhood tuberculosis declares itself.  None of that
+;;   follows from the meninges being the site.
+;;
+;;   &%PrimaryTuberculosis (A15.7), added here.  Earns it by not being about
+;;   place but about WHICH TIME: it is the first infection, before the immune
+;;   system has met the organism, and it therefore presents at the draining
+;;   lymph node rather than as a cavity.  That is where A15.4's intrathoracic
+;;   nodes come from, and it is why a chest film of a healed primary shows a
+;;   focus and a node together.
+;;
+;; THE OTHER SIXTEEN GET NOTHING, and the reasons are uniform: there is nothing
+;; true of tuberculosis of the spleen except that the tuberculosis is in the
+;; spleen.  A18.2's peripheral lymphadenopathy is the commonest extrapulmonary
+;; form and still earns no term, which is the criterion biting where it would be
+;; convenient not to: common is not the same as distinctive.  A15.6's pleurisy
+;; is the nearest miss -- it is usually paucibacillary, so the diagnosis is made
+;; differently -- and it is refused because that is a fact about finding it
+;; rather than about having it.  Each of the sixteen is &%conditionSite with the
+;; structure named, and the coverage table records them as declared.
+;;
+;; A19.0 AND A19.1 ARE NEITHER A SITE NOR A TERM.  "Acute miliary tuberculosis
+;; of a single specified site" and "of multiple sites" count the sites rather
+;; than naming one, and a count of the values an axis takes is not a value of it.
+
+(instance TuberculousMeningitis MycobacterialDisease)
+(instance TuberculousMeningitis LifeThreateningDisease)
+(subAttribute TuberculousMeningitis Tuberculosis)
+(documentation TuberculousMeningitis EnglishWrittenLanguage "&%Tuberculosis of
+the &%Meninges, ICD-10 A17.0.  &%MycobacteriumTuberculosis reaches them through
+the blood, usually from a lung the patient may not know is affected, and seeds
+the base of the brain, where the exudate it provokes blocks the flow of fluid
+and strangles the nerves and arteries crossing it.
+
+It is given a term where tuberculosis of the spleen is not, because the
+criterion of section 237 is met several times over: the treatment runs twelve
+months rather than six and adds a corticosteroid, the untreated case is
+disabled or dead within weeks, and it is the presentation by which tuberculosis
+in a child is usually first recognized.  None of that is entailed by the site.
+
+&%Meningitis in SUMO is a &%subclass of &%Inflammation -- a process and not a
+condition -- so the inflammation is stated with &%diseaseProcess as letter A
+stated it for &%MiliaryTuberculosis, and the condition itself carries the
+&%diseaseSite.")
+(termFormat EnglishWrittenLanguage TuberculousMeningitis "tuberculous meningitis")
+(termFormat EnglishWrittenLanguage TuberculousMeningitis "tuberculosis of the meninges")
+(codeMapping ICD10CM "A17.0" TuberculousMeningitis)
+(diseaseSite TuberculousMeningitis Meninges)
+(diseaseProcess TuberculousMeningitis Meningitis)
+(diseasePathogen TuberculousMeningitis MycobacteriumTuberculosis)
+
+(instance PrimaryTuberculosis MycobacterialDisease)
+(subAttribute PrimaryTuberculosis Tuberculosis)
+(documentation PrimaryTuberculosis EnglishWrittenLanguage "The &%Tuberculosis of
+a first infection, ICD-10 A15.7.  It is the one subcategory of A15 that is not
+about a place: what distinguishes it is that the organism has not been met
+before, so there is no sensitized immunity to wall it off, and the disease
+takes the shape that absence gives it -- a small focus where the bacillus
+landed and a large &%LymphNode draining it, rather than the cavity of a
+reactivated case.
+
+That pairing is why ICD-10 needs A15.4 for the intrathoracic nodes at all, and
+it is what a healed primary leaves on a chest film.  The two &%diseaseSite facts
+below are therefore both universal and not a hedge: the focus and the node are
+the primary complex, and a case with only one of them is something else.")
+(termFormat EnglishWrittenLanguage PrimaryTuberculosis "primary tuberculosis")
+(termFormat EnglishWrittenLanguage PrimaryTuberculosis "primary respiratory tuberculosis")
+(codeMapping ICD10CM "A15.7" PrimaryTuberculosis)
+(diseaseSite PrimaryTuberculosis Lung)
+(diseaseSite PrimaryTuberculosis LymphNode)
+(diseasePathogen PrimaryTuberculosis MycobacteriumTuberculosis)
+
+;; A15 and A15.0 are one condition at two levels of the classification, so the
+;; subcategory takes the term the category already has rather than a new one.
+(codeMapping ICD10CM "A15.0" PulmonaryTuberculosis)
+
+;; The primary complex is the focus and the node together, which is the one
+;; thing the term adds beyond its parent.
+(=>
+  (and
+    (attribute ?ORGANISM PrimaryTuberculosis)
+    (instance ?ORGANISM Organism))
+  (exists (?FOCUS ?NODE ?P1 ?P2)
+    (and
+      (instance ?FOCUS Lung)
+      (part ?FOCUS ?ORGANISM)
+      (instance ?NODE LymphNode)
+      (part ?NODE ?ORGANISM)
+      (instance ?P1 PathologicProcess)
+      (located ?P1 ?FOCUS)
+      (instance ?P2 PathologicProcess)
+      (located ?P2 ?NODE))))
