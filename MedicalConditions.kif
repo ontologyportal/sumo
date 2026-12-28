@@ -32498,7 +32498,7 @@ accident.  By now it is the file's method rather than a decision.")
         (located ?PERSON ?DEVICE)))))
 
 (instance accidentCounterpart BinaryPredicate)
-(domain accidentCounterpart 1 TransportAccident)
+(domain accidentCounterpart 1 AccidentalInjury)
 (domainSubclass accidentCounterpart 2 Object)
 (documentation accidentCounterpart EnglishWrittenLanguage "(&%accidentCounterpart
 ?ACCIDENT ?OBJECT) means that the conveyance or person injured in ?ACCIDENT came
@@ -32519,7 +32519,7 @@ reason the grid has a hundred cells and not fifty-five.")
 (=>
   (and
     (accidentCounterpart ?ACCIDENT ?OBJECTCLASS)
-    (instance ?ACCIDENT TransportAccident))
+    (instance ?ACCIDENT AccidentalInjury))
   (exists (?OBJECT ?IMPACT)
     (and
       (instance ?OBJECT ?OBJECTCLASS)
@@ -34028,4 +34028,465 @@ ones, and it is recorded of the patient rather than of the eye.")
 (processSymptom BoneFracture Edema)
 (diseaseSymptom BoneFracture MuscleSpasm)
 (processSymptom BoneFracture Pain)
+
+
+;; ===========================================================================
+;; 213. ICD-10 chapter XX, W00-W99: the catalogue of things
+;; ===========================================================================
+;;
+;; Seventy-three categories over 1,868 codes, and the second letter of the
+;; external causes.  Letter V took the vehicles; this letter takes everything
+;; else in the world that a body can meet.
+;;
+;; IT IS INDEXED BY THE OBJECT AND NOT BY THE INJURY OR THE MECHANISM, and that
+;; is the whole of its organization.  W06 is a fall from a bed and W07 a fall
+;; from a chair; they are the same event -- a fall of half a metre onto a floor
+;; -- and nothing distinguishes them but the furniture.  W53 is contact with a
+;; rodent and W54 contact with a dog.  Three quarters of the categories name a
+;; THING, and the classification is in that sense a catalogue of the objects a
+;; clinician might have to write down.
+;;
+;;     W00-W19  falls, by what was fallen from or on
+;;     W20-W49  inanimate mechanical forces: objects, tools, machines, firearms,
+;;              explosions, foreign bodies
+;;     W50-W64  animate mechanical forces: people, crowds, and nine kinds of
+;;              animal
+;;     W65-W74  drowning, by where the water was
+;;     W85-W99  exposure: electricity, radiation, light, heat, cold, pressure
+;;
+;; THE ONE REAL CONCEPTUAL DIVISION IS ANIMATE AGAINST INANIMATE, between W49 and
+;; W50, and it is the only place in the letter where the classification asks a
+;; question about the world rather than pointing at a thing in it: was what hurt
+;; you alive?  Section 214 is that boundary.
+;;
+;; WHAT SUMO ALREADY HAD, and again it is nearly everything.  &%Falling is
+;; documented as an event in which something moves from a higher location to a
+;; lower one under gravity, which is W00 to W19 exactly.  &%Firearm,
+;; &%FirearmShot, &%Explosion, &%Shooting, &%Cutting, &%Biting, &%Electricity,
+;; &%Bed, &%Chair, &%Stairway, &%Ladder, &%Cliff, &%SwimmingPool and the whole
+;; animal taxonomy -- &%Rodent, &%DomesticDog, &%Mammal, &%Insect, &%Reptile,
+;; &%Crocodile, &%Bird, &%Amphibian -- were all there.
+;;
+;; AND A THIRD NAMING TRAP, after the &%Skate that is a fish and the &%Wheelchair
+;; that is not a &%Vehicle.  &%Sound in SUMO is a &%BodyOfWater, as in Puget
+;; Sound, so the obvious term for what W42 exposes a patient to means an inlet of
+;; the sea.  Three letters, three words whose obvious reading is not SUMO's, and
+;; the lesson each time has been the same: grep the stem and read what comes
+;; back, because a term that exists under the name you want is not thereby the
+;; term you want.
+
+;; Letter V declared &%TransportAccident a &%subclass of &%Injuring and gave
+;; &%accidentCounterpart a domain of &%TransportAccident, which was too narrow by
+;; one letter: a person struck by a falling brick has a counterpart and no
+;; vehicle.  &%AccidentalInjury is the parent both letters needed, and the domain
+;; is widened to it here.  THAT IS THE THIRD TIME A RELATION HAS BEEN WRITTEN
+;; NARROWER THAN THE CHAPTER REQUIRED -- after &%injuringSubstance, whose
+;; &%BiologicallyActiveSubstance rejected the carbon monoxide of T58, and
+;; &%accidentConveyance, which was given the wider domain only because
+;; &%injuringSubstance had just taught the lesson.  Widening a domain is additive
+;; and costs the existing facts nothing.
+;;
+;; AND WIDENING A DOMAIN DOES NOT WIDEN THE AXIOMS THAT USE THE RELATION, which
+;; this letter learned from its own test suite.  &%accidentCounterpart's domain was
+;; widened here and its axiom still required a &%TransportAccident in the
+;; antecedent, so the relation accepted a falling brick and then entailed nothing
+;; about one.  The declaration is a type constraint and the rule carries its own
+;; guard; both have to move.  MDC560 is the test that caught it, and it failed for
+;; exactly as long as the two disagreed.
+(subclass AccidentalInjury Injuring)
+(documentation AccidentalInjury EnglishWrittenLanguage "An &%Injuring that
+nobody intended, which is what the whole of ICD-10 chapter XX letters V to W
+classifies.
+
+The word accidental is doing real work and is not a hedge.  ICD-10 divides the
+external causes by intent and reserves letters V to W for the unintended:
+deliberate self-harm is X71 to X83, assault is X92 to Y09, and an event of
+undetermined intent is Y21 to Y33.  The same fall from the same window is coded
+in three different places according to why it happened, and no examination of the
+patient can tell them apart.  So this class carries what the three have in
+common and leaves the intent to its subclasses.")
+(termFormat EnglishWrittenLanguage AccidentalInjury "accidental injury")
+(termFormat EnglishWrittenLanguage AccidentalInjury "accident")
+
+(subclass TransportAccident AccidentalInjury)
+
+(=>
+  (and
+    (instance ?ACCIDENT AccidentalInjury)
+    (agent ?ACCIDENT ?AGENT))
+  (not
+    (hasPurpose ?ACCIDENT
+      (exists (?INJURY ?VICTIM)
+        (and
+          (instance ?INJURY Injury)
+          (patient ?ACCIDENT ?VICTIM)
+          (attribute ?VICTIM ?INJURY))))))
+
+;; ===========================================================================
+;; W00 to W19: the falls
+;; ===========================================================================
+;;
+;; Twenty categories, the largest group in the letter, and a list of furniture,
+;; fixtures and landscape: ice, another person, a wheelchair, a bed, a chair,
+;; other furniture, playground equipment, stairs, a ladder, scaffolding, a
+;; building, a tree, a cliff, water.  What is being classified is the thing
+;; departed from.
+;;
+;; THE ONE MECHANICAL DISTINCTION IN THE GROUP is W01 against W17: a fall on the
+;; same level, which is a trip or a slip, against a fall from one level to
+;; another.  It is the only split here that predicts anything -- a fall down
+;; stairs is a different injury from a stumble on a pavement -- and it is the
+;; only one stated below as an axiom rather than left to the object.
+
+(subclass AccidentalFall AccidentalInjury)
+(documentation AccidentalFall EnglishWrittenLanguage "An &%AccidentalInjury in
+which a person falls, ICD-10 W00 to W19.
+
+&%Falling was already in SUMO and is documented as an event in which something
+moves from a higher location to a lower location under the force of gravity,
+which is the mechanism exactly; this class is the injuring that such a fall
+constitutes when the thing falling is somebody.  A leaf falls and is not injured,
+so the two are not the same class.
+
+The twenty categories divide by what was fallen from, which is why they need no
+terms: a bed, a chair and a cliff are all in SUMO already, and what distinguishes
+W06 from W15 is &%fallOrigin and not anything about the patient.")
+(termFormat EnglishWrittenLanguage AccidentalFall "fall")
+(termFormat EnglishWrittenLanguage AccidentalFall "accidental fall")
+
+(=>
+  (and
+    (instance ?FALL AccidentalFall)
+    (patient ?FALL ?PERSON)
+    (instance ?PERSON Organism))
+  (exists (?FALLING)
+    (and
+      (instance ?FALLING Falling)
+      (patient ?FALLING ?PERSON)
+      (causes ?FALLING ?FALL))))
+
+(instance fallOrigin BinaryPredicate)
+(domain fallOrigin 1 AccidentalFall)
+(domainSubclass fallOrigin 2 Object)
+(documentation fallOrigin EnglishWrittenLanguage "(&%fallOrigin ?FALL ?OBJECT)
+means that the person injured in ?FALL fell from an ?OBJECT.  It is the index of
+W00 to W19.
+
+It is the FIFTH relation in this file to put the varying thing on the event
+rather than on the kind, after &%injuredPart, &%injuringSubstance,
+&%accidentConveyance and &%accidentCounterpart, and the reason has not changed:
+nothing about a particular ladder is true of every fall.  At five it is no longer
+a decision but the file's method, and a sixth would need a reason not to use
+it.")
+(format EnglishWrittenLanguage fallOrigin "%1 was %n a fall from %2")
+(termFormat EnglishWrittenLanguage fallOrigin "fallen from")
+
+(=>
+  (and
+    (fallOrigin ?FALL ?OBJECTCLASS)
+    (patient ?FALL ?PERSON))
+  (exists (?OBJECT ?FALLING)
+    (and
+      (instance ?OBJECT ?OBJECTCLASS)
+      (instance ?FALLING Falling)
+      (patient ?FALLING ?PERSON)
+      (origin ?FALLING ?OBJECT))))
+
+(subclass SameLevelFall AccidentalFall)
+(documentation SameLevelFall EnglishWrittenLanguage "An &%AccidentalFall in which
+the person ends on the surface they were already standing on, ICD-10 W01 and
+W18 -- the trip, the slip and the stumble.
+
+It is the only distinction in the falls group that is mechanical rather than
+furnitural, and the only one that predicts an injury: a stumble on a pavement
+breaks a wrist and a fall down stairs breaks a hip or a skull.  ICD-10 separates
+it from the fall from one level to another in W17, and gives it two categories
+of its own because it is far and away the commonest fall there is.
+
+It has no &%fallOrigin, because there was nothing to fall from.")
+(termFormat EnglishWrittenLanguage SameLevelFall "fall on the same level")
+(termFormat EnglishWrittenLanguage SameLevelFall "slip, trip or stumble")
+
+(=>
+  (instance ?FALL SameLevelFall)
+  (not
+    (exists (?OBJECTCLASS)
+      (fallOrigin ?FALL ?OBJECTCLASS))))
+
+;; ===========================================================================
+;; 214. ICD-10 chapter XX, W20-W64: whether it was alive
+;; ===========================================================================
+;;
+;; Forty-five categories, divided at W49 into the inanimate and the animate, and
+;; this is the one boundary in the letter that asks a question rather than
+;; pointing at a thing.
+;;
+;; W20 to W49 are objects, tools, machines, firearms and explosions.  They need
+;; no terms: &%Firearm, &%FirearmShot, &%Explosion, &%Shooting and &%Cutting
+;; were all in SUMO, and what distinguishes W25 (sharp glass) from W28 (a powered
+;; lawn mower) is &%accidentCounterpart, whose domain was widened in section 213
+;; for exactly this.
+;;
+;; W50 to W64 are people and animals, and the animal half is a zoological
+;; taxonomy: a rodent, a dog, other mammals, a marine animal, an insect, a
+;; crocodile, other reptiles, a bird, an amphibian.  SUMO had every one.
+;;
+;; AND EVERY ONE OF THOSE CATEGORIES SAYS NONVENOMOUS, which is the most
+;; interesting fact in the letter.  Contact with a VENOMOUS animal is T63, in the
+;; toxic effects, because what a venomous animal does is poison you.  So the same
+;; snake is in two chapters: letter W if it merely bit, letter T if it
+;; envenomated, and the species is not what decides.  The boundary is drawn below
+;; with letter T's own &%injuringSubstance -- a nonvenomous contact is one in
+;; which no substance got in -- so the two letters meet on the relation rather
+;; than on a list of animals.
+
+(instance injuringAnimal BinaryPredicate)
+(domain injuringAnimal 1 AccidentalInjury)
+(domainSubclass injuringAnimal 2 Animal)
+(documentation injuringAnimal EnglishWrittenLanguage "(&%injuringAnimal ?INJURY
+?ANIMAL) means that the &%AccidentalInjury ?INJURY was done by an animal of class
+?ANIMAL.  It is the index of W53 to W62.
+
+It is kept apart from &%accidentCounterpart, which would take an animal happily
+enough, because the animate half of this letter is a different kind of fact: a
+brick that falls on somebody did not do anything, and a dog that bites somebody
+did.  The relation therefore implies an &%agent and the counterpart relation does
+not, which is the content of the division at W49.")
+(format EnglishWrittenLanguage injuringAnimal "%1 was done %n by a %2")
+(termFormat EnglishWrittenLanguage injuringAnimal "injuring animal")
+
+(=>
+  (and
+    (injuringAnimal ?INJURY ?ANIMALCLASS)
+    (instance ?INJURY AccidentalInjury))
+  (exists (?ANIMAL)
+    (and
+      (instance ?ANIMAL ?ANIMALCLASS)
+      (agent ?INJURY ?ANIMAL))))
+
+(subclass NonvenomousContact AccidentalInjury)
+(documentation NonvenomousContact EnglishWrittenLanguage "An &%AccidentalInjury
+done by an animal that put no venom into the patient, ICD-10 W53 to W62.
+
+EVERY ONE OF THOSE TEN CATEGORIES CARRIES THE WORD NONVENOMOUS, and the word is
+what sends the code to this letter instead of letter XIX: contact with a venomous
+animal is T63, among the toxic effects, because what a venomous animal does is
+poison you.  The same snake is therefore coded in two different chapters
+according to whether it envenomated, and the species decides nothing.
+
+The axiom says it with letter XIX's own relation: a nonvenomous contact is one in
+which no &%injuringSubstance holds of the injuring.  A bite that breaks the skin
+and introduces nothing is a mechanical injury however alarming the animal.")
+(termFormat EnglishWrittenLanguage NonvenomousContact "contact with a nonvenomous animal")
+
+(=>
+  (instance ?CONTACT NonvenomousContact)
+  (not
+    (exists (?SUBSTANCE)
+      (injuringSubstance ?CONTACT ?SUBSTANCE))))
+
+(=>
+  (and
+    (instance ?CONTACT NonvenomousContact)
+    (patient ?CONTACT ?PERSON)
+    (instance ?PERSON Organism))
+  (exists (?ANIMAL)
+    (and
+      (instance ?ANIMAL Animal)
+      (agent ?CONTACT ?ANIMAL))))
+
+;; ===========================================================================
+;; 215. ICD-10 chapter XX, W65-W99: water, current and the weather indoors
+;; ===========================================================================
+;;
+;; THE EXPOSURE BLOCK IS LETTER XIX'S CONDITIONS WITH A DIFFERENT INDEX, and
+;; saying so is most of what needs saying about it.  T67 to T71 are the effects
+;; of heat, cold, pressure and the want of air; W92 to W94 are exposure to
+;; excessive heat, excessive cold and abnormal air pressure OF MAN-MADE ORIGIN.
+;; The condition is the same condition.  What letter W adds is where it came
+;; from, which is the division this chapter exists to make -- letter XIX says
+;; what is wrong with the body and letter XX says how that came about -- and it
+;; is why &%Heatstroke, &%Hypothermia, &%Barotrauma and &%RadiationSickness are
+;; reused here without alteration and no new condition is declared for any of
+;; them.
+;;
+;; W65 TO W74 ARE DROWNING INDEXED BY THE BATHTUB, and they are the purest case
+;; in the letter of what it does: a bath-tub, a swimming-pool and a lake, which
+;; are three places and one event.  &%Drowning came from letter XX's own first
+;; half and before that from letter XIX's correction of &%Asphyxiation, and this
+;; is the third letter to use it.
+
+;; W65's bath-tub needed no term of its own: SUMO has &%BathTub in
+;; Mid-level-ontology.kif, a &%BathingDevice and a &%FluidContainer with axioms
+;; already written.  THIS SECTION CREATED A DUPLICATE OF IT AND THE WORDNET PASS
+;; CAUGHT IT -- the second duplicate this project has made, after the &%Anosmia of
+;; letter XVIII, and the first found by the synset mapping rather than by a grep.
+;;
+;; The reason is worth more than the fix.  A search for the stem Bathtub returns
+;; &%WhirlpoolBathtub and misses &%BathTub, because SUMO capitalizes those two
+;; differently WITHIN ONE CONCEPT FAMILY.  So the stem rule this file has followed
+;; since letter XVIII is not sufficient by itself: the search must be
+;; CASE-INSENSITIVE, because there is no convention here that a case-sensitive
+;; grep could rely on.  A case-insensitive search for bath.*tub returns all three
+;; at once.
+
+(subclass Electrocution AccidentalInjury)
+(documentation Electrocution EnglishWrittenLanguage "An &%AccidentalInjury done
+by electric current passing through the body, ICD-10 W85 and W86.
+
+&%Electricity was already in SUMO, declared a &%Substance, which is an unusual
+choice and a defensible one: current behaves like something that flows and can be
+contained.  That declaration is also why this injury is NOT recorded with
+&%injuringSubstance, although the types would permit it -- the relation is for a
+substance that got into the body and stayed there, and current passes through and
+leaves nothing to find.
+
+What it leaves instead is a burn at the point of entry and another where it left,
+and a heart that may have stopped; it is the only injury in the letter whose
+severity depends on the path taken rather than on the dose.")
+(termFormat EnglishWrittenLanguage Electrocution "electrocution")
+(termFormat EnglishWrittenLanguage Electrocution "electric shock")
+
+(=>
+  (and
+    (instance ?SHOCK Electrocution)
+    (patient ?SHOCK ?PERSON)
+    (instance ?PERSON Organism))
+  (exists (?CURRENT)
+    (and
+      (instance ?CURRENT Electricity)
+      (located ?CURRENT ?PERSON))))
+
+(=>
+  (and
+    (instance ?SHOCK Electrocution)
+    (patient ?SHOCK ?PERSON)
+    (instance ?PERSON Organism))
+  (attribute ?PERSON BurnInjury))
+
+;; And the denial the documentation rests on, stated as letter XIX stated the
+;; same thing for &%RadiationSickness: current passes through and leaves nothing
+;; behind, so no &%injuringSubstance holds of it.  That is what separates this
+;; from every poisoning in the chapter before.
+(=>
+  (instance ?SHOCK Electrocution)
+  (not
+    (exists (?SUBSTANCE)
+      (injuringSubstance ?SHOCK ?SUBSTANCE))))
+
+;; W42 is exposure to noise, and the injury it does is to hearing.  SUMO needs no
+;; term for it: &%SenseImpairmentFn maps a kind of &%Perception to the impairment
+;; of it, so the impairment of &%Hearing is (SenseImpairmentFn Hearing), the same
+;; construction Medicine.kif already uses for &%Anosmia.
+;;
+;; NOTE WHICH RELATION THAT FORCES.  The function's &%rangeSubclass is
+;; &%PathologicProcess, so (SenseImpairmentFn Hearing) is a class of PROCESSES and
+;; not an attribute, and &%attribute will not take it -- which the validator said
+;; plainly when this axiom was first written with &%attribute.  A diminished
+;; capacity is therefore something going on in the patient rather than a property
+;; they bear, and the axiom says so with an existential.  &%Anosmia is declared
+;; the same way, as a &%subclass rather than as an instance.
+;;
+;; Note also that the obvious term is unavailable: &%Sound in SUMO is a
+;; &%BodyOfWater.
+(=>
+  (and
+    (instance ?EXPOSURE AccidentalInjury)
+    (instance ?CODING ICD10Coding)
+    (codingCode ?CODING "W42")
+    (codingSubject ?CODING ?PERSON)
+    (patient ?EXPOSURE ?PERSON)
+    (instance ?PERSON Organism))
+  (exists (?IMPAIRMENT)
+    (and
+      (instance ?IMPAIRMENT
+        (SenseImpairmentFn Hearing))
+      (located ?IMPAIRMENT ?PERSON))))
+
+;; ===========================================================================
+;; 216. ICD-10 chapter XX, letter W: the code mappings
+;; ===========================================================================
+;;
+;; Seventy-three categories and nine terms, four of which were written for other
+;; letters.  &%Drowning comes from letter V, and &%RadiationSickness,
+;; &%Heatstroke, &%Hypothermia, &%Barotrauma and &%ForeignBodyPresence all come
+;; from letter T -- which is the exposure block stating its own nature, since
+;; W92 to W94 are T67 to T71 with the words OF MAN-MADE ORIGIN added.  The
+;; condition is letter XIX's; what letter XX contributes is where it came from.
+;;
+;; The nineteen fall categories map to one term and are told apart by
+;; &%fallOrigin, and the nine animal categories map to one term and are told
+;; apart by &%injuringAnimal, for the reason given five times now: a bed and a
+;; cliff are both in SUMO already, and nothing about either is true of falls in
+;; general.
+
+(codeMapping ICD10CM "W00" AccidentalFall)
+(codeMapping ICD10CM "W01" AccidentalFall)
+(codeMapping ICD10CM "W01" SameLevelFall)
+(codeMapping ICD10CM "W03" AccidentalFall)
+(codeMapping ICD10CM "W04" AccidentalFall)
+(codeMapping ICD10CM "W05" AccidentalFall)
+(codeMapping ICD10CM "W06" AccidentalFall)
+(codeMapping ICD10CM "W07" AccidentalFall)
+(codeMapping ICD10CM "W08" AccidentalFall)
+(codeMapping ICD10CM "W09" AccidentalFall)
+(codeMapping ICD10CM "W10" AccidentalFall)
+(codeMapping ICD10CM "W11" AccidentalFall)
+(codeMapping ICD10CM "W12" AccidentalFall)
+(codeMapping ICD10CM "W13" AccidentalFall)
+(codeMapping ICD10CM "W14" AccidentalFall)
+(codeMapping ICD10CM "W15" AccidentalFall)
+(codeMapping ICD10CM "W16" AccidentalFall)
+(codeMapping ICD10CM "W17" AccidentalFall)
+(codeMapping ICD10CM "W18" AccidentalFall)
+(codeMapping ICD10CM "W18" SameLevelFall)
+(codeMapping ICD10CM "W20" AccidentalInjury)
+(codeMapping ICD10CM "W21" AccidentalInjury)
+(codeMapping ICD10CM "W22" AccidentalInjury)
+(codeMapping ICD10CM "W23" AccidentalInjury)
+(codeMapping ICD10CM "W24" AccidentalInjury)
+(codeMapping ICD10CM "W25" AccidentalInjury)
+(codeMapping ICD10CM "W26" AccidentalInjury)
+(codeMapping ICD10CM "W27" AccidentalInjury)
+(codeMapping ICD10CM "W28" AccidentalInjury)
+(codeMapping ICD10CM "W29" AccidentalInjury)
+(codeMapping ICD10CM "W30" AccidentalInjury)
+(codeMapping ICD10CM "W31" AccidentalInjury)
+(codeMapping ICD10CM "W32" AccidentalInjury)
+(codeMapping ICD10CM "W33" AccidentalInjury)
+(codeMapping ICD10CM "W34" AccidentalInjury)
+(codeMapping ICD10CM "W35" AccidentalInjury)
+(codeMapping ICD10CM "W36" AccidentalInjury)
+(codeMapping ICD10CM "W37" AccidentalInjury)
+(codeMapping ICD10CM "W38" AccidentalInjury)
+(codeMapping ICD10CM "W39" AccidentalInjury)
+(codeMapping ICD10CM "W40" AccidentalInjury)
+(codeMapping ICD10CM "W42" AccidentalInjury)
+(codeMapping ICD10CM "W44" ForeignBodyPresence)
+(codeMapping ICD10CM "W45" ForeignBodyPresence)
+(codeMapping ICD10CM "W46" ForeignBodyPresence)
+(codeMapping ICD10CM "W50" AccidentalInjury)
+(codeMapping ICD10CM "W51" AccidentalInjury)
+(codeMapping ICD10CM "W52" AccidentalInjury)
+(codeMapping ICD10CM "W53" NonvenomousContact)
+(codeMapping ICD10CM "W54" NonvenomousContact)
+(codeMapping ICD10CM "W55" NonvenomousContact)
+(codeMapping ICD10CM "W56" NonvenomousContact)
+(codeMapping ICD10CM "W57" NonvenomousContact)
+(codeMapping ICD10CM "W58" NonvenomousContact)
+(codeMapping ICD10CM "W59" NonvenomousContact)
+(codeMapping ICD10CM "W60" AccidentalInjury)
+(codeMapping ICD10CM "W61" NonvenomousContact)
+(codeMapping ICD10CM "W62" NonvenomousContact)
+(codeMapping ICD10CM "W65" Drowning)
+(codeMapping ICD10CM "W67" Drowning)
+(codeMapping ICD10CM "W69" Drowning)
+(codeMapping ICD10CM "W85" Electrocution)
+(codeMapping ICD10CM "W86" Electrocution)
+(codeMapping ICD10CM "W88" RadiationSickness)
+(codeMapping ICD10CM "W89" AccidentalInjury)
+(codeMapping ICD10CM "W90" RadiationSickness)
+(codeMapping ICD10CM "W92" Heatstroke)
+(codeMapping ICD10CM "W93" Hypothermia)
+(codeMapping ICD10CM "W94" Barotrauma)
 
