@@ -38435,3 +38435,173 @@ worth making.")
       (BodySideFn Right Kidney))
     (conditionSite ?PATIENT RenalAgenesis
       (BodySideFn Left Kidney))))
+
+;; ===========================================================================
+;; 248. Which organism, in this patient
+;; ===========================================================================
+;;
+;; The last of the properties a subcategory records, and the smallest.  A00 to
+;; A09 is where ICD-10 does it most: cholera by biovar, shigellosis by species,
+;; Escherichia coli by pathotype, and the food poisonings by whichever organism
+;; was in the food.
+;;
+;; &%diseasePathogen CANNOT CARRY IT, for the reason &%diseaseSite could not
+;; carry a site subcategory.  Its own axiom makes it universal -- every patient
+;; with the disease has an instance of the organism in them -- so
+;; (diseasePathogen Shigellosis Shigella) is true and (diseasePathogen
+;; Shigellosis ShigellaSonnei) would be false of the three patients in four whose
+;; shigellosis is something else.  So &%conditionPathogen below is the per-case
+;; form, and it is the fifth relation in this file to take the patient first.
+;;
+;; AT FIVE THE PATTERN IS WORTH NAMING RATHER THAN REPEATING.  &%conditionSeverity,
+;; &%conditionSite, &%conditionCourse, &%conditionSubstance and now
+;; &%conditionPathogen differ only in what their third argument is, and each
+;; exists because ICD-10's second level describes a patient where its first level
+;; names a kind.  No attempt is made to generalize them into one relation: their
+;; third arguments have different sorts, and the sorts are what catch the errors
+;; -- a severity band where a body part belongs is a mistake the domain
+;; declarations refuse, and a single relation over everything would accept it.
+;;
+;; THE WORDS MISLEAD HERE TOO, as they did for the side.  A02.0, A02.1 and A02.2
+;; are salmonella enteritis, salmonella sepsis and localized salmonella
+;; infection: ONE ORGANISM AND THREE EXTENTS, which is the site and not the
+;; organism, and they are declared as such.  A04 and A05 and A07 have no term at
+;; the three-character level at all -- they are the classification's own
+;; residuals -- so their subcategories are conditions in their own right rather
+;; than variants of a parent, and they belong to the part of the second level
+;; that is still to do.
+;;
+;; WHAT IS NOT MINTED, and A03.0 is the nearest thing to an exception.  Shigella
+;; dysenteriae type 1 makes &%ShigaToxin, which is why its dysentery is the one
+;; that kills and the one that brings on hemolytic uremic syndrome, and that is
+;; something true beyond the organism, which is section 237's test for earning a
+;; term.  It is not minted, because what the sentence actually describes is a
+;; TOXIN, and SUMO has &%ShigaToxin and this file has &%diseaseToxin to carry it.
+;; A property already in the file is a better home for a fact than a new term
+;; is, and no fact is written here because the toxin is not made by every
+;; Shigella and so is per-case as well.
+
+(instance conditionPathogen TernaryPredicate)
+(domain conditionPathogen 1 Organism)
+(domain conditionPathogen 2 DiseaseOrSyndrome)
+(domainSubclass conditionPathogen 3 Organism)
+(documentation conditionPathogen EnglishWrittenLanguage "(&%conditionPathogen
+?PATIENT ?CONDITION ?ORGANISM) means that ?PATIENT's case of ?CONDITION is an
+infection by an &%Organism of the &%subclass ?ORGANISM.
+
+It is &%diseasePathogen for one patient instead of for a kind, and the two are
+ordered as &%diseaseSite and &%conditionSite are: a disease whose pathogen is
+stated gives every one of its cases that pathogen, and never the reverse.  The
+need for it is ICD-10's: a subcategory that names a species inside a genus, or a
+biovar inside a species, is describing the patient in front of the coder and not
+the disease in the classification.")
+(termFormat EnglishWrittenLanguage conditionPathogen "condition pathogen")
+(format EnglishWrittenLanguage conditionPathogen "%1's %2 %n{isn't} an infection by %3")
+
+(=>
+  (conditionPathogen ?PATIENT ?CONDITION ?ORGANISMTYPE)
+  (attribute ?PATIENT ?CONDITION))
+
+;; The organism is in the patient, which is &%diseasePathogen's consequent
+;; narrowed to the one case.
+(=>
+  (and
+    (conditionPathogen ?PATIENT ?CONDITION ?ORGANISMTYPE)
+    (instance ?PATIENT Organism))
+  (exists (?BUG)
+    (and
+      (instance ?BUG ?ORGANISMTYPE)
+      (located ?BUG ?PATIENT))))
+
+;; THE BRIDGE, as section 238 wrote it for the site: what is true of the kind is
+;; true of each case, and not the other way about.
+(=>
+  (and
+    (diseasePathogen ?DISEASE ?ORGANISMTYPE)
+    (attribute ?PATIENT ?DISEASE))
+  (conditionPathogen ?PATIENT ?DISEASE ?ORGANISMTYPE))
+
+;; The three &%Shigella species SUMO lacked.  &%ShigellaDysenteriae was already
+;; there, declared both a &%Bacterium and a &%Shigella.
+(subclass ShigellaFlexneri Shigella)
+(documentation ShigellaFlexneri EnglishWrittenLanguage "The &%Shigella of ICD-10
+A03.1, and the commonest cause of &%Shigellosis in the places where the disease
+is endemic.  It is the species of the four that most often becomes resistant to
+the drugs used against it.")
+(termFormat EnglishWrittenLanguage ShigellaFlexneri "Shigella flexneri")
+
+(subclass ShigellaBoydii Shigella)
+(documentation ShigellaBoydii EnglishWrittenLanguage "The &%Shigella of ICD-10
+A03.2, and the rarest of the four, confined largely to the Indian
+subcontinent.")
+(termFormat EnglishWrittenLanguage ShigellaBoydii "Shigella boydii")
+
+(subclass ShigellaSonnei Shigella)
+(documentation ShigellaSonnei EnglishWrittenLanguage "The &%Shigella of ICD-10
+A03.3, and the one that causes most of the &%Shigellosis of wealthy countries,
+where it produces a milder illness than the other three.")
+(termFormat EnglishWrittenLanguage ShigellaSonnei "Shigella sonnei")
+
+;; A03.0 to A03.3: four species, one disease, and the species is a fact about
+;; the patient.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A03.0"))
+  (conditionPathogen ?PATIENT Shigellosis ShigellaDysenteriae))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A03.1"))
+  (conditionPathogen ?PATIENT Shigellosis ShigellaFlexneri))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A03.2"))
+  (conditionPathogen ?PATIENT Shigellosis ShigellaBoydii))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A03.3"))
+  (conditionPathogen ?PATIENT Shigellosis ShigellaSonnei))
+
+;; A00.0 and A00.1: two biovars of one species, which is the finest distinction
+;; ICD-10 draws anywhere in the organism.  The el tor biovar displaced the
+;; classical one in the twentieth century and causes a milder illness in which
+;; more of those infected carry the organism without symptoms, which is why a
+;; classification concerned with epidemics separates them.
+(subclass VibrioCholeraClassicalBiovar VibrioCholera)
+(documentation VibrioCholeraClassicalBiovar EnglishWrittenLanguage "The biovar of
+&%VibrioCholera behind the first six cholera pandemics, ICD-10 A00.0.  It causes
+a higher proportion of severe illness than
+&%VibrioCholeraElTorBiovar and is now rare.")
+(termFormat EnglishWrittenLanguage VibrioCholeraClassicalBiovar "Vibrio cholerae biovar cholerae")
+
+(subclass VibrioCholeraElTorBiovar VibrioCholera)
+(documentation VibrioCholeraElTorBiovar EnglishWrittenLanguage "The biovar of
+&%VibrioCholera behind the seventh pandemic and almost all cholera since, ICD-10
+A00.1.  More of those it infects carry it without becoming ill than with
+&%VibrioCholeraClassicalBiovar, which is what made the seventh pandemic the one
+that would not end.")
+(termFormat EnglishWrittenLanguage VibrioCholeraElTorBiovar "Vibrio cholerae biovar eltor")
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A00.0"))
+  (conditionPathogen ?PATIENT Cholera VibrioCholeraClassicalBiovar))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A00.1"))
+  (conditionPathogen ?PATIENT Cholera VibrioCholeraElTorBiovar))
