@@ -97,6 +97,19 @@
       (instance ?Z ?Y)
       (part ?Z ?X))))
 
+;; &%AgentOfOrganismFn is monotone over &%subclass, which has to be said because the
+;; function's axiom above is a necessary condition and not a sufficient one.  An agent
+;; prepared from &%SalmonellaTyphimurium is an agent prepared from &%Bacterium, because
+;; every salmonella is a bacterium, and without this the species-level facts in this
+;; file reach no general class at all.
+(=>
+  (and
+    (subclass ?SUB ?SUPER)
+    (subclass ?SUPER Organism))
+  (subclass
+    (AgentOfOrganismFn ?SUB)
+    (AgentOfOrganismFn ?SUPER)))
+
 (subclass BiochemicalWeapon WeaponOfMassDestruction)
 (documentation BiochemicalWeapon EnglishWrittenLanguage "A &%WeaponOfMassDestruction that is either a &%BiologicalWeapon or a &%ChemicalWeapon, i.e. not a &%RadioactiveWeapon.")
 (disjoint BiochemicalWeapon RadioactiveWeapon)
@@ -133,9 +146,36 @@
       (part ?AGENT ?WEAPON))))
 
 (subclass BiologicalAgent BiochemicalAgent)
-(documentation BiologicalAgent EnglishWrittenLanguage "A naturally occurring &%Substance, or a synthetic analogue of such a substance or an &%Organism that is capable of inflicting severe harm on other &%Organisms. All &%BiologicalWeapons contain a &%BiologicalAgent.")
+(documentation BiologicalAgent EnglishWrittenLanguage "A preparation of a
+&%ToxicOrganism, or of a &%Toxin produced by one, or of a synthetic analogue of
+such a toxin, made in order to harm &%Organisms.  All &%BiologicalWeapons
+contain a &%BiologicalAgent.
+
+BEING AN AGENT IS A ROLE AND NOT A KIND OF ORGANISM, which is the distinction
+the axiom below carries and the reason the organisms in this file are declared
+as the organisms they are.  &%BacillusAnthracis is a &%Bacterium and
+&%MarburgVirus is a &%Virus whatever anybody intends; what makes a quantity of
+either into a biological agent is that somebody prepared it to injure people
+with.  So the organism classes are subclasses of &%Bacterium, &%Virus,
+&%Fungus or &%Protozoa, and &%AgentOfOrganismFn is what maps each of them to
+the corresponding agent -- the preparation that has the purpose.
+
+The axiom states that purpose with &%hasPurpose.  Merge.kif's own axiom then
+gives every instance a &%hasPurposeForAgent, so the cognitive agent whose
+purpose it is follows and does not have to be asserted here.")
+
 ;(partition BiologicalAgent Toxin ToxicOrganism)
 ;(subclass ToxicOrganism BiologicalAgent)
+
+(=>
+  (instance ?AGENT BiologicalAgent)
+  (hasPurpose ?AGENT
+    (exists (?DAMAGING ?VICTIM)
+      (and
+        (instance ?DAMAGING Damaging)
+        (instrument ?DAMAGING ?AGENT)
+        (instance ?VICTIM Organism)
+        (patient ?DAMAGING ?VICTIM)))))
 
 (subclass Toxin BiologicalAgent)
 (subclass Toxin BiologicallyActiveSubstance)
@@ -166,10 +206,35 @@
       (part ?SUBSTANCE ?ORGANISM))))
 
 (subclass BacterialAgent (AgentOfOrganismFn Bacterium))
+;; The converse too: the two classes coincide, because an agent prepared from bacteria
+;; is what a bacterial agent is.  Both directions are needed so that the rule below
+;; relating an agent's syndrome to &%BacterialDisease still fires for a species whose
+;; facts are stated of (AgentOfOrganismFn <species>), which is now all of them.
+(subclass (AgentOfOrganismFn Bacterium) BacterialAgent)
 
 (biochemicalAgentDelivery BacterialAgent Breathing)
 (biochemicalAgentDelivery BacterialAgent Touching)
-(documentation BacterialAgent EnglishWrittenLanguage "Biological agent preparations containing bacteria.")
+(documentation BacterialAgent EnglishWrittenLanguage "A &%BiologicalAgent
+prepared from &%Bacterium, which is to say a quantity of bacteria that somebody
+intends to harm &%Organisms with.
+
+It is a &%Substance and not an organism, and that is deliberate: a preparation
+is a mixture, and &%AgentOfOrganismFn is declared to return exactly that.  The
+bacteria themselves are not members of this class, because being used as a
+weapon is a role a bacterium plays and not a kind of bacterium.  Each species in
+this file is therefore declared a &%subclass of &%Bacterium, and facts about its
+use as an agent are stated of the agent that &%AgentOfOrganismFn returns for
+that species, which is the form all 114 such facts in this file now take.
+&%AerosolizedBacillusAnthracis is the one species-level subclass here, and it
+belongs because it is a preparation rather than an organism: it is
+&%BacillusAnthracis spores milled so they can be inhaled, and an &%Aerosol.
+
+&%ViralAgent and &%FungalAgent are declared the other way round, as subclasses
+of &%Virus and &%Fungus, which makes them classes of organism rather than
+classes of preparation.  Nothing in this file is inconsistent on that account,
+because an organism class under an organism class is well typed, but the three
+names do not mean the same shape of thing, and a reader should not expect them
+to.")
 
 (=>
   (instance ?BACTERIUM Bacterium)
@@ -259,8 +324,12 @@
 
 ;(subclass AerosolizedBacillusAnthracis ToxicOrganism)
 (substanceCorpuscle AerosolizedBacillusAnthracis BacillusAnthracis)
-(biochemicalAgentDelivery (AgentOfOrganismFn BacillusAnthracis) Breathing)
-(biochemicalAgentSyndrome (AgentOfOrganismFn BacillusAnthracis) InhalationalAnthrax)
+;; These two were stated of (AgentOfOrganismFn BacillusAnthracis), where the first
+;; duplicated the assertion made for the organism above and the second was too broad.
+;; They are stated of the aerosol, which is what the block is about: milling the spores
+;; is what makes them breathable, and inhalational anthrax is what breathing them does.
+(biochemicalAgentDelivery AerosolizedBacillusAnthracis Breathing)
+(biochemicalAgentSyndrome AerosolizedBacillusAnthracis InhalationalAnthrax)
 (subclass AerosolizedBacillusAnthracis Aerosol)
 (subclass AerosolizedBacillusAnthracis BacterialAgent)
 (documentation AerosolizedBacillusAnthracis EnglishWrittenLanguage "Also known as weaponized anthrax. These are spores of &%BacillusAnthracis that have been separated to the point that they can be dispersed in the air and easily inhaled by crowds.")
@@ -521,7 +590,7 @@
 (roomTempState HydrogenCyanide Liquid)
 
 (subclass CyanogenChloride BloodAgent)
-(documentation CyanogenChloride EnglishWrittenLanguage "Used in mining and metalurgy, it is very similar to &%HydrogenCyanide. However, it is less volatile than &%HydrogenCyanide, and its effects on the eyes, respiratory tract, and lungs is similar to &%Phosgene and &%ChorineGas.")
+(documentation CyanogenChloride EnglishWrittenLanguage "Used in mining and metalurgy, it is very similar to &%HydrogenCyanide. However, it is less volatile than &%HydrogenCyanide, and its effects on the eyes, respiratory tract, and lungs is similar to &%Phosgene and &%ChlorineGas.")
 (roomTempState CyanogenChloride Liquid)
 
 (subclass Arsine BloodAgent)
@@ -956,10 +1025,16 @@
           (result ?PROCESS ?INSTANCE2)
           (instance ?INSTANCE2 ?TOXIN))))))
 
-(subclass SalmonellaTyphimurium BacterialAgent)
-(biochemicalAgentSyndrome SalmonellaTyphimurium Gastroenteritis)
-(biochemicalAgentSyndrome SalmonellaTyphimurium Fever)
-(documentation SalmonellaTyphimurium EnglishWrittenLanguage "A bacterium that can cause death in young, elderly or immunodeficient people. It appears in the stool of infected people.")
+(subclass SalmonellaTyphimurium Bacterium)
+(biochemicalAgentSyndrome (AgentOfOrganismFn SalmonellaTyphimurium) Gastroenteritis)
+(biochemicalAgentSyndrome (AgentOfOrganismFn SalmonellaTyphimurium) Fever)
+(documentation SalmonellaTyphimurium EnglishWrittenLanguage "A &%Bacterium that
+can cause death in young, elderly or immunodeficient people. It appears in the
+stool of infected people.
+
+It was declared a &%BacterialAgent, and so a &%Substance, until the typing was
+corrected; MedicalConditions.kif places the genus &%Salmonella under
+&%Bacterium.")
 
 ;; SalmonellaPartyphi was declared here and is withdrawn.  The name was a
 ;; misspelling of "paratyphi" -- its own Chinese termFormat read the paratyphoid
@@ -968,7 +1043,9 @@
 ;; documentation and an image, and both have been moved to that term.  Note that
 ;; the two were not interchangeable before the merge: this one was a
 ;; &%BacterialAgent and so a &%Substance, and the other is an &%Organism, and SUMO
-;; holds &%CorpuscularObject and &%Substance disjoint.
+;; holds &%CorpuscularObject and &%Substance disjoint.  That typing error is the
+;; one corrected throughout this file: the four remaining organisms declared as
+;; &%BacterialAgent are now declared as the organisms they are.
 
 (instance LifeThreatening InternalAttribute)
 (documentation LifeThreatening EnglishWrittenLanguage "A &%BiochemicalAgent that has been observed to cause the death of &%Humans.")
@@ -1313,9 +1390,9 @@
 (diseaseMedicine TyphoidFever Antibiotic Ingesting)
 (documentation TyphoidFever EnglishWrittenLanguage "A life_threatening disease that is caused by &%SalmonellaTyphi.")
 
-(subclass GiardiaLamblia BacterialAgent)
-(biochemicalAgentSyndrome GiardiaLamblia Gastroenteritis)
-(biologicalAgentCarrier GiardiaLamblia Rodent)
+(subclass GiardiaLamblia Protozoa)
+(biochemicalAgentSyndrome (AgentOfOrganismFn GiardiaLamblia) Gastroenteritis)
+(biologicalAgentCarrier (AgentOfOrganismFn GiardiaLamblia) Rodent)
 (documentation GiardiaLamblia EnglishWrittenLanguage "A &%Protozoa -- NOT a &%Bacterium, which this documentation said until it was corrected -- that causes &%Gastroenteritis. It is present in many streams and lakes, and it is carried by beavers and other animals.")
 
 (subclass SerratiaMarcenscens Bacterium)
@@ -1370,7 +1447,7 @@
 (subclass StaphylococcusAureus Bacterium)
 (secretesToxin StaphylococcusAureus StaphylococcalEnterotoxinB)
 (biochemicalAgentSyndrome (AgentOfOrganismFn StaphylococcusAureus) Fever)
-(documentation StaphylococcusAureus EnglishWrittenLanguage "A bacterium that secretes &%StaphylococcalEnterotoxicB. It causes chills, headache, muscle pain, coughing (which may last for weeks), and sudden fever of up to 106 degrees (which may last for days). It occasionally causes nausea, vomiting, and diarrhea.")
+(documentation StaphylococcusAureus EnglishWrittenLanguage "A bacterium that secretes &%StaphylococcalEnterotoxinB. It causes chills, headache, muscle pain, coughing (which may last for weeks), and sudden fever of up to 106 degrees (which may last for days). It occasionally causes nausea, vomiting, and diarrhea.")
 
 (subclass StaphylococcalEnterotoxinB Toxin)
 (=>
@@ -1584,8 +1661,11 @@
 (biochemicalAgentDelivery (AgentOfOrganismFn BordetellaPertussis) Breathing)
 (documentation BordetellaPertussis EnglishWrittenLanguage "The &%Bacterium that causes &%Pertussis.")
 
-(subclass YersiniaPseudotuberculosis BacterialAgent)
-(documentation YersiniaPseudotuberculosis EnglishWrittenLanguage "Causes a disease whose symptoms include diarrhea, fever, headache, skin ulcers, and post_infectious arthritis.")
+(subclass YersiniaPseudotuberculosis Bacterium)
+(documentation YersiniaPseudotuberculosis EnglishWrittenLanguage "A &%Bacterium
+that causes a disease whose symptoms include diarrhea, fever, headache, skin
+ulcers, and post_infectious arthritis.  It is declared beside &%YersiniaPestis,
+which this file already had under &%Bacterium.")
 
 (subclass ChlamydiaPsittaci Bacterium)
 (biochemicalAgentSyndrome (AgentOfOrganismFn ChlamydiaPsittaci) Psittacosis)
@@ -1648,7 +1728,7 @@
 (biologicalAgentCarrier (AgentOfOrganismFn LaCrosseVirus) Rodent)
 (biochemicalAgentDelivery (AgentOfOrganismFn LaCrosseVirus) Injecting)
 (biochemicalAgentSyndrome (AgentOfOrganismFn LaCrosseVirus) LaCrosseEncephalitis)
-(documentation LaCrosseVirus EnglishWrittenLanguage "The &%Virus that causes &%LaCrossEncephalitis. It is carried by the Aedes Triseriatus mosquito, as well as various woodlands rodents.")
+(documentation LaCrosseVirus EnglishWrittenLanguage "The &%Virus that causes &%LaCrosseEncephalitis. It is carried by the Aedes Triseriatus mosquito, as well as various woodlands rodents.")
 
 (instance LaCrosseEncephalitis ViralDisease)
 (diseaseMortality LaCrosseEncephalitis 0.01)
@@ -1837,7 +1917,7 @@
       (MilliFn Gram))
     (MeasureFn 1.0
       (KiloFn Gram))))
-(documentation Diacetoxyscirpenol EnglishWrittenLanguage "A &%Micotoxin that is found in grains and products made from grains. Symptoms include diarrhea, necrotic lesions, and hemorrhaging.")
+(documentation Diacetoxyscirpenol EnglishWrittenLanguage "A &%Mycotoxin that is found in grains and products made from grains. Symptoms include diarrhea, necrotic lesions, and hemorrhaging.")
 
 (subclass T2Toxin Mycotoxin)
 (lethalDose T2Toxin
@@ -1846,10 +1926,10 @@
       (MilliFn Gram))
     (MeasureFn 1.0
       (KiloFn Gram))))
-(documentation T2Toxin EnglishWrittenLanguage "A &%Micotoxin that is found in grains and products made from grains. Symptoms include diarrhea, necrotic lesions, and hemorrhaging.")
+(documentation T2Toxin EnglishWrittenLanguage "A &%Mycotoxin that is found in grains and products made from grains. Symptoms include diarrhea, necrotic lesions, and hemorrhaging.")
 
-(subclass BacillusCereus BacterialAgent)
-(biochemicalAgentDelivery BacillusCereus Ingesting)
+(subclass BacillusCereus Bacterium)
+(biochemicalAgentDelivery (AgentOfOrganismFn BacillusCereus) Ingesting)
 (documentation BacillusCereus EnglishWrittenLanguage "A &%Bacterium that is closely related to and often found near &%BacillusAnthracis, the &%Bacterium that causes &%Anthrax. &%BacillusCereus causes two forms of food poisoning, one characterized by diarrhea and the other by vomiting. In most cases the disease is not life_threatening.")
 
 (subclass LassaVirus Virus)
