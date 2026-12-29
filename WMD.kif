@@ -229,12 +229,13 @@ that species, which is the form all 114 such facts in this file now take.
 belongs because it is a preparation rather than an organism: it is
 &%BacillusAnthracis spores milled so they can be inhaled, and an &%Aerosol.
 
-&%ViralAgent and &%FungalAgent are declared the other way round, as subclasses
-of &%Virus and &%Fungus, which makes them classes of organism rather than
-classes of preparation.  Nothing in this file is inconsistent on that account,
-because an organism class under an organism class is well typed, but the three
-names do not mean the same shape of thing, and a reader should not expect them
-to.")
+&%ViralAgent and &%FungalAgent were declared the other way round, as subclasses
+of &%ToxicOrganism and of &%Virus or &%Fungus, which made them classes of
+organism rather than classes of preparation.  Nothing was inconsistent on that
+account, an organism class under an organism class being well typed, but it made
+&%MarburgVirus a biological agent by declaration.  All three now mean the same
+shape of thing: the preparation that &%AgentOfOrganismFn returns for a kind of
+organism.")
 
 (=>
   (instance ?BACTERIUM Bacterium)
@@ -247,27 +248,62 @@ to.")
       (greaterThanOrEqualTo ?NUMBER 0.000001)
       (lessThanOrEqualTo ?NUMBER 0.000002))))
 
-(subclass FungalAgent ToxicOrganism)
-(subclass FungalAgent Fungus)
-(documentation FungalAgent EnglishWrittenLanguage "Any &%BiologicalAgent that is also a &%Fungus.")
+(subclass FungalAgent
+  (AgentOfOrganismFn Fungus))
+(subclass
+  (AgentOfOrganismFn Fungus) FungalAgent)
+(documentation FungalAgent EnglishWrittenLanguage "A &%BiologicalAgent prepared
+from &%Fungus, which is to say a quantity of fungus that somebody intends to
+harm &%Organisms with.
+
+It was declared a &%subclass of &%ToxicOrganism and of &%Fungus, which made it a
+kind of organism, and it is now declared the preparation it is named for, as
+&%BacterialAgent already was.  A fungus is a fungus whatever anybody intends by
+it; what makes a quantity of one into an agent is the purpose, which
+&%BiologicalAgent states.
+
+No class in this file is declared under this one, so nothing had to be moved.
+The &%ToxicOrganism claim is dropped rather than relocated, because it was the
+source of the problem: &%ToxicOrganism is an &%Organism and so a
+&%CorpuscularObject, a &%BiologicalAgent is a &%Substance, and SUMO holds the
+two disjoint, so keeping both would make this class empty.")
 
 (subclass Mycotoxin Toxin)
 (subclass Mycotoxin BodySubstance)
-(documentation Mycotoxin EnglishWrittenLanguage "A &%Toxin that is produced by a &%FungalAgent.")
+(documentation Mycotoxin EnglishWrittenLanguage "A &%Toxin that is produced by a
+&%Fungus.  It read &%FungalAgent until that class was declared the preparation
+it is named for: a toxin is secreted by the organism, and whether anybody has
+prepared that organism as a weapon has nothing to do with it.")
 (roomTempState Mycotoxin Solid)
 
 (=>
   (instance ?SUBSTANCE Mycotoxin)
   (exists (?FUNGUS ?PROCESS)
     (and
-      (instance ?FUNGUS FungalAgent)
+      (instance ?FUNGUS Fungus)
       (instance ?PROCESS BiologicalProcess)
       (instrument ?PROCESS ?FUNGUS)
       (result ?PROCESS ?SUBSTANCE))))
 
-(subclass ViralAgent ToxicOrganism)
-(subclass ViralAgent Virus)
-(documentation ViralAgent EnglishWrittenLanguage "&%BiologicalAgents that are also a &%Virus.")
+(subclass ViralAgent
+  (AgentOfOrganismFn Virus))
+(subclass
+  (AgentOfOrganismFn Virus) ViralAgent)
+(documentation ViralAgent EnglishWrittenLanguage "A &%BiologicalAgent prepared
+from &%Virus, which is to say a quantity of virus that somebody intends to harm
+&%Organisms with.
+
+Eleven virus classes were declared subclasses of this one while it was a
+&%subclass of &%ToxicOrganism and of &%Virus, so &%MarburgVirus was a biological
+agent by declaration, whether or not anybody had ever prepared any.  They are
+now declared subclasses of &%Virus, and the facts about their use as agents are
+stated of the preparation that &%AgentOfOrganismFn returns for each -- which is
+what all of them already were, so not one fact had to be rewritten.
+
+The &%ToxicOrganism claim is dropped and not relocated.  It asserted through
+that class's axiom that every virus of these eleven kinds contains a &%Toxin,
+which is not how a virus harms anything, and keeping it beside the preparation
+would make this class empty for the reason given at &%FungalAgent.")
 
 (subclass GeneticallyEngineeredOrganism Organism)
 (documentation GeneticallyEngineeredOrganism EnglishWrittenLanguage "The class of &%Organisms that are not found originally in nature, but are produced in a laboratory by manipulating the genes of naturally occurring organisms.")
@@ -1173,10 +1209,31 @@ corrected; MedicalConditions.kif places the genus &%Salmonella under
     (biochemicalAgentSyndrome ?CLASS ?SYNDROME))
   (instance ?SYNDROME BacterialDisease))
 
+;; ?AGENT is a preparation and not a virus, as the premise's class now is.
+;;
+;; THIS RULE IS NOW REACHABLE AND STILL DOES NOT FIRE, which was measured rather than
+;; assumed.  Before this change the species facts were stated of AgentOfOrganismFn's
+;; values and &%ViralAgent was a class of organism, so no instance of &%ViralAgent was
+;; ever an instance of a class carrying a &%biochemicalAgentSyndrome fact and the rule
+;; was structurally incapable of firing.  It is capable now, because
+;; &%AgentOfOrganismFn is monotone over &%subclass and &%ViralAgent coincides with its
+;; value at &%Virus.  But the only syndrome in this file whose &%ViralDisease
+;; membership is not asserted some other way is
+;; &%AcquiredImmunoDeficiencySyndrome, and the prover times out on it at 60 seconds
+;; and again with MedicalConditions.kif unloaded (MDC697).
+;;
+;; Its &%BacterialDisease twin above looks as though it fires and does not.
+;; (instance TyphoidFever BacterialDisease) proves in 1.5 seconds and still proves
+;; with that rule deleted: the route is the one-step rule below at
+;; &%Antibiotic, (=> (diseaseMedicine ?DISEASE Antibiotic ?PROCESS) ...), and typhoid
+;; has a &%diseaseMedicine fact.  There is no antiviral counterpart, which is why the
+;; viral side has nothing to fall back on.  So neither of these two rules is known to
+;; have derived anything, and the honest claim for this change is that it removes an
+;; obstacle rather than that it produces a conclusion.
 (=>
   (and
-    (instance ?VIRUS ViralAgent)
-    (instance ?VIRUS ?CLASS)
+    (instance ?AGENT ViralAgent)
+    (instance ?AGENT ?CLASS)
     (biochemicalAgentSyndrome ?CLASS ?SYNDROME))
   (instance ?SYNDROME ViralDisease))
 
@@ -1231,7 +1288,7 @@ corrected; MedicalConditions.kif places the genus &%Salmonella under
       (width ?VIRUS ?WIDTH)
       (equal ?NUMBER 0.00000002))))
 
-(subclass FootAndMouthVirus ViralAgent)
+(subclass FootAndMouthVirus Virus)
 (documentation FootAndMouthVirus EnglishWrittenLanguage "A &%Virus that is smaller than &%YellowFeverVirus.")
 
 (=>
@@ -1542,9 +1599,9 @@ corrected; MedicalConditions.kif places the genus &%Salmonella under
   (AgentOfOrganismFn ClostridiumTetani) Tetanus)
 (documentation ClostridiumTetani EnglishWrittenLanguage "The &%Bacterium that causes the disease &%Tetanus.")
 
-(subclass HerpesVirus ViralAgent)
+(subclass HerpesVirus Virus)
 (subclass HerpesVirus VirusDoubleStranded)
-(documentation HerpesVirus EnglishWrittenLanguage "The family of &%ViralAgent that includes various kinds of herpes simplex virus including HerpesBVirus, HSV-1 and HSV-2")
+(documentation HerpesVirus EnglishWrittenLanguage "The family of &%Virus that includes various kinds of herpes simplex virus including HerpesBVirus, HSV-1 and HSV-2")
 
 (instance HerpesB ViralDisease)
 (instance HerpesB LifeThreateningDisease)
@@ -1698,7 +1755,7 @@ which this file already had under &%Bacterium.")
 (subclass PlasmodiumFalciparum MalarialPlasmodium)
 (documentation PlasmodiumFalciparum EnglishWrittenLanguage "One of four strains of Plasmodium that are known to cause &%Malaria. It can cause severe anemia and kidney failure or it can constrict small blood vessels and cause cerebral malaria.")
 
-(subclass WestNileVirus ViralAgent)
+(subclass WestNileVirus Virus)
 (biologicalAgentCarrier (AgentOfOrganismFn WestNileVirus) Mosquito)
 (biochemicalAgentSyndrome (AgentOfOrganismFn WestNileVirus) WestNileFever)
 (biochemicalAgentDelivery (AgentOfOrganismFn WestNileVirus) Injecting)
@@ -1707,7 +1764,7 @@ which this file already had under &%Bacterium.")
 (instance WestNileFever ViralDisease)
 (documentation WestNileFever EnglishWrittenLanguage "A flu_like disease that is caused by the &%WestNileVirus. The disease is generally not life_threatening. However, it can be very serious if it progresses to West Nile Encephalitis, West Nile Meningitis or West Nile Meningoencephalitis, all of which are inflammations of the brain and/  or spinal cord.")
 
-(subclass DengueFeverVirus ViralAgent)
+(subclass DengueFeverVirus Virus)
 (biologicalAgentCarrier (AgentOfOrganismFn DengueFeverVirus) Mosquito)
 (biochemicalAgentSyndrome (AgentOfOrganismFn DengueFeverVirus) DengueFever)
 (biochemicalAgentSyndrome (AgentOfOrganismFn DengueFeverVirus) DengueHemorrhagicFever)
@@ -1723,7 +1780,7 @@ which this file already had under &%Bacterium.")
 (diseaseMortality DengueHemorrhagicFever 0.05)
 (documentation DengueHemorrhagicFever EnglishWrittenLanguage "The more serious disease caused by the & %DengueFeverVirus. Symptoms include bleeding from the nose, mouth, and gums, and excessive thirst and difficulty breathing.")
 
-(subclass LaCrosseVirus ViralAgent)
+(subclass LaCrosseVirus Virus)
 (biologicalAgentCarrier (AgentOfOrganismFn LaCrosseVirus) Mosquito)
 (biologicalAgentCarrier (AgentOfOrganismFn LaCrosseVirus) Rodent)
 (biochemicalAgentDelivery (AgentOfOrganismFn LaCrosseVirus) Injecting)
@@ -1734,7 +1791,7 @@ which this file already had under &%Bacterium.")
 (diseaseMortality LaCrosseEncephalitis 0.01)
 (documentation LaCrosseEncephalitis EnglishWrittenLanguage "Encephalitis caused by the &%LaCrosseVirus. In its most severe cases, the disease may result in seizure and/  or coma, but most infections are relatively mild.")
 
-(subclass SaintLouisEncephalitisVirus ViralAgent)
+(subclass SaintLouisEncephalitisVirus Virus)
 (biologicalAgentCarrier (AgentOfOrganismFn SaintLouisEncephalitisVirus) Bird)
 (biologicalAgentCarrier (AgentOfOrganismFn SaintLouisEncephalitisVirus) Mosquito)
 (biochemicalAgentDelivery (AgentOfOrganismFn SaintLouisEncephalitisVirus) Injecting)
@@ -1755,7 +1812,7 @@ which this file already had under &%Bacterium.")
 (diseaseSymptom SaintLouisEncephalitis Fever)
 (documentation SaintLouisEncephalitis EnglishWrittenLanguage "In mild cases, symptoms are flu_like. In more severe cases, symptoms may include disorientation, coma, tremors, hemorrhage, and convulsions.")
 
-(subclass EasternEquineEncephalitisVirus ViralAgent)
+(subclass EasternEquineEncephalitisVirus Virus)
 (biologicalAgentCarrier (AgentOfOrganismFn EasternEquineEncephalitisVirus) Mosquito)
 (biochemicalAgentDelivery (AgentOfOrganismFn EasternEquineEncephalitisVirus) Injecting)
 (biochemicalAgentSyndrome (AgentOfOrganismFn EasternEquineEncephalitisVirus) EasternEquineEncephalitis)
@@ -1766,7 +1823,7 @@ which this file already had under &%Bacterium.")
 (diseaseSymptom EasternEquineEncephalitis Fever)
 (documentation EasternEquineEncephalitis EnglishWrittenLanguage "In mile cases, symptoms are flu_like. In more severe cases, the disease may result in encephalitis, coma, and death.")
 
-(subclass JapaneseEncephalitisVirus ViralAgent)
+(subclass JapaneseEncephalitisVirus Virus)
 (biologicalAgentCarrier (AgentOfOrganismFn JapaneseEncephalitisVirus) Mosquito)
 (biochemicalAgentDelivery (AgentOfOrganismFn JapaneseEncephalitisVirus) Injecting)
 (biochemicalAgentSyndrome (AgentOfOrganismFn JapaneseEncephalitisVirus) JapaneseEncephalitis)
@@ -1800,7 +1857,7 @@ which this file already had under &%Bacterium.")
 (instance Tuberculosis LifeThreateningDisease)
 (diseaseMedicine Tuberculosis OralAntibiotic Ingesting)
 
-(subclass MarburgVirus ViralAgent)
+(subclass MarburgVirus Virus)
 (biochemicalAgentDelivery (AgentOfOrganismFn MarburgVirus) Breathing)
 (biochemicalAgentDelivery (AgentOfOrganismFn MarburgVirus) Injecting)
 (biochemicalAgentSyndrome (AgentOfOrganismFn MarburgVirus) MarburgDisease)
@@ -2117,8 +2174,8 @@ which this file already had under &%Bacterium.")
 
 (documentation KyasanurForestDisease EnglishWrittenLanguage "A tick_borne encephalitis that is largely restricted to the Shimoga and Kanara district of Karnataka, India.")
 
-(subclass HendraVirus ViralAgent)
+(subclass HendraVirus Virus)
 (documentation HendraVirus EnglishWrittenLanguage "A &%Virus found in Australia and Papua New Guinea that infects humans and horses. The natural host of the virus appears to be fruit bats. Not much is known about the disease caused by the &%HendraVirus, but it seems to begin with fever and then progress to drowsiness and coma.")
 
-(subclass NipahVirus ViralAgent)
+(subclass NipahVirus Virus)
 (documentation NipahVirus EnglishWrittenLanguage "Closely related to &%HendraVirus. Like the &%HendraVirus, the natural host of &%NipahVirus appears to be fruit bats. Not much is known about the disease, but its symptoms include high fever, muscle pain, and eventually encephalitis, convulsions, and coma.")
