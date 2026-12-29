@@ -22186,13 +22186,55 @@ recurs decades later when it is not.")
 (instance Osteonecrosis DiseaseOrSyndrome)
 (documentation Osteonecrosis EnglishWrittenLanguage "The condition of &%Bone
 that has died for want of a blood supply, ICD-10 M87 and 217 codes.  Chapter
-IX's &%Ischemia is the mechanism and &%Necrosis is the result, and the sites it
-occurs at are decided entirely by anatomy: the head of the &%Femur, the
-scaphoid of the wrist and the head of the &%Humerus are each fed by a single
-vessel that enters at one point, so one interruption kills the whole of them.
+IX's &%Ischemia is the mechanism and &%Necrosis is the result, and the first
+axiom below says so with &%causes rather than leaving the two as unrelated
+&%diseaseProcesses: in this condition the ischemia is not merely present with
+the necrosis, it produces it, which is what distinguishes M87 from every other
+way a bone can die.
+
+The sites it occurs at are decided entirely by anatomy.  The &%FemoralHead, the
+&%ScaphoidBone of the wrist and the &%HumeralHead are each fed by a single
+vessel that enters at one point, so one interruption kills the whole of them,
+and the three &%suppliesBlood facts below name those vessels from arteries.kif:
+the &%MedialFemoralCircumflexArtery, the &%PosteriorHumeralCircumflexArtery and
+the &%DorsalCarpalBranchOfRadialArtery.  Beside each is a closure axiom saying
+that every artery supplying the part is &%connected to one of that kind, which
+is how single-source supply is stated without counting vessels: &%KappaFn
+cardinality is not provable with this prover, and a closure is.  The axiom needs
+no exception for the named vessel itself because &%connected is a
+&%ReflexiveRelation, and it is not vacuous because &%connected is not transitive
+-- being connected to a medial femoral circumflex artery means sharing a
+boundary with one, which is what being its branch amounts to.
+
+The consequent is deliberately NOT &%connectedBodyPartTypes, which is the
+relation arteries.kif states the arterial tree with.  That relation takes a
+&%subclass of &%Organism as its third argument and every one of the 409 facts
+in the knowledge base that passes it &%Human is reported as a domain mismatch,
+although (subclass Human Organism) is a theorem from Merge.kif in under half a
+second.  The facts are right and the check does not compute the transitive
+closure; a new axiom should not add to a count that is used as a tripwire.
+
+A fourth group of axioms says what the single supply MEANS: an &%Ischemia of one
+of these three parts is sufficient for the condition, which is the difference
+between a vessel with collaterals and a vessel without.
+
+The scaphoid is the exception and is written one level up.  Its distal tubercle
+takes the &%SuperficialPalmarBranchOfTheRadialArtery as well, so the part with
+no supply of its own is the proximal pole rather than the whole bone; SUMO has
+no term for the pole, so the closure is asserted of the &%RadialArtery, which
+both branches come from and which is where the claim is true of the whole bone.
+
 The bone does not hurt while it is dying; it hurts when the dead bone collapses
-under load, which is months later and is the point at which the joint above it
-is lost.")
+under load, which is months later.  Those are the second and third axioms, and
+they are a pair: the &%Necrosis causes no &%Pain and the &%Breaking of the
+necrotic bone causes it.  The absence is asserted because the absence of a fact
+says nothing, and a painless lesion is the whole reason this condition presents
+late.
+
+NOT FORMALIZED: that the joint above the collapsed bone is lost.  SUMO has no
+term for an anatomical joint -- &%JointPain is a &%DiseaseOrSyndrome and the
+MechanicalJoint of Cars.kif is a machine part -- so the claim is left in prose
+rather than written against a term that does not mean it.")
 (termFormat EnglishWrittenLanguage Osteonecrosis "osteonecrosis")
 (termFormat EnglishWrittenLanguage Osteonecrosis "avascular necrosis")
 (codeMapping ICD10CM "M87" Osteonecrosis)
@@ -22207,12 +22249,175 @@ is lost.")
 
 (=>
   (attribute ?ORG Osteonecrosis)
-  (exists (?B ?N)
+  (exists (?B ?N ?I)
     (and
       (instance ?B Bone)
       (part ?B ?ORG)
       (instance ?N Necrosis)
-      (located ?N ?B))))
+      (located ?N ?B)
+      (instance ?I Ischemia)
+      (located ?I ?B)
+      (causes ?I ?N))))
+
+;; The bone does not hurt while it is dying.  Asserted, because the absence of
+;; a fact says nothing, and this is why the condition presents months late.
+(=>
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (instance ?N Necrosis)
+    (instance ?B Bone)
+    (part ?B ?ORG)
+    (located ?N ?B))
+  (not
+    (exists (?P)
+      (and
+        (instance ?P Pain)
+        (experiencer ?P ?ORG)
+        (causes ?N ?P)))))
+
+;; It hurts when the dead bone collapses under load.  The pair of axioms is the
+;; content of the condition's natural history: the same patient, the same bone,
+;; no pain from the dying and pain from the breaking.
+(=>
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (instance ?N Necrosis)
+    (instance ?B Bone)
+    (part ?B ?ORG)
+    (located ?N ?B)
+    (instance ?BREAK Breaking)
+    (patient ?BREAK ?B))
+  (exists (?P)
+    (and
+      (instance ?P Pain)
+      (experiencer ?P ?ORG)
+      (causes ?BREAK ?P))))
+
+;; The anatomy the documentation turns on.  SUMO names the femur and the
+;; humerus but not their heads, and the head is the part that dies: the shaft of
+;; a femur has a nutrient artery and a periosteal supply and survives the loss of
+;; either, while the head has one vessel.  Note the name hazard -- Anatomy.kif's
+;; &%HeadBone is a bone OF the head, which is the opposite reading.
+(subclass FemoralHead BodyPart)
+(documentation FemoralHead EnglishWrittenLanguage "The proximal end of a
+&%Femur, the ball of the hip.  It is declared because it, and not the whole
+bone, is what &%Osteonecrosis kills at ICD-10 M87.05: it is fed by the
+&%MedialFemoralCircumflexArtery alone and has no collateral supply, so an
+interruption of that one vessel necroses all of it.")
+(termFormat EnglishWrittenLanguage FemoralHead "femoral head")
+(termFormat EnglishWrittenLanguage FemoralHead "head of the femur")
+
+(=>
+  (instance ?HEAD FemoralHead)
+  (exists (?F)
+    (and
+      (instance ?F Femur)
+      (part ?HEAD ?F))))
+
+(suppliesBlood MedialFemoralCircumflexArtery FemoralHead)
+
+(=>
+  (and
+    (suppliesBlood ?ARTERY FemoralHead)
+    (instance ?A ?ARTERY))
+  (exists (?TRUNK)
+    (and
+      (instance ?TRUNK MedialFemoralCircumflexArtery)
+      (connected ?A ?TRUNK))))
+
+(subclass HumeralHead BodyPart)
+(documentation HumeralHead EnglishWrittenLanguage "The proximal end of a
+&%Humerus, the ball of the shoulder.  It stands to the &%Humerus as the
+&%FemoralHead does to the &%Femur and fails the same way, at ICD-10 M87.02:
+the &%PosteriorHumeralCircumflexArtery is its supply and there is no second
+one.")
+(termFormat EnglishWrittenLanguage HumeralHead "humeral head")
+(termFormat EnglishWrittenLanguage HumeralHead "head of the humerus")
+
+(=>
+  (instance ?HEAD HumeralHead)
+  (exists (?H)
+    (and
+      (instance ?H Humerus)
+      (part ?HEAD ?H))))
+
+(suppliesBlood PosteriorHumeralCircumflexArtery HumeralHead)
+
+(=>
+  (and
+    (suppliesBlood ?ARTERY HumeralHead)
+    (instance ?A ?ARTERY))
+  (exists (?TRUNK)
+    (and
+      (instance ?TRUNK PosteriorHumeralCircumflexArtery)
+      (connected ?A ?TRUNK))))
+
+;; The scaphoid needs no new term -- Anatomy.kif has it -- but it takes two
+;; branches rather than one, so its closure is asserted of the trunk they share.
+(suppliesBlood DorsalCarpalBranchOfRadialArtery ScaphoidBone)
+(suppliesBlood SuperficialPalmarBranchOfTheRadialArtery ScaphoidBone)
+
+(=>
+  (and
+    (suppliesBlood ?ARTERY ScaphoidBone)
+    (instance ?A ?ARTERY))
+  (exists (?TRUNK)
+    (and
+      (instance ?TRUNK RadialArtery)
+      (connected ?A ?TRUNK))))
+
+;; WHAT THE SINGLE SUPPLY MEANS, which is the claim the three sites are chosen
+;; for.  Where a part has no collateral supply, an interruption is not
+;; survivable by the part: the ischemia is not a risk factor for the necrosis,
+;; it is sufficient for it.  That is why these three parts are the ones M87
+;; names and why the same vessel cut at the same point elsewhere does nothing.
+;; The axioms are deliberately strong -- ANY ischemia of the part, however
+;; brief -- because that is what having one vessel asserts, and the place to
+;; weaken them is a term for the duration, which ICD-10 does not supply.
+(=>
+  (and
+    (instance ?HEAD FemoralHead)
+    (part ?HEAD ?ORG)
+    (instance ?ORG Organism)
+    (instance ?ISCH Ischemia)
+    (located ?ISCH ?HEAD))
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (exists (?N)
+      (and
+        (instance ?N Necrosis)
+        (located ?N ?HEAD)
+        (causes ?ISCH ?N)))))
+
+(=>
+  (and
+    (instance ?HEAD HumeralHead)
+    (part ?HEAD ?ORG)
+    (instance ?ORG Organism)
+    (instance ?ISCH Ischemia)
+    (located ?ISCH ?HEAD))
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (exists (?N)
+      (and
+        (instance ?N Necrosis)
+        (located ?N ?HEAD)
+        (causes ?ISCH ?N)))))
+
+(=>
+  (and
+    (instance ?BONE ScaphoidBone)
+    (part ?BONE ?ORG)
+    (instance ?ORG Organism)
+    (instance ?ISCH Ischemia)
+    (located ?ISCH ?BONE))
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (exists (?N)
+      (and
+        (instance ?N Necrosis)
+        (located ?N ?BONE)
+        (causes ?ISCH ?N)))))
 
 (instance OsteitisDeformans DiseaseOrSyndrome)
 (documentation OsteitisDeformans EnglishWrittenLanguage "The condition of
