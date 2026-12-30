@@ -1,13 +1,13 @@
 # Electrical Engineering ontology for SUMO
 
-Report on `ElectricalEngineering.kif` (written with the help of a Frontier model LLM, 2026-12-20; updated 2026-12-26).
+Report on `ElectricalEngineering.kif` (written with the help of a Frontier model LLM, 2026-12-20; updated 2026-12-26 and, for the second batch, 2026-12-29).
 
 ## Summary
 
-* **144 new terms** in 5774 lines with 244 rules: 111 physical terms (110 classes and the relation currentRating), PNJunctionDiode, the helper class Truss, the relations forwardVoltageDrop and reverseRecoveryTime, and 30 electrical processes.
+* **171 new terms** in 7226 lines with 298 rules: 111 physical terms (110 classes and the relation currentRating), PNJunctionDiode, the helper class Truss, the relations forwardVoltageDrop and reverseRecoveryTime, 30 electrical processes, and a second batch of 27 physical terms (see Second batch).
 * Every term has a parent, documentation, at least one termFormat, and at least one rule that states its documentation. Disjointness and relatedInternalConcept links tell it apart from its neighbours.
-* The file validates with **0 errors and 0 warnings** against the 56 files of the SUMO KB in `~/workspace/sumo` (`sumo validate`). One sample conjecture (a Fuse has a Wire as a part) proves.
-* **97 WordNet mapping changes**: 87 that become equivalences (=) and 10 corrections to + mappings.
+* The file validates with **0 errors** against the SUMO KB in `~/workspace/sumo` (`sumo validate`). The second batch added three warnings, all the validator's known false positive for a `KappaFn` variable in a rule's consequent, which `Merge.kif`, `QoSontology.kif` and `Dining.kif` also trigger. One sample conjecture (a Fuse has a Wire as a part) proves, and the second batch has 23 test questions (see Second batch).
+* **107 WordNet mapping changes**: 95 that become equivalences (=) and 12 corrections to + mappings.
 * **Contradiction audits** of every rule and fact in the file, with the native prover and with Vampire, found no contradiction (see Audits).
 * Everything is pushed to ontologyportal/sumo master.
 
@@ -177,6 +177,52 @@ Thirty actions, events and processes from the glossary (and the Wikipedia articl
 
 Considered and left out: radiation, fax, broadcasting, holography, data compression and similar entries that are not specifically electrical or are already in SUMO, and overvoltage and DC injection braking, which are near-duplicates of VoltageSpike and DynamicBraking.
 
+## Second batch (2026-12-29)
+
+The next 27 physical terms, chosen the same way as the first batch: the glossary was fetched again, each entry's article was ranked by its English Wikipedia page views over the 60 days to 2026-12-29 (so the figures are not directly comparable with the first batch's), and the entries SUMO already defines, by name, near-name, `termFormat` or documentation, were set aside. The terms are in the section of `ElectricalEngineering.kif` headed "Second batch".
+
+| Term | Parents | Glossary entry | Views (60 days) |
+|---|---|---|---|
+| Phonograph | MediaAppliance | phonograph / record player | 84,182 |
+| PhonographRecord | AudioDataStorageDevice | (helper for Phonograph) | – |
+| FaradayCage | Device | Faraday shield | 38,839 |
+| Balun | ElectricalComponent | balun | 28,934 |
+| Supercomputer | Computer, StationaryArtifact | supercomputer | 28,653 |
+| SystemOnAChip | IntegratedCircuit | system on a chip | 24,950 |
+| DynamicRandomAccessMemory | ComputerMemory, IntegratedCircuit, ElectronicDataStorageDevice | dynamic random-access memory | 22,493 |
+| Category6Cable | TwistedPairCable | Category 6 cable | 19,461 |
+| Category5eCable | TwistedPairCable | Category 5e cable | 16,219 |
+| OverheadCatenary | Cable | catenary | 15,378 |
+| PlugInHybridVehicle | Automobile | plug-in hybrid | 13,734 |
+| ElectricMultipleUnit | Train | electric multiple unit | 12,565 |
+| Memristor | ElectricalComponent | memristor | 12,278 |
+| Maser | Device | maser | 12,255 |
+| VariableFrequencyDrive | ElectricDevice, ACPowerSource | variable-frequency drive | 12,126 |
+| MagneticCoreMemory | ComputerMemory, ElectronicDataStorageDevice | magnetic core memory | 11,846 |
+| Actuator | Device | actuator | 11,407 |
+| DiodeBridge | Rectifier | diode bridge / bridge rectifier | 9,558 |
+| SchmittTrigger | ElectricalCircuit | Schmitt trigger | 9,395 |
+| MercuryArcRectifier | Rectifier | mercury-arc rectifier | 8,044 |
+| WindFarm | PowerStation | wind farm | 7,516 |
+| ElectronicControlUnit | Computer | electronic control unit | 5,931 |
+| HBridge | ElectricalCircuit | H-bridge | 5,421 |
+| MarxGenerator | ElectricalCircuit | Marx generator | 4,986 |
+| HelmholtzCoil | ElectricalComponent | Helmholtz coil | 4,811 |
+| SparkGapTransmitter | RadioTransmitter | spark-gap transmitter | 4,718 |
+| FlybackConverter | DCToDCConverter | flyback converter | 4,581 |
+
+**Reused rather than redefined.** Three high-ranked entries were already in SUMO: Blu-ray (64,405 views) is `BluRayDisc`, JFET (5,188) is `JfetTransistor`, and AC adapter (11,628) is `DevicePowerSupply`, whose documentation already describes a device that takes wall-outlet alternating current. MRI (45,797) was left for the medical files.
+
+**ElectronicControlUnit and EngineControlModule.** `Cars.kif` already had `EngineControlModule`, the computer that controls a car's engine. The new `ElectronicControlUnit` is the general case, a computer in a vehicle that turns a `Sensor`'s signal into a signal to an `Actuator`, and `ElectricalEngineering.kif` now states `(subclass EngineControlModule ElectronicControlUnit)`, so every engine control module inherits the ECU rules.
+
+**Definitions.** Every term has documentation with `&%` links, `termFormat`s, disjointness from its nearest neighbours where one exists (`Supercomputer` and `PortableComputer`, `Maser` and `Laser`, `Memristor` and `ResistorElement`, `MagneticCoreMemory` and `DynamicRandomAccessMemory`, `PhonographRecord` and `CompactDisc`, `OverheadCatenary` and `OverheadPowerLine`, `MercuryArcRectifier` and `SemiconductorComponent`), rules for what its documentation states, and a rule for its everyday human use, such as a person listening to a record, driving a plug-in hybrid on battery or fuel, or setting a fan's speed with a variable-frequency drive. A second pass over the documentation, sentence by sentence, narrowed several strings that said more than their rules. For example, "usually of plastic" had been asserted of every record, and "many times the voltage" was formalized only as more than twice.
+
+**Claims not yet formalized** are listed in `ElectricalEngineering-unformalized.md`, grouped by reason. Some need a construct SUMO lacks: stimulated emission, full-wave rectification, a coil pair's common axis and uniform field, a Schmitt trigger holding its output, and balanced and unbalanced lines. Some are blocked on a missing term: a record's groove, and an H-bridge's layout. The rest were skipped for time: the flyback switch timing, the Marx generator's parallel-then-series topology, DRAM's charge leakage, and reading core memory.
+
+**Tests.** `tests/ElectricalEngineering/ELE001`–`ELE023` are 23 ground test questions: the premises are stated about constants and the consequent is queried, so there is no top-level quantifier to mis-negate. The 19 positive questions all prove with the native prover in under 7 seconds each, and every one of their proofs descends from the negated conjecture, so none comes from contradictory axioms. The four negative controls (ELE003, ELE008, ELE013, ELE016) remove or change the key premise, and none of them proves: each run stops with a timeout. No `tq-batch` run across all provers was made.
+
+**Audit.** See Audits.
+
 ## Existing SUMO terms reused (not redefined)
 
 Transistor, BjtTransistor, FetTransistor, MosfetTransistor, Diode, ZenerDiode, LED, Thyristor, Capacitor, Inductor, ResistorElement, Terminal, Collector, Emitter, ElectricalComponent, SemiconductorComponent, ElectricalCircuit, ElectricalConductor, Amplifier, Rectifier, Relay, SwitchDevice, Transformer, ElectricalTransformer, Generator, Alternator, ElectricMotor, DcMotor, InductionMotor, Rotor, Stator, Battery, RechargeableBattery, DCPowerSource, ACPowerSource, PowerSource, Electromagnet, Magnet, Solenoid, Antenna, Transceiver, RadioReceiver, Microphone, Loudspeaker, Earphone, SolarPanel, Laser, Microwave, LightBulb, FluorescentLightBulb, IncandescentLightBulb, ElectricLightFixture, Cable, WireLine, Wire, WireCoil, TelephoneLine, ElectricalPlug, ElectricalOutlet, DevicePowerSupply, Charger, BimetalTemperatureSensor, TemperatureControl, Thermometer, Spark, Lightning, Windmill, Turbine, CPU, ComputerMemory, Telegraph, TelevisionSet, Radar, ElectrifiedRailway, ElectrifiedRailwayCar, ElectricTransmission, ElectricalSignalling, Electricity, ConductorSubstance, InsulatorSubstance
@@ -210,7 +256,7 @@ New rules were also added about four existing terms: every SemiconductorComponen
 
 File: `WordNetMappings/WordNetMappings30-noun.txt`. All of these changes are applied and pushed.
 
-### Mappings that become equivalences (=) (87)
+### Mappings that become equivalences (=) (95)
 
 | Synset | Words | Current | Proposed |
 |---|---|---|---|
@@ -301,6 +347,14 @@ File: `WordNetMappings/WordNetMappings30-noun.txt`. All of these changes are app
 | 03426574 | gas_turbine | Turbine= | GasTurbine= |
 | 04492375 | truss | EngineeringComponent+ | Truss= |
 | 11447319 | signal | Radiating+ | ElectricSignal= |
+| 02678384 | actuator | EngineeringComponent+ | Actuator= |
+| 03706415 | magnetic_core_memory, core_memory | ComputerMemory+ | MagneticCoreMemory= |
+| 03724176 | maser | Amplifier+ | Maser= |
+| 03924069 | phonograph_record, phonograph_recording, record, disk, disc, platter | AudioRecording+ | PhonographRecord= |
+| 04064401 | record_player, phonograph | Machine+ | Phonograph= |
+| 04269668 | spark_transmitter | RadioTransmitter+ | SparkGapTransmitter= |
+| 04358117 | supercomputer | Computer+ | Supercomputer= |
+| 04586761 | wind_farm, wind_park, wind_energy_facility | PowerStation+ | WindFarm= |
 
 ### Other corrections
 
@@ -316,6 +370,8 @@ File: `WordNetMappings/WordNetMappings30-noun.txt`. All of these changes are app
 | 03321103 | fanjet, fan-jet, fanjet_engine, turbojet, turbojet_engine, turbofan, turbofan_engine | Machine+ | GasTurbine+ | A turbofan or turbojet is a kind of gas turbine. |
 | 03434285 | generator | Machine+ | ElectronicOscillator+ | The electronic signal generator is a kind of ElectronicOscillator. |
 | 03596285 | jet_engine | Machine+ | GasTurbine+ | A jet engine is a gas turbine. |
+| 03452267 | gramophone, acoustic_gramophone | Device+ | Phonograph+ | The synset is the antique acoustic gramophone, one kind of Phonograph. |
+| 04110439 | rotary_actuator, positioner | Device+ | Actuator+ | The disk-drive head positioner is one kind of Actuator. |
 
 ### Checked and left alone
 
@@ -338,6 +394,7 @@ File: `WordNetMappings/WordNetMappings30-noun.txt`. All of these changes are app
 ## Audits
 
 * `sumo audit` checked every rule and fact in the file against all of SUMO, once with the native prover (10 s per check) and once with Vampire (30 s per check). The 417 sentences of the file as of f9ae704b were audited on 2026-12-20, and the 81 checkable sentences added since (Truss, the tower and pole rules, and the 30 processes) on 2026-12-23. Neither prover found a contradiction, but nearly every check hit its time limit, so this does not prove the file consistent. One Vampire result of “Unknown” (on the VacuumTube rule) was reported as a contradiction with no axioms; a rerun at 120 s found none.
+* The 100 checkable sentences of the second batch were audited on 2026-12-29 in the same way, split into their own file on top of the rest of SUMO. Neither prover found a contradiction. Vampire found 8 of the 100 neighbourhoods consistent; every other check, all 100 native and 92 Vampire, hit its time limit, so again this does not prove the file consistent.
 
 ## Not done
 
