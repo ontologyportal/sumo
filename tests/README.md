@@ -56,6 +56,15 @@ directory so you can run the suite with its own ontology. Only DateTime
 uses nested inference test directories. Its variants separate calendar
 calculations from scenario reasoning.
 
+[WinogradSchema](WinogradSchema) and [WinoGrande](WinoGrande) hold the
+Winograd Schema Challenge (WSC285) and WinoGrande sentences formalized with
+[WinogradTerms.kif](../WinogradTerms.kif) and
+[WinogradBackground.kif](../WinogradBackground.kif): 281 and 498 tests, each
+with a `_control` twin that asks for the wrong candidate and must not be
+proved (`(answer no)`).  They are generated, with their source formalizations
+and reports, in [apease/winograd](https://github.com/apease/winograd); edit
+them there, not here.
+
 For other series, use a pattern such as `find tests -name 'Astronomy_*.kif.tq'`.
 Historical TQG notes are in [docs/tq_notes.txt](docs/tq_notes.txt).
 TPTP and TQSP contain separate prover resources.
