@@ -285,7 +285,24 @@ The next 29 physical terms and one relation, chosen the same way: the glossary e
 * The native prover did not prove an `or` inside a queried conjunction, a number bound through `equal` in a query, or a comparison inside a queried `hasPurpose` formula. So there is no proving test for the weakening half of the filter rules and the `Choke` rule, for the rotor material of `ReluctanceMotor` (ELE048 tests its no-coil rule instead), or for the one-millimeter bound in `MicroelectromechanicalSystem` (ELE053 tests the circuit and the part's length).
 * While being tested, the weakening rules were rewritten from `(hasPurpose ?FL (lessThan ?P2 ?P1))` to a purpose that some output have less power, and the band rules with an `or` in their antecedent were split into one rule for each side of the band.
 
-No `tq-batch` run across all provers was made.
+**All provers (tq-batch, 2027-01-02).** The 31 tests were run with `tq-batch` (run 20270102-035841) on eight provers, with Sigma-rs's SInE selecting the axioms and 60 s per prover. No prover gave a wrong verdict or found a contradiction, and every prover answered all seven controls correctly. The table counts the tests each prover answered correctly ("native" is Sigma-rs's own prover, SUPr; THA-Vampire is the Vampire build with THF arithmetic).
+
+| topic | tests | Vampire (embedded) | Vampire (subprocess) | E | native | cvc5 | iProver | Leo-III | THA-Vampire |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Filters | 4 | 1 | 1 | 1 | 3 | 2 | 1 | 1 | 4 |
+| Oscillators, PLL, receiver | 4 | 0 | 0 | 0 | 3 | 0 | 0 | 3 | 3 |
+| Power electronics | 4 | 2 | 2 | 2 | 4 | 3 | 2 | 3 | 4 |
+| Components and materials | 6 | 3 | 3 | 3 | 5 | 3 | 4 | 4 | 5 |
+| Machines | 3 | 0 | 0 | 0 | 3 | 1 | 0 | 1 | 3 |
+| Tubes | 2 | 1 | 1 | 1 | 2 | 1 | 1 | 2 | 2 |
+| Protection | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 1 |
+| Controls | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 7 | 7 |
+| **all** | **31** | **15** | **15** | **15** | **28** | **17** | **16** | **22** | **29** |
+
+* THA-Vampire proved 22 of the 24 positive tests, each with a proof that uses the negated conjecture. The native prover proved 21, but it prints no proof, so they are unchecked. Leo-III proved 15; E closed each of those inside Leo-III, so they are also unchecked.
+* Vampire and E proved 8 positive tests each. E reported 8 of the others CounterSatisfiable, as expected from the translation dropping the rules inside `hasPurpose`.
+* ELE033 (Wien bridge) proved on no prover, because `tq-batch` does not pass `--vampire-portfolio`; ELE028 (band-pass) timed out on the native prover, because it does not pass `--max-lits 64`. Both prove with those options (see above).
+* ELE044 (litz wire) ended in an error after 1.9 s, with an empty log, on the five provers Sigma-rs runs itself; iProver and Leo-III proved it. The same command run by hand on a copy of the same knowledge base proves it in 2.8 s, so the error came from the batch run, not the test.
 
 **Audit.** See Audits.
 
