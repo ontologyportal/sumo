@@ -3747,6 +3747,22 @@ person who has been bitten cannot pass it on.")
 (diseaseProcess ScrubTyphus Ulceration)
 (diseaseVector ScrubTyphus Mite)
 
+;; "A black scab marks where the mite fed" is what this block's documentation
+;; has said since it was written, and section 296 finally gives that scab a
+;; term.  &%ScrubTyphus is the fourth disease in the file to leave an &%Eschar
+;; and the only one of the four that is not in the spotted fever group.
+(=>
+  (and
+    (attribute ?PATIENT ScrubTyphus)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?E ?SKIN)
+      (and
+        (instance ?E Eschar)
+        (instance ?SKIN Skin)
+        (part ?SKIN ?PATIENT)
+        (located ?E ?SKIN))) Possibility))
+
 ;; --- A77  Spotted fever ---------------------------------------------------
 ;; Reuses &%RockyMountainSpottedFever from WMD.kif.
 
@@ -3791,8 +3807,10 @@ spots that do not blanch.  &%RockyMountainSpottedFever is the severe form.")
   (MeasureFn 40 DayDuration))
 
 ;; --- A79  Other rickettsioses -----------------------------------------------
-;; A residual category.  Trench fever (A79.0) and ehrlichiosis (A79.82) are
+;; A residual category.  Trench fever (A79.0) and &%Anaplasmosis (A79.82) are
 ;; given terms because they are named conditions in their own right.
+;; &%Ehrlichiosis is defined here too, beside the disease it was long confused
+;; with, but its code is A77.4 and section 298 says why.
 
 (instance TrenchFever BacterialDisease)
 (documentation TrenchFever EnglishWrittenLanguage "The &%BacterialDisease caused
@@ -3828,7 +3846,8 @@ by &%Ehrlichia carried by a &%Tick, in which the organism multiplies inside
 accompanied by a fall in the blood count.  Unlike the spotted fevers it often
 produces no rash at all.")
 (termFormat EnglishWrittenLanguage Ehrlichiosis "ehrlichiosis")
-(codeMapping ICD10CM "A7982" Ehrlichiosis)
+;; A77.4, not A79.82: see section 298 for what was wrong and what was missing.
+(codeMapping ICD10CM "A77.4" Ehrlichiosis)
 (diseasePathogen Ehrlichiosis Ehrlichia)
 (diseaseSite Ehrlichiosis WhiteBloodCell)
 (diseaseVector Ehrlichiosis Tick)
@@ -3843,6 +3862,22 @@ produces no rash at all.")
       (instance ?W WhiteBloodCell)
       (part ?W ?O)
       (patient ?N ?W))))
+
+;; "The organism multiplies inside &%WhiteBloodCells" is what this block has
+;; said since it was written, and &%diseasePathogen's general axiom does not
+;; deliver it: it concludes a five-conjunct existential, and a prover that will
+;; show an &%Ehrlichia exists will not always bind that same one to a place.
+;; Every comparable disease in the file -- &%TrenchFever, &%MurineTyphus,
+;; &%RelapsingFever -- states the location itself for the same reason.
+(=>
+  (attribute ?O Ehrlichiosis)
+  (exists (?P ?W)
+    (and
+      (instance ?P Ehrlichia)
+      (instance ?W WhiteBloodCell)
+      (part ?W ?O)
+      (located ?P ?W)
+      (located ?P ?O))))
 
 ;; --- A80  Acute poliomyelitis ----------------------------------------------
 
@@ -43969,3 +44004,481 @@ destroy the face.")
     (instance ?PATIENT Organism))
   (modalAttribute
     (attribute ?PATIENT Gangrene) Possibility))
+
+;; 292. ICD-10 A70-A79: the range that divides by organism, and the two codes
+;;      that do not
+;;
+;; The chlamydial and rickettsial diseases leave nine subcategories unformalized
+;; after the level one pass, and seven of the nine name an organism: spotted
+;; fever due to Rickettsia conorii, to R. siberica, to R. australis, typhus due
+;; to R. typhi, ehrlichiosis, rickettsialpox due to R. akari.  Section 248
+;; settled how a code of that shape is formalized -- the species is a fact about
+;; the patient's case and takes &%conditionPathogen, the genus staying at the
+;; disease -- so most of this range is an application of a decision already made.
+;;
+;; The two that do not name an organism are A71.0 and A71.1, the initial and the
+;; active stages of &%Trachoma, and they are the reason this range is worth
+;; writing up: they are the first codes since section 283 to use the word stage,
+;; and &%conditionStage is the wrong relation for them.  Section 293 says why.
+;;
+;; Section 258's check also found a mapping on the wrong code, which section 298
+;; corrects.
+
+;; 293. A71.0 and A71.1: the codes that say stage and do not mean it
+;;
+;; &%conditionStage was added one day ago for &%Yaws and &%Pinta, whose stages
+;; are defined by where the organism has got to: the primary lesion is at the
+;; place it entered, the secondary lesions are away from that place, the
+;; tertiary ones destroy what they are in.  Trachoma has nothing of that shape.
+;; The organism is in the same &%Conjunctiva every time, and the World Health
+;; Organization's grading is a set of thresholds on how much inflammation is
+;; visible there: TF is five or more follicles over half a millimetre on the
+;; upper tarsal conjunctiva, TI is thickening that obscures more than half the
+;; deep tarsal vessels.  A quantity in one place is what
+;; &%DiseaseSeverityAttribute records, not what a stage records.
+;;
+;; What settles it is the mechanism.  Wikipedia: "Blinding endemic trachoma
+;; results from multiple episodes of reinfection that maintains the intense
+;; inflammation in the conjunctiva.  Without reinfection, the inflammation
+;; gradually subsides."  The WHO says an individual's immune system clears a
+;; single episode.  So a patient does not advance from active trachoma to
+;; scarring by having one infection for longer; the patient is infected again,
+;; and again, and what accumulates is the &%Scarring each episode leaves.  There
+;; is no sequence for a stage to index.
+;;
+;; Recording the accumulation is beyond the file.  Saying that the scarring
+;; follows repeated infections rather than a long one needs a count of episodes
+;; over time, which is the want section N of the notes logs for
+;; &%RelapsingFever; &%diseaseSequela carries the scar and is silent about how
+;; many infections it took.
+;;
+;; A71.0 is left thin on purpose.  Its ICD-10 inclusion term is trachoma dubium,
+;; and no current source consulted for this range defines it: the WHO grading
+;; has no grade below TF, and the nearest thing is the incipient trachoma of
+;; McCallan's 1908 classification, which the file does not follow.  The two
+;; codes predate the grading the disease is now graded by.  So A71.0 gets the
+;; mild band and nothing else, and the limitation is recorded rather than filled
+;; in with invention.
+
+;; Active trachoma is the case whose inflammation can be seen, which is what
+;; A71.1's three inclusion terms -- granular, follicular and papillary
+;; conjunctivitis -- all describe.
+(=>
+  (and
+    (conditionSeverity ?PATIENT Trachoma ModerateDiseaseSeverity)
+    (instance ?PATIENT Organism))
+  (conditionActivity ?PATIENT Trachoma ManifestDiseaseActivity))
+
+;; And a case that shows itself shows it in the conjunctiva, the one place this
+;; disease is.
+(=>
+  (and
+    (conditionActivity ?PATIENT Trachoma ManifestDiseaseActivity)
+    (instance ?PATIENT Organism))
+  (exists (?I ?C)
+    (and
+      (instance ?I Conjunctivitis)
+      (instance ?C Conjunctiva)
+      (part ?C ?PATIENT)
+      (located ?I ?C))))
+
+;; 294. A74.0: the code that two earlier sections had already formalized
+;;
+;; Chlamydial conjunctivitis is &%ChlamydialInfection at the &%Conjunctiva, and
+;; both facts it needs were written for A56 in sections 275 and 277:
+;; (&%diseasePossibleSite &%ChlamydialInfection &%Conjunctiva) and
+;; (&%processSymptom &%ChlamydialInfection &%Conjunctivitis).  Nothing is added
+;; here, and the code is recorded as a variant of those.  It is the first code in
+;; the level two pass that a previous block had already covered without meaning
+;; to, which is what reusing a condition rather than minting one per site buys.
+;;
+;; Worth noting and not worth asserting: A74.0 and A71 are the same organism at
+;; the same site, separated by serovar -- the &%Trachoma documentation names
+;; serovars A to C -- and the file has no way to say which serovar a case
+;; carries.  &%conditionPathogen takes a subclass of &%Organism, so a serovar
+;; term would serve, but none of the sources consulted for this range names the
+;; serovars of A74.0.
+
+;; 295. A75.1: the typhus that comes back decades later
+;;
+;; Brill-Zinsser disease is not a new infection.  Wikipedia: after epidemic
+;; typhus "the rickettsia can remain latent and reactivate months or years
+;; later", and elsewhere on the same page, "years to decades after the primary
+;; infection".  The organism is the same &%RickettsiaProwazekii, the illness is
+;; milder, and the patient has IgG and no IgM, which is the serological mark of
+;; a second encounter rather than a first.
+;;
+;; It is the third range running to need &%LatentDiseaseActivity and the first in
+;; which the latency is of an organism that has already made the patient ill once.
+
+(instance RecrudescentTyphus BacterialDisease)
+(documentation RecrudescentTyphus EnglishWrittenLanguage "The delayed return of
+&%LouseBorneTyphus in a patient who had it years or decades before, caused by the
+same &%RickettsiaProwazekii persisting in the body and becoming active again
+rather than by a fresh infection.  Wikipedia reports it as usually milder than
+the first attack and rarely complicated, and that the patient has raised IgG and
+no specific IgM, which is what tells a second encounter from a first.  ICD-10
+codes it at A75.1 and English calls it Brill-Zinsser disease.")
+(termFormat EnglishWrittenLanguage RecrudescentTyphus "recrudescent typhus")
+(termFormat EnglishWrittenLanguage RecrudescentTyphus "Brill-Zinsser disease")
+(codeMapping ICD10CM "A75.1" RecrudescentTyphus)
+(subAttribute RecrudescentTyphus Typhus)
+(diseasePathogen RecrudescentTyphus RickettsiaProwazekii)
+(diseaseSite RecrudescentTyphus BloodVessel)
+(diseaseProcess RecrudescentTyphus Vasculitis)
+(diseaseSymptom RecrudescentTyphus Fever)
+(processSymptom RecrudescentTyphus Headache)
+
+;; Where the organism is, stated as &%MurineTyphus and &%TrenchFever state it.
+(=>
+  (attribute ?O RecrudescentTyphus)
+  (exists (?P)
+    (and
+      (instance ?P RickettsiaProwazekii)
+      (located ?P ?O))))
+
+;; The patient had the disease before.  This is the whole of what the term adds,
+;; and it is a claim about the past, so the file states it with &%holdsDuring
+;; as the uniqueness axiom for &%conditionActivity does.
+(=>
+  (and
+    (attribute ?PATIENT RecrudescentTyphus)
+    (instance ?PATIENT Organism))
+  (exists (?T)
+    (and
+      (instance ?T TimePosition)
+      (holdsDuring ?T
+        (attribute ?PATIENT LouseBorneTyphus)))))
+
+;; Between the two illnesses the organism was there and showing nothing, which
+;; is what the attribute built for syphilis says.
+(=>
+  (and
+    (attribute ?PATIENT RecrudescentTyphus)
+    (instance ?PATIENT Organism))
+  (exists (?T)
+    (and
+      (instance ?T TimePosition)
+      (holdsDuring ?T
+        (conditionActivity ?PATIENT LouseBorneTyphus LatentDiseaseActivity)))))
+
+;; And it is milder than the attack it follows.
+(=>
+  (and
+    (conditionSeverity ?PATIENT LouseBorneTyphus SevereDiseaseSeverity)
+    (attribute ?PATIENT RecrudescentTyphus)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (conditionSeverity ?PATIENT RecrudescentTyphus MildDiseaseSeverity) Possibility))
+
+;; 296. Eschar: the lesion three codes in this range needed
+;;
+;; A tick or a mite that carries a spotted fever leaves a mark where it fed: a
+;; black crusted sore that Mediterranean spotted fever is named after in French,
+;; tache noire.  Wikipedia describes it for A77.1 as "a black, ulcerous crust",
+;; for A77.3 as "an eschar at the site of the tick bite", and for A79.1 as "a
+;; bump formed by the bite, eventually resulting in a black, crusty scab".  The
+;; file had no term for it: no Scab, no Crust, and &%Ulcer and &%Necrosis each
+;; say half of it.
+
+(subclass Eschar AbnormalAnatomicalStructure)
+(documentation Eschar EnglishWrittenLanguage "The black crust of dead tissue
+that forms where a bite or a burn has killed the &%Skin through its thickness,
+distinguished from a &%Scar in being the dead tissue itself rather than what
+replaces it, and from an &%Ulcer in being covered rather than open.  It marks
+the place a tick or a mite fed in several of the rickettsial diseases, where it
+is the one sign that says the fever came from an arthropod, and French names
+&%MediterraneanSpottedFever after it.")
+(termFormat EnglishWrittenLanguage Eschar "eschar")
+(termFormat EnglishWrittenLanguage Eschar "tache noire")
+
+;; Dead tissue and the tissue that replaces it are not the same thing, which is
+;; the distinction the documentation draws and the reason the file needed a
+;; second term beside &%Scar.
+(disjoint Eschar Scar)
+
+;; It is dead skin, which is what distinguishes it from the lesions around it.
+(=>
+  (instance ?E Eschar)
+  (exists (?N ?SKIN)
+    (and
+      (instance ?SKIN Skin)
+      (located ?E ?SKIN)
+      (instance ?N Necrosis)
+      (located ?N ?SKIN))))
+
+;; 297. A77.1, A77.2 and A77.3: three organisms and two diseases
+;;
+;; Each of the three codes names a species, so each takes &%conditionPathogen by
+;; section 248's rule, and the three species had no terms.  Whether each also
+;; earns a DISEASE term is section 237's question -- is anything true of every
+;; case beyond the organism -- and the answer differs across the three, which is
+;; the criterion doing its work rather than a gap in the sources being papered
+;; over.
+;;
+;; A77.1 earns one: Wikipedia gives the dog tick Rhipicephalus sanguineus as the
+;; vector, a black crust at the bite, a rash from the fourth day that is macular
+;; and then maculopapular, and the countries around the Mediterranean.  A77.3
+;; earns one: the ticks are of the genus Ixodes, there is an eschar at the bite,
+;; and untreated beyond a week or two the disease can reach the lung, the brain
+;; and death.  A77.2 does not: the English Wikipedia article on Rickettsia
+;; sibirica is a stub that gives the vector genera Dermacentor and Haemaphysalis
+;; and says nothing about the rash, the eschar, the geography or the severity, so
+;; there is nothing to put in a term and the code is left with its organism.
+
+(subclass RickettsiaConorii RickettsialAgent)
+(documentation RickettsiaConorii EnglishWrittenLanguage "The
+&%RickettsialAgent that causes &%MediterraneanSpottedFever, carried by the dog
+tick Rhipicephalus sanguineus.  ICD-10 names it in the title of A77.1.")
+(termFormat EnglishWrittenLanguage RickettsiaConorii "Rickettsia conorii")
+
+(subclass RickettsiaSibirica RickettsialAgent)
+(documentation RickettsiaSibirica EnglishWrittenLanguage "The
+&%RickettsialAgent of North Asian tick typhus, also called Siberian tick typhus,
+carried by &%Ticks of the genera Dermacentor and Haemaphysalis.  ICD-10 names it
+in the title of A77.2 and spells it siberica.  The code has no condition term of
+its own because nothing is known to this file about the disease beyond the
+organism and its vectors.")
+(termFormat EnglishWrittenLanguage RickettsiaSibirica "Rickettsia sibirica")
+
+(subclass RickettsiaAustralis RickettsialAgent)
+(documentation RickettsiaAustralis EnglishWrittenLanguage "The
+&%RickettsialAgent that causes &%QueenslandTickTyphus, carried by &%Ticks of the
+genus Ixodes.  ICD-10 names it in the title of A77.3.")
+(termFormat EnglishWrittenLanguage RickettsiaAustralis "Rickettsia australis")
+
+(instance MediterraneanSpottedFever BacterialDisease)
+(documentation MediterraneanSpottedFever EnglishWrittenLanguage "The
+&%SpottedFever caused by &%RickettsiaConorii and carried by the dog tick
+Rhipicephalus sanguineus, endemic in the countries around the
+&%MediterraneanSea and first described in Tunisia in 1910.  An &%Eschar forms
+where the tick fed, which French names tache noire and the disease is named
+after; about the fourth day a rash appears, at first macular, then
+maculopapular and sometimes petechial.  ICD-10 codes it at A77.1 and English
+also calls it boutonneuse fever.")
+(termFormat EnglishWrittenLanguage MediterraneanSpottedFever "Mediterranean spotted fever")
+(termFormat EnglishWrittenLanguage MediterraneanSpottedFever "boutonneuse fever")
+(codeMapping ICD10CM "A77.1" MediterraneanSpottedFever)
+(subAttribute MediterraneanSpottedFever SpottedFever)
+(diseasePathogen MediterraneanSpottedFever RickettsiaConorii)
+(diseaseSite MediterraneanSpottedFever BloodVessel)
+(diseasePossibleSite MediterraneanSpottedFever Skin)
+(diseaseProcess MediterraneanSpottedFever Vasculitis)
+(diseaseVector MediterraneanSpottedFever Tick)
+(diseaseSymptom MediterraneanSpottedFever Fever)
+(diseaseSymptom MediterraneanSpottedFever Rash)
+
+;; The spotted fevers are diseases of the small vessels, and this says where
+;; this one's organism is, as the &%MurineTyphus axiom says where that one's is.
+(=>
+  (and
+    (attribute ?O MediterraneanSpottedFever)
+    (instance ?V BloodVessel)
+    (part ?V ?O))
+  (exists (?P)
+    (and
+      (instance ?P RickettsiaConorii)
+      (located ?P ?V))))
+
+;; The black crust at the bite is what the disease is named after, and naming it
+;; is the reason &%Eschar exists.
+(=>
+  (and
+    (attribute ?PATIENT MediterraneanSpottedFever)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?E ?SKIN)
+      (and
+        (instance ?E Eschar)
+        (instance ?SKIN Skin)
+        (part ?SKIN ?PATIENT)
+        (located ?E ?SKIN))) Possibility))
+
+(instance QueenslandTickTyphus BacterialDisease)
+(documentation QueenslandTickTyphus EnglishWrittenLanguage "The &%SpottedFever
+caused by &%RickettsiaAustralis and carried by &%Ticks of the genus Ixodes,
+endemic to Australia and commonest along its east coast where those ticks live.
+An &%Eschar forms at the bite and a reddened eruption follows, the first damage
+being to the small vessels of the &%Skin.  Wikipedia reports that untreated for
+longer than one to two weeks it can reach the &%Lung and the &%Brain and kill.
+ICD-10 codes it at A77.3.")
+(termFormat EnglishWrittenLanguage QueenslandTickTyphus "Queensland tick typhus")
+(termFormat EnglishWrittenLanguage QueenslandTickTyphus "Australian tick typhus")
+(codeMapping ICD10CM "A77.3" QueenslandTickTyphus)
+(subAttribute QueenslandTickTyphus SpottedFever)
+(diseasePathogen QueenslandTickTyphus RickettsiaAustralis)
+(diseaseSite QueenslandTickTyphus BloodVessel)
+(diseasePossibleSite QueenslandTickTyphus Skin)
+(diseasePossibleSite QueenslandTickTyphus Lung)
+(diseasePossibleSite QueenslandTickTyphus Brain)
+(diseaseProcess QueenslandTickTyphus Vasculitis)
+(diseaseVector QueenslandTickTyphus Tick)
+(diseaseSymptom QueenslandTickTyphus Fever)
+(diseaseSymptom QueenslandTickTyphus Rash)
+
+(=>
+  (and
+    (attribute ?O QueenslandTickTyphus)
+    (instance ?V BloodVessel)
+    (part ?V ?O))
+  (exists (?P)
+    (and
+      (instance ?P RickettsiaAustralis)
+      (located ?P ?V))))
+
+(=>
+  (and
+    (attribute ?PATIENT QueenslandTickTyphus)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?E ?SKIN)
+      (and
+        (instance ?E Eschar)
+        (instance ?SKIN Skin)
+        (part ?SKIN ?PATIENT)
+        (located ?E ?SKIN))) Possibility))
+
+;; A77.2 has no condition term, so the code is carried by the organism alone:
+;; a patient's case of spotted fever whose pathogen is this species.
+(=>
+  (and
+    (conditionPathogen ?PATIENT SpottedFever RickettsiaSibirica)
+    (instance ?PATIENT Organism))
+  (attribute ?PATIENT SpottedFever))
+
+;; 298. A77.4 and A79.82: a mapping that was on the wrong code
+;;
+;; Section 258's check is to read a parent's facts before adding to it, and here
+;; it found that &%Ehrlichiosis carried (&%codeMapping &%ICD10CM "A7982"
+;; &%Ehrlichiosis).  A79.82 is "Anaplasmosis [A. phagocytophilum]".  Ehrlichiosis
+;; is A77.4.
+;;
+;; They are not the same disease and not even the same genus.  The CDC gives
+;; ehrlichiosis as the diseases caused by "Ehrlichia chaffeensis, E. ewingii, or
+;; E. muris eauclairensis" and anaplasmosis as caused by "Anaplasma
+;; phagocytophilum", and the vectors differ: the ehrlichiosis page names the lone
+;; star tick and the blacklegged tick, the anaplasmosis page the blacklegged and
+;; the western blacklegged tick and not the lone star.  So the fix is not to move
+;; one mapping but to mint the genus and the disease that A79.82 was asking for.
+
+(subclass Anaplasma Bacterium)
+(documentation Anaplasma EnglishWrittenLanguage "The genus of &%Bacterium whose
+species Anaplasma phagocytophilum causes &%Anaplasmosis in people, carried by
+&%Ticks.  It is distinct from &%Ehrlichia, which the file had standing in its
+place: the two genera cause diseases ICD-10 codes separately, at A79.82 and
+A77.4.")
+(termFormat EnglishWrittenLanguage Anaplasma "Anaplasma")
+
+(instance Anaplasmosis BacterialDisease)
+(documentation Anaplasmosis EnglishWrittenLanguage "The &%BacterialDisease
+caused by &%Anaplasma carried by a &%Tick, in which the organism multiplies
+inside &%WhiteBloodCells.  The CDC gives the blacklegged tick and the western
+blacklegged tick as its vectors, reports it most commonly from the northeastern
+and upper midwestern United States, and says it has rarely been spread by blood
+transfusion; untreated it can go on to respiratory failure, bleeding and organ
+failure, and age over sixty-five and a weakened immune system make that more
+likely.  It resembles &%Ehrlichiosis closely enough that it was once grouped with
+it, and ICD-10 separates them at A79.82 and A77.4.")
+(termFormat EnglishWrittenLanguage Anaplasmosis "anaplasmosis")
+(termFormat EnglishWrittenLanguage Anaplasmosis "human granulocytic anaplasmosis")
+(codeMapping ICD10CM "A7982" Anaplasmosis)
+(diseasePathogen Anaplasmosis Anaplasma)
+(diseaseSite Anaplasmosis WhiteBloodCell)
+(diseaseVector Anaplasmosis Tick)
+(diseaseSymptom Anaplasmosis Fever)
+(processSymptom Anaplasmosis Headache)
+(diseaseIncubation Anaplasmosis
+  (MeasureFn 7 DayDuration)
+  (MeasureFn 14 DayDuration))
+(relatedInternalConcept Anaplasmosis Ehrlichiosis)
+
+;; Neither disease is the other, which is the whole of what the correction
+;; asserts and the thing the single mapping made unsayable.
+(=>
+  (and
+    (attribute ?PATIENT Anaplasmosis)
+    (instance ?PATIENT Organism))
+  (exists (?ORG ?W)
+    (and
+      (instance ?ORG Anaplasma)
+      (instance ?W WhiteBloodCell)
+      (part ?W ?PATIENT)
+      (located ?ORG ?W)
+      (located ?ORG ?PATIENT))))
+
+;; 299. A79.1: the spotted fever with no tick
+;;
+;; Rickettsialpox is in the spotted fever group of Rickettsia and is not carried
+;; by a tick, which is why ICD-10 files it at A79 with the other rickettsioses
+;; rather than at A77 with the spotted fevers.  Wikipedia puts it plainly:
+;; "Although it is not transmitted by a tick (a characteristic of spotted
+;; fever), the bacterium is a part of the spotted fever group of Rickettsia, and
+;; so this condition is often classified with that group."  The vector is the
+;; house mouse mite Liponyssoides sanguineus, which the organism reaches through
+;; the &%Mouse the mite feeds on.
+;;
+;; So the parent's (&%diseaseVector &%SpottedFever &%Tick) is true of the group
+;; ICD-10 calls A77 and false of this disease, and the reason this section can
+;; leave that fact alone is that rickettsialpox is not made a &%subAttribute of
+;; &%SpottedFever.  The grouping that puts it there is a fact about the bacterium
+;; and not about the disease.
+
+(subclass RickettsiaAkari RickettsialAgent)
+(documentation RickettsiaAkari EnglishWrittenLanguage "The &%RickettsialAgent
+that causes &%Rickettsialpox.  It belongs to the spotted fever group of the
+genus and is alone in that group in being carried by a &%Mite rather than a
+&%Tick.  ICD-10 names it in the title of A79.1.")
+(termFormat EnglishWrittenLanguage RickettsiaAkari "Rickettsia akari")
+
+(instance Rickettsialpox BacterialDisease)
+(documentation Rickettsialpox EnglishWrittenLanguage "The &%BacterialDisease
+caused by &%RickettsiaAkari and carried by the house mouse mite Liponyssoides
+sanguineus, which takes the organism from the &%Mouse it feeds on and gives it
+to a person it bites.  A bump forms at the bite and becomes a black crusty
+&%Eschar, and a rash follows over the whole body; the physicians who met the
+first outbreak, in a block of flats in Queens in 1946, took it for an atypical
+chickenpox.  Wikipedia reports it as generally mild, resolving in two to three
+weeks without treatment, with no known deaths.  ICD-10 codes it at A79.1.")
+(termFormat EnglishWrittenLanguage Rickettsialpox "rickettsialpox")
+(codeMapping ICD10CM "A79.1" Rickettsialpox)
+(diseasePathogen Rickettsialpox RickettsiaAkari)
+(diseaseSite Rickettsialpox Skin)
+(diseaseProcess Rickettsialpox Vasculitis)
+(diseaseVector Rickettsialpox Mite)
+(diseaseSymptom Rickettsialpox Fever)
+(diseaseSymptom Rickettsialpox Rash)
+
+(=>
+  (and
+    (attribute ?O Rickettsialpox)
+    (instance ?V BloodVessel)
+    (part ?V ?O))
+  (exists (?P)
+    (and
+      (instance ?P RickettsiaAkari)
+      (located ?P ?V))))
+
+;; The bite leaves the same mark the tick-borne members of the group leave.
+(=>
+  (and
+    (attribute ?PATIENT Rickettsialpox)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?E ?SKIN)
+      (and
+        (instance ?E Eschar)
+        (instance ?SKIN Skin)
+        (part ?SKIN ?PATIENT)
+        (located ?E ?SKIN))) Possibility))
+
+;; The mite is not a tick, and this is the one disease of the group of which
+;; that is true.
+(not
+  (diseaseVector Rickettsialpox Tick))
+
+;; That the organism reaches the mite from a mouse, and so that a person cannot
+;; catch it from the mouse itself, is in the documentation and in no axiom: the
+;; file has no relation from a disease to the animal its vector feeds on, and
+;; (&%diseaseVector &%Rickettsialpox &%Mite) is the whole of what can be said.
+;; An axiom asserting merely that some &%Mite exists would be provable of nearly
+;; any patient and would claim nothing, so none is written.
