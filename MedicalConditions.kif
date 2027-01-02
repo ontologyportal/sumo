@@ -3581,7 +3581,8 @@ population and the next grows from what is left.  Untreated, the louse-borne for
 kills between a third and two thirds of those it infects.")
 (termFormat EnglishWrittenLanguage RelapsingFever "relapsing fever")
 (codeMapping ICD10CM "A68" RelapsingFever)
-(diseasePathogen RelapsingFever BorreliaRecurrentis)
+;; The genus and not a species: section 290 explains why this had to change.
+(diseasePathogen RelapsingFever Borrelia)
 (diseaseSite RelapsingFever BloodVessel)
 
 (=>
@@ -3591,7 +3592,7 @@ kills between a third and two thirds of those it infects.")
     (part ?B ?O))
   (exists (?P)
     (and
-      (instance ?P BorreliaRecurrentis)
+      (instance ?P Borrelia)
       (located ?P ?B))))
 
 (diseaseVector RelapsingFever BodyLouse)
@@ -43239,3 +43240,732 @@ were treated.  The vaccines given against the cancer types also cover 6 and
 ;; not have the cancer, is provable of nearly anyone and claims nothing.  So it
 ;; is tested rather than asserted, which is what the negative controls in this
 ;; suite are for.
+
+;; 282. ICD-10 A65-A69: the range whose second level is a sequence
+;;
+;; The fourteen pending subcategories of this range divide their parents three
+;; different ways, and only one of the three is the way the last range divided
+;; its parents.  A54-A63 named places: gonococcal infection of the pharynx, of
+;; the rectum, of the eye.  Here &%Yaws at A66 and &%Pinta at A67 name stages --
+;; the initial lesion, the early ones, the late ones -- and the same lesion at
+;; the same place means something different according to how long the patient
+;; has had it.  A68 divides &%RelapsingFever by the animal that brought it.
+;; A69.0 is a condition of its own.
+;;
+;; Stages are what this file has no vocabulary for.  It can say how bad a case
+;; is (&%conditionSeverity), where it is (&%conditionSite), whether it lets up
+;; (&%conditionCourse), and whether it is showing (&%conditionActivity), and
+;; none of those four says how far along it is.  Section 283 adds the relation
+;; that does.  ICD-10's own A67.3, "mixed lesions of pinta", then settles how
+;; the stages must be formalized: a patient who bears lesions of two stages at
+;; once is not at one stage or the other, so the stages cannot be a partition
+;; of &%Pinta into subclasses and cannot be contraries.  They are facts about a
+;; case, which is what the other four per-case relations hold.
+
+;; 283. conditionStage: how far along the case is, and why the stages do not
+;;      exclude one another
+;;
+;; A66 and A67 between them account for nine of this range's fourteen pending
+;; codes, and eight of those nine name a stage or a lesion belonging to one.
+;; The relation is the seventh per-case relation in this file and the fourth
+;; whose third argument is a &%RelationalAttribute.
+
+(subclass DiseaseStageAttribute RelationalAttribute)
+(documentation DiseaseStageAttribute EnglishWrittenLanguage "A
+&%RelationalAttribute saying how far one &%Organism's case of one
+&%DiseaseOrSyndrome has progressed along the sequence of stages that kind of
+disease runs through.  It is relational for the reason &%DiseaseSeverityAttribute
+and &%DiseaseCourseAttribute are: a stage is a property of a patient and a
+disease together and of neither alone, which is why &%conditionStage is ternary.
+
+It is not the same as &%DiseaseActivityAttribute.  Activity says whether
+anything can be seen, and a case that shows nothing is &%LatentDiseaseActivity
+whatever stage it has reached; ICD-10's A66.8, latent yaws, is coded by activity
+and not by stage for that reason.  Nor is it &%DiseaseCourseAttribute, which
+says whether a case lets up and says nothing about direction: the stages run one
+way and &%successorAttribute states that order.")
+(termFormat EnglishWrittenLanguage DiseaseStageAttribute "disease stage")
+
+;; How far along a case is, whether anything can be seen, whether it lets up and
+;; how bad it is are four separate questions, and no attribute answers two of
+;; them.
+(disjoint DiseaseStageAttribute DiseaseActivityAttribute)
+(disjoint DiseaseStageAttribute DiseaseCourseAttribute)
+(disjoint DiseaseStageAttribute DiseaseSeverityAttribute)
+
+;; A stage belongs to a patient and a disease together, so no &%Organism bears
+;; one on its own.  This is the axiom &%DiseaseActivityAttribute carries, for
+;; the same reason.
+(=>
+  (and
+    (instance ?STAGE DiseaseStageAttribute)
+    (instance ?PATIENT Organism))
+  (not
+    (attribute ?PATIENT ?STAGE)))
+
+(instance PrimaryStage DiseaseStageAttribute)
+(documentation PrimaryStage EnglishWrittenLanguage "The
+&%DiseaseStageAttribute of a case in which the first lesion of the disease, the
+one at the place the organism entered, is what the patient has.  ICD-10 gives it
+A66.0 for &%Yaws and A67.0 for &%Pinta.")
+(termFormat EnglishWrittenLanguage PrimaryStage "primary")
+
+(instance SecondaryStage DiseaseStageAttribute)
+(documentation SecondaryStage EnglishWrittenLanguage "The
+&%DiseaseStageAttribute of a case in which the organism has spread from the
+place it entered and the lesions are many and far from that place.  ICD-10
+gives it A66.1 and A66.2 for &%Yaws and A67.1 for &%Pinta.")
+(termFormat EnglishWrittenLanguage SecondaryStage "secondary")
+
+(instance TertiaryStage DiseaseStageAttribute)
+(documentation TertiaryStage EnglishWrittenLanguage "The
+&%DiseaseStageAttribute of a case in which the lesions destroy the tissue they
+are in rather than merely occupying it, years after the organism entered.
+ICD-10 gives it A66.4, A66.5 and A66.6 for &%Yaws and A67.2 for &%Pinta.  The
+World Health Organization puts the proportion of untreated yaws that reaches it
+at about a tenth.")
+(termFormat EnglishWrittenLanguage TertiaryStage "tertiary")
+(termFormat EnglishWrittenLanguage TertiaryStage "late")
+
+;; The stages run in one direction, which is what &%successorAttribute says and
+;; all it says.  It carries no axiom making them exclusive, and that is the
+;; property this range needs: see A67.3 in section 289.
+(successorAttribute PrimaryStage SecondaryStage)
+(successorAttribute SecondaryStage TertiaryStage)
+(successorAttributeClosure PrimaryStage TertiaryStage)
+
+(instance conditionStage TernaryPredicate)
+(domain conditionStage 1 Organism)
+(domain conditionStage 2 DiseaseOrSyndrome)
+(domain conditionStage 3 DiseaseStageAttribute)
+(documentation conditionStage EnglishWrittenLanguage "(&%conditionStage
+?PATIENT ?CONDITION ?STAGE) means that ?PATIENT's case of ?CONDITION has
+reached ?STAGE.
+
+It is the seventh of this file's per-case relations, after
+&%conditionSeverity, &%conditionSite, &%conditionCourse, &%conditionSubstance,
+&%conditionPathogen and &%conditionActivity, and it takes an &%Organism first
+for the reason all of them do: a disease has stages, a case is at one.
+
+Deliberately absent is any axiom making the stages exclusive.  ICD-10 codes
+lesions of more than one stage of &%Pinta in one patient at A67.3, so a patient
+may stand in this relation to two stages of one disease at once, and the
+&%contraryAttribute assertions that &%conditionActivity's attributes carry would
+make that a contradiction.")
+(termFormat EnglishWrittenLanguage conditionStage "condition stage")
+(format EnglishWrittenLanguage conditionStage "%1's %2 %p{has} %n{hasn't} reached its %3")
+(relatedInternalConcept conditionStage conditionActivity)
+(relatedInternalConcept conditionStage conditionSeverity)
+(relatedInternalConcept conditionStage conditionSite)
+(relatedInternalConcept conditionStage conditionCourse)
+(relatedInternalConcept conditionStage conditionSubstance)
+(relatedInternalConcept conditionStage conditionPathogen)
+
+;; A patient whose case has reached a stage has the case.
+(=>
+  (conditionStage ?PATIENT ?CONDITION ?STAGE)
+  (attribute ?PATIENT ?CONDITION))
+
+;; 284. A66.0 to A66.2: the lesion that names the disease
+;;
+;; The initial lesion of &%Yaws is a wart-like growth at the place the organism
+;; entered, which the World Health Organization calls a papilloma and which
+;; takes three to six months to heal without treatment, leaving a pale scar.
+;; A66.0 is that lesion, A66.1 the many that follow it, and A66.2 the residual
+;; for other early skin lesions.  None of the three needs a condition of its
+;; own: they are &%Yaws at two stages, and what they add is the lesion.
+
+(subclass Papilloma BenignEpithelialNeoplasm)
+(documentation Papilloma EnglishWrittenLanguage "A &%BenignEpithelialNeoplasm
+that projects from the surface it grows on, so that it is raised and rough
+rather than flat.  The initial lesion of &%Yaws is one, teeming with
+&%TreponemaPertenue and infectious to anyone who touches it, and it is the
+lesion ICD-10 codes at A66.0 and, when there are many, at A66.1.  The growth of a
+&%ViralWart is a papilloma too, which is why that term names the condition and
+this one the lesion.")
+(termFormat EnglishWrittenLanguage Papilloma "papilloma")
+
+;; What makes the lesion infectious is what is in it.
+(=>
+  (and
+    (instance ?LESION Papilloma)
+    (located ?LESION ?SKIN)
+    (instance ?SKIN Skin)
+    (part ?SKIN ?PATIENT)
+    (attribute ?PATIENT Yaws))
+  (exists (?ORG)
+    (and
+      (instance ?ORG TreponemaPertenue)
+      (located ?ORG ?LESION))))
+
+;; And the growth of a viral wart is the same kind of lesion.
+(=>
+  (and
+    (attribute ?PATIENT ViralWart)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?LESION ?SKIN)
+      (and
+        (instance ?LESION Papilloma)
+        (instance ?SKIN Skin)
+        (part ?SKIN ?PATIENT)
+        (located ?LESION ?SKIN))) Possibility))
+
+;; The primary stage of yaws is the stage at which there is a papilloma in the
+;; skin.
+(=>
+  (conditionStage ?PATIENT Yaws PrimaryStage)
+  (exists (?LESION ?SKIN)
+    (and
+      (instance ?LESION Papilloma)
+      (instance ?SKIN Skin)
+      (part ?SKIN ?PATIENT)
+      (located ?LESION ?SKIN))))
+
+;; Untreated, the World Health Organization says, the papilloma ulcerates.
+(=>
+  (and
+    (instance ?LESION Papilloma)
+    (located ?LESION ?SKIN)
+    (instance ?SKIN Skin)
+    (part ?SKIN ?PATIENT)
+    (conditionStage ?PATIENT Yaws PrimaryStage))
+  (modalAttribute
+    (exists (?U)
+      (and
+        (instance ?U Ulceration)
+        (located ?U ?SKIN))) Possibility))
+
+(diseaseSequela Yaws
+  (ScarFn Skin))
+
+;; The secondary stage is the one with lesions away from the place the organism
+;; entered.  The World Health Organization puts it weeks to months after the
+;; primary infection and describes multiple raised lesions with pain and
+;; swelling of the long bones and the fingers.
+(=>
+  (conditionStage ?PATIENT Yaws SecondaryStage)
+  (exists (?L1 ?L2)
+    (and
+      (instance ?L1 Papilloma)
+      (instance ?L2 Papilloma)
+      (not
+        (equal ?L1 ?L2)))))
+
+;; 285. A66.3: hyperkeratosis, and the walk the name records
+;;
+;; A66.3 is the thickening of the skin of the palms and the soles that yaws
+;; causes, which cracks open and is painful enough to change the way the patient
+;; walks; the English name for it, crab yaws, records that walk.  The code needs
+;; no condition of its own, but the tissue change had no term.
+
+(subclass Hyperkeratosis PathologicProcess)
+(documentation Hyperkeratosis EnglishWrittenLanguage "The &%PathologicProcess
+in which the outermost layer of the &%Skin thickens.  In &%Yaws it affects the
+palm of the &%Hand and the sole of the &%Foot, the thickened skin breaks open,
+and the pain of standing on it makes the patient walk on the outer edges of the
+feet, which is why ICD-10's A66.3 is called crab yaws in English.  &%SeborrheicKeratosis is a
+different thing: a condition of the patient rather than a process in the skin.")
+(termFormat EnglishWrittenLanguage Hyperkeratosis "hyperkeratosis")
+
+;; It is a change in the skin, wherever on the body the skin is.
+(=>
+  (instance ?H Hyperkeratosis)
+  (exists (?SKIN)
+    (and
+      (instance ?SKIN Skin)
+      (located ?H ?SKIN))))
+
+(processSymptom Yaws Hyperkeratosis)
+
+;; The surfaces are the ones the patient stands and grips with.
+(=>
+  (and
+    (attribute ?PATIENT Yaws)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?H ?PART)
+      (and
+        (instance ?H Hyperkeratosis)
+        (or
+          (instance ?PART Hand)
+          (instance ?PART Foot))
+        (part ?PART ?PATIENT)
+        (located ?H ?PART))) Possibility))
+
+;; What distinguishes A66.3 from the rest of secondary yaws is where the
+;; thickening is: on the surfaces the patient stands and grips with.
+(=>
+  (and
+    (instance ?H Hyperkeratosis)
+    (located ?H ?PART)
+    (part ?PART ?PATIENT)
+    (attribute ?PATIENT Yaws))
+  (modalAttribute
+    (exists (?PAIN)
+      (and
+        (instance ?PAIN Pain)
+        (experiencer ?PAIN ?PATIENT))) Possibility))
+
+;; 286. A66.4 and A66.6: the lesions that destroy what they are in
+;;
+;; Tertiary yaws differs from the earlier stages in that the lesions take the
+;; tissue with them.  A66.4 is the gumma, a soft mass that breaks down into an
+;; ulcer; A66.6 is the inflammation of the covering of the bone, which bows the
+;; shin of a child who has had it long enough.  Wikipedia reports that about
+;; three quarters of infected children surveyed in Papua New Guinea had joint
+;; pain.
+
+(subclass Gumma AbnormalAnatomicalStructure)
+(documentation Gumma EnglishWrittenLanguage "A soft mass of granulation tissue
+with a dead centre, formed late in a treponemal infection, which breaks down
+into an &%Ulcer in the tissue that holds it.  It is the lesion ICD-10 codes at
+A66.4 for &%Yaws, and the same lesion appears in &%LateSyphilis and in
+&%Bejel, which is why the term is not named for any one of them.  It is the
+structure that &%GranulomaFormation leaves.")
+(termFormat EnglishWrittenLanguage Gumma "gumma")
+
+;; The process that makes one.
+(=>
+  (instance ?G Gumma)
+  (exists (?F)
+    (and
+      (instance ?F GranulomaFormation)
+      (result ?F ?G))))
+
+;; The lesion is not peculiar to yaws, which is why the term is not named for
+;; it: &%LateSyphilis and &%Bejel leave the same thing.
+(=>
+  (and
+    (or
+      (attribute ?PATIENT LateSyphilis)
+      (attribute ?PATIENT Bejel))
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?G ?PART)
+      (and
+        (instance ?G Gumma)
+        (part ?PART ?PATIENT)
+        (located ?G ?PART))) Possibility))
+
+(=>
+  (instance ?G Gumma)
+  (modalAttribute
+    (exists (?U ?PART)
+      (and
+        (instance ?U Ulcer)
+        (located ?G ?PART)
+        (located ?U ?PART))) Possibility))
+
+;; A gumma is what the late stage has and the early stages do not.
+(=>
+  (and
+    (instance ?G Gumma)
+    (located ?G ?PART)
+    (part ?PART ?PATIENT)
+    (attribute ?PATIENT Yaws))
+  (conditionStage ?PATIENT Yaws TertiaryStage))
+
+(subclass Periosteum AnimalAnatomicalStructure)
+(subclass Periosteum BodyPart)
+(subclass Periosteum BodyCovering)
+(documentation Periosteum EnglishWrittenLanguage "The membrane that covers the
+outer surface of a &%Bone, carrying the vessels that feed it and the cells that
+lay down new bone.  It is where the bone lesions of the treponematoses begin,
+and &%Periostitis is its inflammation.")
+(termFormat EnglishWrittenLanguage Periosteum "periosteum")
+(partTypeOf Periosteum Bone)
+
+(subclass Periostitis Inflammation)
+(documentation Periostitis EnglishWrittenLanguage "&%Inflammation of the
+&%Periosteum.  In &%Yaws it affects the bones of the fingers and the long bones
+of the forearm and the lower leg, swelling them and causing a pain that is worse
+at night; sustained, it bows the &%Tibia.  ICD-10 codes the bone and joint
+lesions of yaws at A66.6.")
+(termFormat EnglishWrittenLanguage Periostitis "periostitis")
+
+(=>
+  (instance ?P Periostitis)
+  (exists (?M)
+    (and
+      (instance ?M Periosteum)
+      (instance ?P
+        (InflammationFn ?M))
+      (located ?P ?M))))
+
+(processSymptom Yaws Periostitis)
+
+;; Long enough in the covering of the shin bone, and the bone itself is bent:
+;; the deformity English calls a saber shin.
+(=>
+  (and
+    (instance ?P Periostitis)
+    (instance ?M Periosteum)
+    (located ?P ?M)
+    (instance ?T Tibia)
+    (part ?M ?T))
+  (modalAttribute
+    (attribute ?T Convex) Possibility))
+(diseasePossibleSite Yaws BodyJoint)
+(diseaseDeformity Yaws Tibia Convex)
+
+;; 287. A66.5: gangosa, the code that names a hole
+;;
+;; Gangosa is the one subcategory of A66 that is a condition and not a stage.
+;; Wikipedia describes it as a destructive ulcerative condition that starts at
+;; the soft palate and spreads into the hard palate, the nasopharynx and the
+;; nose, eroding the bone, the cartilage and the soft tissue between them and
+;; outward to the face, five to ten years after the first symptoms of infection.
+;; What earns it a term is that the structures are gone: a patient who has had
+;; it is not a patient with a lesion but a patient missing a palate.
+
+(instance Gangosa DiseaseOrSyndrome)
+(documentation Gangosa EnglishWrittenLanguage "The destructive condition of
+late &%Yaws in which ulceration beginning at the &%SoftPalate spreads into the
+&%HardPalate, the &%Nasopharynx and the &%Nose and destroys the &%Bone and
+&%Cartilage between them, leaving the face open.  Its other name,
+rhinopharyngitis mutilans, says the same thing.  It appears five to ten years
+after the first symptoms of infection and is now rare.  ICD-10 codes it at
+A66.5.")
+(termFormat EnglishWrittenLanguage Gangosa "gangosa")
+(termFormat EnglishWrittenLanguage Gangosa "rhinopharyngitis mutilans")
+(codeMapping ICD10CM "A66.5" Gangosa)
+(subAttribute Gangosa Yaws)
+(diseaseSite Gangosa SoftPalate)
+(diseasePossibleSite Gangosa HardPalate)
+(diseasePossibleSite Gangosa Nasopharynx)
+(diseasePossibleSite Gangosa Nose)
+(diseaseProcess Gangosa Ulceration)
+(diseaseProcess Gangosa Necrosis)
+
+;; What the ulceration eats through on its way from the palate to the face is
+;; the hard tissue between them.
+(=>
+  (and
+    (attribute ?PATIENT Gangosa)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?N ?PART)
+      (and
+        (instance ?N Necrosis)
+        (or
+          (instance ?PART Bone)
+          (instance ?PART Cartilage))
+        (part ?PART ?PATIENT)
+        (located ?N ?PART))) Possibility))
+
+;; A patient with gangosa has reached the late stage of yaws.
+(=>
+  (and
+    (attribute ?PATIENT Gangosa)
+    (instance ?PATIENT Organism))
+  (conditionStage ?PATIENT Yaws TertiaryStage))
+
+;; What the condition leaves is an absence, not a lesion.
+(=>
+  (and
+    (attribute ?PATIENT Gangosa)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?P)
+      (and
+        (instance ?P SoftPalate)
+        (not
+          (part ?P ?PATIENT)))) Possibility))
+
+;; 288. A66.8: latent yaws, which is not a stage
+;;
+;; A66.8 is the patient in whom nothing of the disease can be seen.  Section 274
+;; introduced &%LatentDiseaseActivity for exactly this in syphilis, and nothing
+;; in that attribute mentions syphilis, so A66.8 needs no term: it is &%Yaws with
+;; that activity.  DermNet reports that the patient is no longer infectious and
+;; that most people remain in this state for the rest of their lives; Wikipedia
+;; reports that within five years, rarely within ten, the disease can become
+;; active again and produce lesions that infect others.
+;;
+;; This is the third range in which &%LatentDiseaseActivity has done the work of
+;; a term, after A50-A52 and A54-A63, and the first in which the latency is not
+;; an interval between two showings but the rest of the patient's life.
+
+(=>
+  (and
+    (conditionActivity ?PATIENT Yaws LatentDiseaseActivity)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (conditionActivity ?PATIENT Yaws ManifestDiseaseActivity) Possibility))
+
+;; The infectious lesion is the papilloma, so a patient with none is not
+;; passing the disease on.
+(=>
+  (and
+    (conditionActivity ?PATIENT Yaws LatentDiseaseActivity)
+    (instance ?PATIENT Organism))
+  (not
+    (exists (?LESION ?SKIN)
+      (and
+        (instance ?LESION Papilloma)
+        (instance ?SKIN Skin)
+        (part ?SKIN ?PATIENT)
+        (located ?LESION ?SKIN)))))
+
+;; 289. A67.0 to A67.3: three stages, and the code that says they are not a
+;;      partition
+;;
+;; Pinta runs the same three stages as yaws and damages nothing but the skin,
+;; which the axiom at A67 above already says.  DermNet describes the primary
+;; lesion as one or more papules on exposed skin -- the top of the feet, the
+;; legs, the backs of the hands, the forearms -- which enlarge into itchy red
+;; scaly plaques; the intermediate lesions, the pintids, as appearing six months
+;; to three years later with abnormal pigmentation and scaling; and the late
+;; lesions as achromic and atrophic, with early lesions healing in six to twelve
+;; months while the pigmentary changes of the late ones persist.
+;;
+;; A67.3 is the code this range turns on.  It records lesions of more than one
+;; stage in one patient, so a formalization that made the stages subclasses of
+;; &%Pinta, or contraries of one another, would make an ICD-10 category
+;; unsatisfiable.  That is why section 283 left the stages free to coexist, and
+;; the axiom at the end of this section is the one that would have been
+;; inconsistent had it not.
+
+(subclass Depigmentation PathologicProcess)
+(subclass Depigmentation Decreasing)
+(documentation Depigmentation EnglishWrittenLanguage "The &%PathologicProcess
+in which &%Skin loses the &%Melanin that colors it, whether because the
+&%Melanocytes that make it are gone or because they have stopped.  It is what
+the late lesions of &%Pinta consist in, it is the process of &%Vitiligo, and in
+both the loss outlasts the disease.")
+(termFormat EnglishWrittenLanguage Depigmentation "depigmentation")
+
+(=>
+  (instance ?D Depigmentation)
+  (exists (?SKIN)
+    (and
+      (instance ?SKIN Skin)
+      (located ?D ?SKIN))))
+
+(diseaseProcess Vitiligo Depigmentation)
+
+;; What the skin loses.  The location is stated separately above, and putting it
+;; in this antecedent made the claim wait on an existential witness for no gain:
+;; melanin is what a depigmentation takes away wherever it happens.
+(=>
+  (instance ?D Depigmentation)
+  (exists (?M)
+    (and
+      (instance ?M Melanin)
+      (patient ?D ?M))))
+
+;; The primary stage of pinta is a raised lesion on skin the sun reaches.
+(=>
+  (conditionStage ?PATIENT Pinta PrimaryStage)
+  (exists (?LESION ?SKIN)
+    (and
+      (instance ?LESION ElevatedSkinLesion)
+      (instance ?SKIN Skin)
+      (part ?SKIN ?PATIENT)
+      (located ?LESION ?SKIN))))
+
+;; The secondary stage adds the scaling that gives the disease its name.
+(=>
+  (conditionStage ?PATIENT Pinta SecondaryStage)
+  (attribute ?PATIENT Desquamation))
+
+(diseaseSymptom Pinta Desquamation)
+
+;; The late stage is the one whose lesions have lost their color, and the loss
+;; is what remains when the disease has gone.
+(=>
+  (conditionStage ?PATIENT Pinta TertiaryStage)
+  (exists (?D ?SKIN)
+    (and
+      (instance ?D Depigmentation)
+      (instance ?SKIN Skin)
+      (part ?SKIN ?PATIENT)
+      (located ?D ?SKIN))))
+
+(processSymptom Pinta Depigmentation)
+(diseaseComplication Pinta SkinAtrophy)
+
+;; A67.3.  This is what the range came for: a patient at two stages at once.
+(modalAttribute
+  (exists (?PATIENT)
+    (and
+      (conditionStage ?PATIENT Pinta SecondaryStage)
+      (conditionStage ?PATIENT Pinta TertiaryStage))) Possibility)
+
+;; 290. A68.0 and A68.1: the parent that named one species for two diseases
+;;
+;; Section 258's check is to read a parent's universal facts against its
+;; subcategories before adding anything, and here it found an error.  The A68
+;; block asserted (&%diseasePathogen &%RelapsingFever &%BorreliaRecurrentis) and,
+;; with it, an axiom putting an instance of that species in the blood of every
+;; patient who has the disease.  &%diseasePathogen is the certain relation: its
+;; documentation says every organism with the disease has an instance of the
+;; named subclass in it.  But the CDC gives Borrelia recurrentis as the cause of
+;; the louse-borne form alone and names B. hermsii, B. turicatae, B. duttonii,
+;; B. crocidurae, B. hispanica and B. persica for the soft-tick form and
+;; B. miyamotoi for the hard-tick form, so the assertion was false of every
+;; patient A68.1 covers.  The fix is to state the genus at the parent, which is
+;; what is true of every case, and the species at the child that has one.
+;;
+;; The two children earn terms by section 237's criterion several times over:
+;; they differ in the species, in the vector, in how the organism gets in, in
+;; how many times the fever returns and in where in the world they are had.
+;;
+;; The second difference is the one with no vocabulary.  A tick inoculates its
+;; host when it feeds, but the CDC says transmission of the louse-borne form
+;; "typically occurs when an infected louse is crushed and the bacteria
+;; contaminate a bite wound or scratch" -- so the louse is a vector that does not
+;; deliver anything, and the patient inoculates himself by scratching.
+;; &%WoundTransmission already says a pathogen enters through a wound and
+;; carries the axiom that the host has undergone an &%Injuring, so A68.0 is the
+;; first disease in this file to bear both that attribute and
+;; &%VectorBorneTransmission, and the pair is the whole of the difference.
+
+(instance LouseBorneRelapsingFever BacterialDisease)
+(instance LouseBorneRelapsingFever VectorBorneDisease)
+(documentation LouseBorneRelapsingFever EnglishWrittenLanguage "The
+&%RelapsingFever caused by Borrelia recurrentis and carried by the &%BodyLouse,
+ICD-10's A68.0.  The louse does not inject it: the CDC reports that the organism
+reaches a new host when an infected louse is crushed and the bacteria
+contaminate a bite wound or a scratch, which is why this disease is transmitted
+both by &%VectorBorneTransmission and by &%WoundTransmission.  It returns fewer
+times than the tick-borne form, and it is the form that follows crowding,
+war and displacement: the CDC records thirteen million cases and five million
+deaths in Russia and eastern Europe between 1919 and 1923.  Treating it is
+itself dangerous, the Jarisch-Herxheimer reaction following treatment in more
+than half of patients and sometimes killing them.")
+(termFormat EnglishWrittenLanguage LouseBorneRelapsingFever "louse-borne relapsing fever")
+(termFormat EnglishWrittenLanguage LouseBorneRelapsingFever "epidemic relapsing fever")
+(codeMapping ICD10CM "A68.0" LouseBorneRelapsingFever)
+(subAttribute LouseBorneRelapsingFever RelapsingFever)
+(diseasePathogen LouseBorneRelapsingFever BorreliaRecurrentis)
+(diseaseVector LouseBorneRelapsingFever BodyLouse)
+(diseaseTransmission LouseBorneRelapsingFever VectorBorneTransmission)
+(diseaseTransmission LouseBorneRelapsingFever WoundTransmission)
+
+;; The louse has to be killed for the disease to pass, which is the one thing
+;; about this disease that no other vector-borne disease in the file shares.
+(=>
+  (and
+    (attribute ?PATIENT LouseBorneRelapsingFever)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?KILLING ?LOUSE)
+      (and
+        (instance ?KILLING Killing)
+        (instance ?LOUSE BodyLouse)
+        (patient ?KILLING ?LOUSE)
+        (agent ?KILLING ?PATIENT))) Possibility))
+
+(instance TickBorneRelapsingFever BacterialDisease)
+(instance TickBorneRelapsingFever VectorBorneDisease)
+(documentation TickBorneRelapsingFever EnglishWrittenLanguage "The
+&%RelapsingFever carried by &%Ticks, ICD-10's A68.1.  No one species causes it:
+the CDC names Borrelia hermsii, B. turicatae, B. duttonii, B. crocidurae,
+B. hispanica and B. persica for the soft ticks of the genus Ornithodoros and
+B. miyamotoi for the hard ticks of the genus Ixodes, each species with its own
+tick, which is why the pathogen stated of this disease is the genus &%Borrelia
+and not a species of it.  The soft-tick form runs a fever of about three days
+followed by about seven days without one, and the CDC says the cycle can repeat
+one to four times untreated; the hard-tick form is usually a single fever.  In
+the United States it is caught by sleeping in rodent-infested cabins.")
+(termFormat EnglishWrittenLanguage TickBorneRelapsingFever "tick-borne relapsing fever")
+(termFormat EnglishWrittenLanguage TickBorneRelapsingFever "endemic relapsing fever")
+(codeMapping ICD10CM "A68.1" TickBorneRelapsingFever)
+(subAttribute TickBorneRelapsingFever RelapsingFever)
+(diseasePathogen TickBorneRelapsingFever Borrelia)
+(diseaseVector TickBorneRelapsingFever Tick)
+(diseaseTransmission TickBorneRelapsingFever VectorBorneTransmission)
+
+;; Neither child is the other: the louse-borne form is the one whose pathogen
+;; is Borrelia recurrentis, and the CDC reports no other host for that species.
+(=>
+  (and
+    (attribute ?PATIENT TickBorneRelapsingFever)
+    (instance ?PATIENT Organism))
+  (not
+    (attribute ?PATIENT LouseBorneRelapsingFever)))
+
+;; The fever that names the disease comes and goes, which is what the file's
+;; &%DiseaseCourseAttribute says, and it is stated of the patient because a
+;; patient treated during the first fever may never have a second: the CDC
+;; diagnoses the disease from spirochetes in a blood smear and not from waiting.
+(=>
+  (and
+    (attribute ?PATIENT RelapsingFever)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (conditionCourse ?PATIENT RelapsingFever IntermittentCourse) Possibility))
+
+;; 291. A69.0: the mouth that dies, and the spirochete that puts it here
+;;
+;; A69 is a residual category holding what is left of the spirochetal diseases,
+;; and A69.0 is the one code in it that is not itself residual.  The infection
+;; is not a spirochetal infection in the way the rest of the range is: Wikipedia
+;; describes it as a mixed infection of anaerobes with spirochetes, naming
+;; &%Treponema, and the smear that diagnoses it is read for fusospirochetal
+;; organisms.  That mixture is the basis of the ICD-10 placement, and it is also
+;; why &%diseasePathogen cannot state it: no one species is in every case.
+;;
+;; A69.0 is the stomatitis and A69.1 covers Vincent's infections otherwise, and
+;; Wikipedia puts the boundary at the mucogingival junction: necrotizing
+;; gingivitis stops at the gum, and what has gone past it is this.
+
+(instance NecrotizingUlcerativeStomatitis DiseaseOrSyndrome)
+(documentation NecrotizingUlcerativeStomatitis EnglishWrittenLanguage "The
+condition, ICD-10's A69.0, in which tissue of the &%Mouth dies and ulcerates:
+it begins at the &%Gum, where Wikipedia says the three findings needed to
+diagnose it are severe pain, bleeding with little or no provocation, and
+ulceration of the tissue between the teeth whose dead centre looks punched out,
+and it is coded here rather than at A69.1 once the dying has passed the edge of
+the gum into the lining of the mouth.  The infection is polymicrobial, anaerobes
+together with spirochetes of the genus &%Treponema, which is why it is filed
+among the spirochetal diseases and why no single organism can be named as its
+pathogen.  It is opportunistic and not contagious: what makes a patient liable
+to it is &%Malnutrition, a failing immune system, dirt, tobacco and the
+exhaustion that gave it the name trench mouth.  Untreated it can go on to
+destroy the face.")
+(termFormat EnglishWrittenLanguage NecrotizingUlcerativeStomatitis "necrotizing ulcerative stomatitis")
+(termFormat EnglishWrittenLanguage NecrotizingUlcerativeStomatitis "trench mouth")
+(codeMapping ICD10CM "A69.0" NecrotizingUlcerativeStomatitis)
+(diseaseSite NecrotizingUlcerativeStomatitis Gum)
+(diseasePossibleSite NecrotizingUlcerativeStomatitis Mouth)
+(diseaseProcess NecrotizingUlcerativeStomatitis Necrosis)
+(diseaseProcess NecrotizingUlcerativeStomatitis Ulceration)
+(diseaseProcess NecrotizingUlcerativeStomatitis Hemorrhage)
+(diseaseSymptom NecrotizingUlcerativeStomatitis Halitosis)
+(processSymptom NecrotizingUlcerativeStomatitis Pain)
+
+;; The spirochete is in the mouth of such a patient, though it is not in every
+;; one of them, which is why this is a possibility and not a
+;; &%diseasePathogen.
+(=>
+  (and
+    (attribute ?PATIENT NecrotizingUlcerativeStomatitis)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (exists (?ORG ?MOUTH)
+      (and
+        (instance ?ORG Treponema)
+        (instance ?MOUTH Mouth)
+        (part ?MOUTH ?PATIENT)
+        (located ?ORG ?MOUTH))) Possibility))
+
+;; It is not passed from one person to another, which distinguishes it from
+;; every other condition in this range.
+(not
+  (diseaseTransmission NecrotizingUlcerativeStomatitis DirectContactTransmission))
+
+;; What it needs is a patient who cannot resist it.
+(increasesLikelihood
+  (attribute ?PATIENT Malnutrition)
+  (attribute ?PATIENT NecrotizingUlcerativeStomatitis))
+
+;; Untreated, the dying spreads outward from the mouth.
+(=>
+  (and
+    (attribute ?PATIENT NecrotizingUlcerativeStomatitis)
+    (instance ?PATIENT Organism))
+  (modalAttribute
+    (attribute ?PATIENT Gangrene) Possibility))
