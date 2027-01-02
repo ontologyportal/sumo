@@ -1,13 +1,13 @@
 # Electrical Engineering ontology for SUMO
 
-Report on `ElectricalEngineering.kif` (written with the help of a Frontier model LLM, 2026-12-20; updated 2026-12-26 and, for the second batch, 2026-12-29).
+Report on `ElectricalEngineering.kif` (written with the help of a Frontier model LLM, 2026-12-20; updated 2026-12-26, for the second batch 2026-12-29, and for the third batch 2027-01-01).
 
 ## Summary
 
-* **171 new terms** in 7226 lines with 298 rules: 111 physical terms (110 classes and the relation currentRating), PNJunctionDiode, the helper class Truss, the relations forwardVoltageDrop and reverseRecoveryTime, 30 electrical processes, and a second batch of 27 physical terms (see Second batch).
+* **201 new terms** in 8910 lines with 368 rules: 111 physical terms (110 classes and the relation currentRating), PNJunctionDiode, the helper class Truss, the relations forwardVoltageDrop and reverseRecoveryTime, 30 electrical processes, a second batch of 27 physical terms (see Second batch), and a third batch of 29 physical terms and the relation cutoffFrequency (see Third batch).
 * Every term has a parent, documentation, at least one termFormat, and at least one rule that states its documentation. Disjointness and relatedInternalConcept links tell it apart from its neighbours.
-* The file validates with **0 errors** against the SUMO KB in `~/workspace/sumo` (`sumo validate`). The second batch added three warnings, all the validator's known false positive for a `KappaFn` variable in a rule's consequent, which `Merge.kif`, `QoSontology.kif` and `Dining.kif` also trigger. One sample conjecture (a Fuse has a Wire as a part) proves, and the second batch has 23 test questions (see Second batch).
-* **107 WordNet mapping changes**: 95 that become equivalences (=) and 12 corrections to + mappings.
+* The file validates with **0 errors** against the SUMO KB in `~/workspace/sumo` (`sumo validate`). The second batch added three warnings, all the validator's known false positive for a `KappaFn` variable in a rule's consequent, which `Merge.kif`, `QoSontology.kif` and `Dining.kif` also trigger. One sample conjecture (a Fuse has a Wire as a part) proves. The second batch has 23 test questions and the third batch 31 (see Second batch and Third batch).
+* **114 WordNet mapping changes**: 102 that become equivalences (=) and 12 corrections to + mappings.
 * **Contradiction audits** of every rule and fact in the file, with the native prover and with Vampire, found no contradiction (see Audits).
 * Everything is pushed to ontologyportal/sumo master.
 
@@ -223,6 +223,72 @@ The next 27 physical terms, chosen the same way as the first batch: the glossary
 
 **Audit.** See Audits.
 
+## Third batch (2027-01-01)
+
+The next 29 physical terms and one relation, chosen the same way: the glossary entries SUMO does not yet define, ranked by the English Wikipedia page views of each entry's article over the 60 days to 2026-12-29. The terms are in the section of `ElectricalEngineering.kif` headed "Third batch".
+
+| Term | Parents | Glossary entry (article) | Views (60 days) |
+|---|---|---|---|
+| PhaseLockedLoop | ElectricalCircuit | phase-locked loop | 19,770 |
+| LowPassFilter | FrequencyFilter | low-pass filter | 17,442 |
+| TunedCircuit | ElectricalCircuit | tuned circuit (LC circuit) | 10,020 |
+| MicroelectromechanicalSystem | ElectricDevice | microelectromechanical systems (MEMS) | 9,037 |
+| BuckBoostConverter | DCToDCConverter | buck–boost converter | 7,583 |
+| HighPassFilter | FrequencyFilter | high-pass filter | 6,592 |
+| SolarMicroInverter | PowerInverter | solar micro-inverter (Solar inverter) | 6,434 |
+| SuperheterodyneReceiver | RadioReceiver | superheterodyne receiver | 6,345 |
+| BandPassFilter | FrequencyFilter | band-pass filter | 5,966 |
+| TransientVoltageSuppressionDiode | Diode | Transil (transient-voltage-suppression diode) | 4,923 |
+| Autorecloser | CircuitBreaker | autorecloser (Recloser) | 4,483 |
+| CockcroftWaltonGenerator | ElectricalCircuit, DCPowerSource | Cockcroft–Walton generator | 4,382 |
+| Gyrotron | VacuumTube | gyrotron | 4,072 |
+| LitzWire | Wire | litz wire | 3,902 |
+| TransformerOil | Oil, InsulatorSubstance | transformer oil | 3,898 |
+| SpectrumAnalyzer | ElectricalMeter | spectrum analyzer | 3,833 |
+| Choke | Inductor | choke | 3,482 |
+| RogowskiCoil | WireCoil, MeasuringDevice | Rogowski coil | 3,456 |
+| FlybackTransformer | ElectricalTransformer | flyback transformer | 3,394 |
+| TravelingWaveTube | VacuumTube | traveling-wave tube | 3,348 |
+| BandStopFilter | FrequencyFilter | band-stop (notch) filter | 3,271 |
+| LinearVariableDifferentialTransformer | ElectricalTransformer, MeasuringDevice | linear variable differential transformer | 3,249 |
+| ElectroDieselLocomotive | Locomotive | electro-diesel locomotive | 3,225 |
+| WilliamsTube | CathodeRayTube, ComputerMemory, ElectronicDataStorageDevice | Williams tube | 3,192 |
+| ChargePump | DCToDCConverter | charge pump | 3,101 |
+| HomopolarMotor | DcMotor | homopolar motor | 3,096 |
+| ReluctanceMotor | ElectricMotor | reluctance motor | 3,084 |
+| WienBridgeOscillator | ElectronicOscillator | Wien bridge oscillator | 2,958 |
+| MagnetWire | Wire | magnet wire | 1,928 |
+| cutoffFrequency (relation) | – | (helper for the four filters) | – |
+
+**Reused rather than redefined.** Three entries were already in SUMO under other names. "Filter" is `FrequencyFilter` (engineering.kif), now the parent of the four filter classes. "Voltage doubler" is `DoublerSinglePhaseRectifier`, which now has the `termFormat` "voltage doubler" and is linked to `CockcroftWaltonGenerator`, the many-stage form. "Choke" became a subclass of the existing `Inductor`, not a new coil class. `TunedCircuit` is linked to `RLCCircuit`, which is a model of a circuit, not a device. MRI is still left for the medical files.
+
+**The cutoffFrequency relation.** The four filters are told apart by one new relation, `(cutoffFrequency ?FILTER ?FREQ)`, a quantity in `Hertz`. A low-pass or high-pass filter has one cutoff, and a band-pass or band-stop filter has two. Each filter has rules for both sides of its cutoff: on one side a signal leaves at the same frequency, and on the other it leaves with less power than it had. `LowPassFilter` is disjoint from `HighPassFilter`, and `BandPassFilter` from `BandStopFilter`. The rules say that a real filter weakens a signal, not that it blocks it.
+
+**Definitions.** Every term has documentation with `&%` links, `termFormat`s, rules for what its documentation states, and, for devices, a rule for its everyday human use. Examples: a person listening to the bass through a loudspeaker, tuning a radio to a station, taking a photo with a phone's LED flash supplied by a charge pump, cooking on an induction cooker wound with litz wire, or washing clothes in a machine driven by a reluctance motor. Where a neighbour exists the terms are told apart by disjointness or by a rule:
+* `ChargePump` has no `Inductor` part and is disjoint from `BuckBoostConverter`, which has one.
+* `RogowskiCoil` has no iron part and is disjoint from `CurrentTransformer`.
+* `HomopolarMotor` has no `Commutator`.
+* `ReluctanceMotor`'s `Rotor` has no coil or magnet.
+* `WilliamsTube` is disjoint from `MagneticCoreMemory`, which replaced it.
+* `SolarMicroInverter` is connected to exactly one `SolarPanel`.
+
+`WienBridgeOscillator` carries its frequency formula, 1/(2 `Pi` R C) `Hertz` for equal resistors and capacitors. `FlybackTransformer` delivers more than 10,000 volts. `Gyrotron` emits between 20 and 530 GHz. The documentation was then read again sentence by sentence against the rules.
+
+**Claims not yet formalized** are listed under "Third batch" in `ElectricalEngineering-unformalized.md`. Some need a construct SUMO lacks: the phase of a signal, the shape of a waveform, a rate of change, one object encircling another, a loss or bandwidth measure, and what an `Image` plots. Some need a circuit-topology term (the Cockcroft–Walton ladder). The rest were skipped for time.
+
+**WordNet.** Seven noun synsets now map to the new terms or to `FrequencyFilter` (see the WordNet tables). No synset exists for the other new terms, by `wnlookup.py` on 38 names and spellings.
+
+**Left for a later batch.** Butterworth filter needs a vocabulary for the shape of a filter's response. PIN diode needs one for a diode's doped layers. Ferrite core needs a term for ferrite. The larger systems (HVAC, CNC machine, SCADA, embedded system) fit a separate batch.
+
+**Tests.** `tests/ElectricalEngineering/ELE024`–`ELE054` are 31 ground test questions in the same style as the second batch's, with seven negative controls (ELE025, ELE027, ELE034, ELE036, ELE039, ELE043, ELE047). Each control removes or changes the key premise, and none of them proves. Of the 24 positive questions, 23 prove with the native prover in under 35 seconds each, and every proof descends from the negated conjecture. They need `--max-lits 64`: at the native prover's default cap on clause length, ELE028 and ELE053 give up, because the long antecedents of the filter and MEMS rules produce clauses longer than the cap. ELE033 (the Wien bridge frequency) proves only with Vampire's CASC portfolio (`--backend subprocess --vampire-portfolio`). The native prover gives up on it, and so does Vampire in its default mode. The tests found three prover limits, which are why some rules are tested less directly than planned:
+* The TPTP translation for Vampire drops every rule whose content is inside a `hasPurpose` formula, and rejects a query with an arithmetic comparison or a numeric variable inside `hasPurpose` as an input error. The native prover keeps those rules, so they were tested natively.
+* The native prover did not prove an `or` inside a queried conjunction, a number bound through `equal` in a query, or a comparison inside a queried `hasPurpose` formula. So there is no proving test for the weakening half of the filter rules and the `Choke` rule, for the rotor material of `ReluctanceMotor` (ELE048 tests its no-coil rule instead), or for the one-millimeter bound in `MicroelectromechanicalSystem` (ELE053 tests the circuit and the part's length).
+* While being tested, the weakening rules were rewritten from `(hasPurpose ?FL (lessThan ?P2 ?P1))` to a purpose that some output have less power, and the band rules with an `or` in their antecedent were split into one rule for each side of the band.
+
+No `tq-batch` run across all provers was made.
+
+**Audit.** See Audits.
+
 ## Existing SUMO terms reused (not redefined)
 
 Transistor, BjtTransistor, FetTransistor, MosfetTransistor, Diode, ZenerDiode, LED, Thyristor, Capacitor, Inductor, ResistorElement, Terminal, Collector, Emitter, ElectricalComponent, SemiconductorComponent, ElectricalCircuit, ElectricalConductor, Amplifier, Rectifier, Relay, SwitchDevice, Transformer, ElectricalTransformer, Generator, Alternator, ElectricMotor, DcMotor, InductionMotor, Rotor, Stator, Battery, RechargeableBattery, DCPowerSource, ACPowerSource, PowerSource, Electromagnet, Magnet, Solenoid, Antenna, Transceiver, RadioReceiver, Microphone, Loudspeaker, Earphone, SolarPanel, Laser, Microwave, LightBulb, FluorescentLightBulb, IncandescentLightBulb, ElectricLightFixture, Cable, WireLine, Wire, WireCoil, TelephoneLine, ElectricalPlug, ElectricalOutlet, DevicePowerSupply, Charger, BimetalTemperatureSensor, TemperatureControl, Thermometer, Spark, Lightning, Windmill, Turbine, CPU, ComputerMemory, Telegraph, TelevisionSet, Radar, ElectrifiedRailway, ElectrifiedRailwayCar, ElectricTransmission, ElectricalSignalling, Electricity, ConductorSubstance, InsulatorSubstance
@@ -256,7 +322,7 @@ New rules were also added about four existing terms: every SemiconductorComponen
 
 File: `WordNetMappings/WordNetMappings30-noun.txt`. All of these changes are applied and pushed.
 
-### Mappings that become equivalences (=) (95)
+### Mappings that become equivalences (=) (102)
 
 | Synset | Words | Current | Proposed |
 |---|---|---|---|
@@ -354,6 +420,13 @@ File: `WordNetMappings/WordNetMappings30-noun.txt`. All of these changes are app
 | 04064401 | record_player, phonograph | Machine+ | Phonograph= |
 | 04269668 | spark_transmitter | RadioTransmitter+ | SparkGapTransmitter= |
 | 04358117 | supercomputer | Computer+ | Supercomputer= |
+| 03694196 | low-pass_filter | Machine+ | LowPassFilter= |
+| 03519226 | high-pass_filter | Machine+ | HighPassFilter= |
+| 03516996 | heterodyne_receiver, superheterodyne_receiver, superhet | RadioReceiver+ | SuperheterodyneReceiver= |
+| 03024518 | choke, choke_coil, choking_coil | ElectricDevice+ | Choke= |
+| 04080237 | resonator, resonant_circuit | ElectricalCircuit+ | TunedCircuit= |
+| 04389637 | tank_circuit | ElectricalCircuit+ | TunedCircuit= |
+| 03340009 | filter | Machine+ | FrequencyFilter= |
 | 04586761 | wind_farm, wind_park, wind_energy_facility | PowerStation+ | WindFarm= |
 
 ### Other corrections
@@ -395,6 +468,7 @@ File: `WordNetMappings/WordNetMappings30-noun.txt`. All of these changes are app
 
 * `sumo audit` checked every rule and fact in the file against all of SUMO, once with the native prover (10 s per check) and once with Vampire (30 s per check). The 417 sentences of the file as of f9ae704b were audited on 2026-12-20, and the 81 checkable sentences added since (Truss, the tower and pole rules, and the 30 processes) on 2026-12-23. Neither prover found a contradiction, but nearly every check hit its time limit, so this does not prove the file consistent. One Vampire result of “Unknown” (on the VacuumTube rule) was reported as a contradiction with no axioms; a rerun at 120 s found none.
 * The 100 checkable sentences of the second batch were audited on 2026-12-29 in the same way, split into their own file on top of the rest of SUMO. Neither prover found a contradiction. Vampire found 8 of the 100 neighbourhoods consistent; every other check, all 100 native and 92 Vampire, hit its time limit, so again this does not prove the file consistent.
+* The 122 checkable sentences of the third batch were audited on 2027-01-01 in the same way, with 30 s per check for both provers. Neither prover found a contradiction. Vampire found 5 of the 122 neighbourhoods consistent; every other check, all 122 native and 117 Vampire, hit its time limit, so this does not prove the file consistent either.
 
 ## Not done
 
